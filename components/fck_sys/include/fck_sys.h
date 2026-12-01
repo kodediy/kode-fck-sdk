@@ -114,10 +114,11 @@
  *
  * Nothing transmits or records by itself: no call here emits unless an Active Object asks it
  * to, and the module coming back or the board waking restores only what listens (the GNSS
- * receiver, the sub-GHz listening). The radio limits and the
- * console's `fck_arm` stay as they are. fck_sys_command() is a GATEWAY: it hands a line to the
- * chip's firmware as written, and the SDK checks it against the radio limits and nothing else (see
- * fck_command() in fck.h).
+ * receiver, the sub-GHz listening). The console's `fck_arm` stays as it is. fck_sys_command()
+ * is a GATEWAY: it hands a line to the chip's firmware as written, and the SDK checks it against
+ * what the chip's firmware takes and nothing else (see fck_command() in fck.h). What an app
+ * transmits, where and how, is the responsibility of whoever uses it: the SDK does not limit
+ * the radio to any country.
  *
  * Sleep. With CONFIG_KODE_LOWPOWER the owner puts the module down when the board is going to
  * rest (a round with target ASLEEP or OFF: what is on the air is cut, a send in flight is
@@ -230,7 +231,7 @@ typedef enum {
     FCK_WHY_CHIP_HELD,      /**< The chip is held in reset or kept by a flash.                       */
     FCK_WHY_CHIP_NOT_READY, /**< It has not said what it runs; the GNSS holds the bus.               */
     FCK_WHY_BAD_ARGUMENT,   /**< NULL, 0 or a value out of the range the call states.                */
-    FCK_WHY_BEYOND_LIMITS,  /**< A band, power or carrier length the module does not allow; a rolling code; a line the gate refuses. */
+    FCK_WHY_BEYOND_LIMITS,  /**< A frequency, power or carrier length the chip does not do; a rolling code; a line the gate refuses. */
     FCK_WHY_FIRMWARE_TOO_OLD, /**< The firmware lacks the command.                                      */
     FCK_WHY_WRONG_ORDER,    /**< A read before its start, a stop with nothing running.               */
     FCK_WHY_CANCELLED,      /**< fck_sys_cancel(), or a send cut by the way home, a rest or the end. */

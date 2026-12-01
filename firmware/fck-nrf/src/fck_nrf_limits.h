@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * fck-nrf - the radio limits of the firmware, all of them, in this one table.
+ * fck-nrf - the radio settings of the firmware, all of them, in this one table.
  *
- * These are the limits of the F*CK module (KDFCK001) for the EU: where it may transmit, how
- * hard, and that it never leaves an unmodulated carrier on the air. The firmware
- * has no command, no build option and no second table that lifts them: rf.c reads every one of
- * these numbers from here and holds none of its own.
+ * The table is open: 2400 to 2500 MHz, the firmware's channels 0 to 100, up to the nRF54L15's
+ * highest power. Which frequencies and power are allowed depends on where the module is used, and keeping
+ * to them is the responsibility of whoever uses it. What stays is that no unmodulated carrier is
+ * left on the air after a packet. rf.c reads every one of these numbers from here and holds none
+ * of its own.
  *
  * A fork that needs other limits changes them here, and only here.
  */
@@ -30,9 +31,9 @@ struct fck_nrf_limits {
 };
 
 static const struct fck_nrf_limits fck_nrf_limits = {
-	.tx_mhz_min = 2402,
-	.tx_mhz_max = 2480,
-	.tx_dbm_max = 6,
+	.tx_mhz_min = 2400,
+	.tx_mhz_max = 2500,
+	.tx_dbm_max = 8,
 	.tx_overrun_us = 300,
 	.rx_mhz_min = 2400,
 	.rx_mhz_max = 2500,

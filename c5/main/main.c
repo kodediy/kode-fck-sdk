@@ -16,8 +16,8 @@
  * "#ERR cmd=<command> why=<reason>" line before its #DONE, as the nRF firmware
  * does: scan says why=lim_<limit> when the driver refused a radio limit.
  *
- * `scan` is the example to copy: the Wi-Fi driver starts for it, inside the
- * radio limits (fck_c5_limits.h), and stops when it is done, so between commands the
+ * `scan` is the example to copy: the Wi-Fi driver starts for it, with the
+ * radio settings of fck_c5_limits.h, and stops when it is done, so between commands the
  * radio is off. Add your commands to run_line().
  *
  * From the Kode, an app talks to it through the SDK's fck_command().

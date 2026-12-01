@@ -52,13 +52,14 @@ TEST_CASE("what the chip does not tune is never transmitted", "[tx]")
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(UINT32_MAX));
 }
 
-TEST_CASE("the gate is the CC1101's own: may_transmit is tunes, hertz for hertz", "[tx]")
+TEST_CASE("the gate is the CC1101's datasheet: 300-348, 387-464 and 779-928 MHz, hertz for hertz", "[tx]")
 {
-    /* A walk over 290-940 MHz in 250 kHz steps, against the three bands as fck_bsp.h gives them. */
+    /* A walk over 290-940 MHz in 250 kHz steps, against the datasheet's three bands written out here, not
+     * fck_bsp.h's: a change to those constants has to fail here. */
     for (uint32_t hz = 290000000U; hz <= 940000000U; hz += 250000U) {
-        bool const in = ((hz >= FCK_BSP_SUBGHZ_TOP_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_TOP_MAX_HZ))
-                        || ((hz >= FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ))
-                        || ((hz >= FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+        bool const in = ((hz >= 300000000U) && (hz <= 348000000U))
+                        || ((hz >= 387000000U) && (hz <= 464000000U))
+                        || ((hz >= 779000000U) && (hz <= 928000000U));
         TEST_ASSERT_EQUAL(in, fck_drv_subghz_scan_may_transmit(hz));
     }
 }

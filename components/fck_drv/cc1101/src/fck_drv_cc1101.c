@@ -1070,9 +1070,10 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
  * positive the carrier on, negative off) are played onto GDO0 by the RMT at
  * one tick a microsecond, and the CC1101 keys its carrier to them in
  * asynchronous serial mode (in TX the chip reads GDO0, which the RMT drives).
- * PATABLE[1] is the leg's power - 0xC0, the datasheet's +10 dBm row at 315
- * and 433, on the top and middle legs, and 0xCB, under the +10 dBm row, on
- * the bottom one, 868 and 915's - and PATABLE[0] is off. Any frequency the
+ * PATABLE[1] is the leg's power - 0xC0 on the top and middle legs (the
+ * datasheet's +10 dBm row at 433; at 315 it gives about that), and 0xCB, a
+ * lower step, on the bottom one, 868 and 915's, as the module has always sent
+ * there - and PATABLE[0] is off. Any frequency the
  * chip tunes is sent on (fck_drv_subghz_scan_may_transmit()), each through
  * its own leg (fck_bsp.h). */
 
@@ -1080,8 +1081,8 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
 #define RMT_MAX_TICKS 32767U     /* 15 bits of one symbol half */
 #define RMT_MEM_SYMS  48U        /* one channel's memory block on the P4, streamed into */
 #define PA_OFF        0x00U
-#define PA_LOW        0xC0U      /* the datasheet's +10 dBm row at 315 and 433 */
-#define PA_HIGH       0xCBU      /* under the +10 dBm row: 868 and 915's leg */
+#define PA_TOP_MID    0xC0U      /* the top and middle legs: the datasheet's +10 dBm row at 433 */
+#define PA_BOTTOM     0xCBU      /* the bottom leg, 868 and 915: a lower step */
 #define MDMCFG4_TX    0x1AU      /* 30 kBaud, so the chip samples GDO0 every
                                   * ~4 us in TX rather than every 33 */
 #define TX_WAIT_US    3000U      /* STX to TX: calibration and settling */
@@ -1090,7 +1091,7 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
 
 static uint8_t pa_of(uint32_t hz)
 {
-    return (fck_drv_subghz_scan_leg(hz) == FCK_BSP_LEG_BOTTOM) ? PA_HIGH : PA_LOW;
+    return (fck_drv_subghz_scan_leg(hz) == FCK_BSP_LEG_BOTTOM) ? PA_BOTTOM : PA_TOP_MID;
 }
 
 /* A run's length in microseconds. Taken in unsigned arithmetic, so even

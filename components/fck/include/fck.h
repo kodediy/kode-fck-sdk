@@ -61,8 +61,14 @@
  * The module's chips run firmwares that answer lines of text with tagged lines
  * and a closing `#DONE <verb> rc=<n>` (firmware/README.md).
  * fck_command() is that conversation, one command at a time per chip: a free GATEWAY to
- * the C5's and the nRF's firmwares for what the typed calls do not cover. The SDK keeps the
- * radio limits on it (see fck_command()) and nothing else. The typed calls do the same in an
+ * the C5's and the nRF's firmwares for what the typed calls do not cover. The SDK checks a
+ * line against what the chip's firmware takes (see fck_command()) and nothing else.
+ *
+ * THE RADIO IS THE USER'S RESPONSIBILITY. The SDK does not limit the radio to any country:
+ * sub-GHz anywhere the CC1101 tunes, 2.4 GHz anywhere from 2400 to 2500 MHz up to 8 dBm, Wi-Fi on
+ * every channel of both bands. Which frequencies, power, duty cycle and kinds of transmission are
+ * allowed depends on where the module is used, and keeping to them is the responsibility of
+ * whoever uses it. The typed calls do the same in an
  * app's terms: fck_wifi_*() and fck_ble_scan() for the C5's radio, fck_gnss_*() for the GNSS
  * receiver behind it, and fck_radio_*() for the nRF's 2.4 GHz radio. fck_firmware() says what a
  * chip runs, and fck_flash() writes a chip's firmware. The CC1101 runs no firmware:
@@ -85,8 +91,8 @@
 extern "C" {
 #endif
 
-#define FCK_VERSION_MAJOR 0U /**< Major version of the F*CK SDK: the first number of its release, v0.1.x. */
-#define FCK_VERSION_MINOR 1U /**< Minor version of the F*CK SDK: the second number of its release. */
+#define FCK_VERSION_MAJOR 0U /**< Major version of the F*CK SDK: the first number of its release, v0.2.x. */
+#define FCK_VERSION_MINOR 2U /**< Minor version of the F*CK SDK: the second number of its release. */
 
 /** @brief The module's two chips that run firmware. */
 typedef enum {
@@ -360,20 +366,20 @@ uint8_t fck_header_position(uint8_t pos);
  *
  *  - The nRF's official firmware: only its own words, as fck_drv_nrf_command() takes them
  *    (`info` and `rf ...`, fck_drv_nrf.h), and a line that asks the radio for
- *    more than the module's radio limits allow is refused before it is
- *    written: `rf cw`, `rf power` above 6 dBm.
+ *    more than the radio does is refused before it is written: `rf cw`,
+ *    `rf power` above 8 dBm.
  *  - The C5's official firmware, any version: only its own words, as fck_drv_c5_command()
  *    takes them (`info`, `health`, `scan`, `chan`, `ble scan`, `gnss`, `wp` and
  *    `gtx`, fck_drv_c5.h; `frames` is fck_wifi_frames()'s, and refused here). `scan`, the one that makes the C5 transmit, is sent: the
- *    firmware keeps the radio limits itself, and refuses it (rc 1) while one
- *    is not in force - Wi-Fi still coming up, a limit its driver refused.
+ *    firmware scans as its table says, and refuses it (rc 1) while that table
+ *    is not in force - Wi-Fi still coming up, a value its driver refused.
  *    `ble raw` is refused, and so is a `gtx` that would move the GNSS
  *    receiver's baud rate.
  *
  * A version decides none of this: the firmware's public line starts again
  * at 0.x, and what one can be asked is what its caps= lists
  * (fck_firmware_t.caps). A firmware that prints no caps= is asked by its
- * name; one that keeps no radio limits itself is sent nothing that transmits.
+ * name.
  *
  *  - Another firmware on either chip, any whose banner names it otherwise
  *    than the official firmware, to the letter: the line as written, with the caller's
@@ -382,7 +388,7 @@ uint8_t fck_header_position(uint8_t pos);
  *  - A chip that has not said what it runs: nothing.
  *
  * NOTE: this is the free gateway to the chips, for what the typed calls do not cover. The SDK
- * keeps the radio limits (above) and nothing else: it does not know what a line did. A
+ * keeps the checks above and nothing else: it does not know what a line did. A
  * `gnss on`, an `rf echo on`, a `wp` or a `gtx` given here is not a setting the SDK keeps
  * (no setting_lost event for it, none restored): use fck_gnss_begin(), fck_radio_echo_start() and the others for what the SDK should
  * know, and put back yourself what a line here changed. Another firmware's lines go out
@@ -473,7 +479,7 @@ typedef struct {
      *                       with commas between them, one per command or
      *                       ability ("scan,chan,ble,bleadv,frames,gnss,wp,
      *                       gtx,health" on the C5; "spec,off,power,echo,ping,sniff,scfg,
-     *                       saddr,eu,done,wdt,echoidle,smp" on the nRF).
+     *                       saddr,done,wdt,echoidle,smp" on the nRF).
      *                       What the SDK asks a firmware is decided by
      *                       these words, never by its version; a word is
      *                       never taken to mean something else, so a new
@@ -928,11 +934,14 @@ typedef struct {
 /**
  * @brief Blocks. The networks in range, strongest first. TRANSMITS.
  *
- * On 2.4 GHz the C5 scans actively - probe requests - on channels 1 to 13,
- * inside the radio limits the firmware keeps itself; 5 GHz is only listened to, on
- * channels 100 to 140. Those limits are the firmware's own: while one of them
- * is not in force - its Wi-Fi still coming up, a limit its driver refused -
- * it refuses the command itself, and this call answers false. A firmware of
+ * The C5 scans actively - probe requests - on the channels and at the power of
+ * its firmware's table: from fck-c5 0.3 every channel, 2.4 GHz 1 to 14 and
+ * 5 GHz 36 to 177, at 20 dBm (0.2: 2.4 GHz 1 to 13 at 15 dBm, 5 GHz only
+ * listened to on 100 to 140). Which channels and power are allowed depends on
+ * the country: keeping to them is the responsibility of whoever uses the
+ * module. While that table is not in force - its Wi-Fi still coming up, a
+ * value its driver refused - the firmware refuses the command itself, and this
+ * call answers false. A firmware of
  * your own that takes `scan` is asked the same, and what it sends is yours.
  *
  * The firmware lists at most FCK_WIFI_NETWORK_MAX networks, 2.4 GHz first, so with
@@ -958,7 +967,7 @@ bool fck_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_t cap, size_t 
  *                 of both bands at the firmware's default of 250 takes about
  *                 10 s.
  * @param out      Out: the channels in the firmware's order - 2.4 GHz first, by
- *                 number - without those the country code does not allow.
+ *                 number - without those its radio driver refused.
  * @param cap      How many @p out holds: at least the band's channels,
  *                 FCK_WIFI_CHANNEL_2G_MAX, FCK_WIFI_CHANNEL_5G_MAX or
  *                 FCK_WIFI_CHANNEL_MAX, or nothing is sent; and at most
@@ -996,7 +1005,8 @@ bool fck_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wifi_channel_t *o
  * Nothing here is logged, and an app should not log it either: the addresses and names it
  * returns say who is near a person.
  *
- * @param channel 1 to 177. One the firmware does not list (14, 32, 68, 169-177...) is refused
+ * @param channel 1 to 177. One the firmware does not list (32, 68...; 14 and 169 to 177 before
+ *                fck-c5 0.3) is refused
  *                (false, KODE_DENIED: rc 2); one its radio driver will not tune to fails
  *                (false, KODE_IO_ERROR: rc 1).
  * @param ms      How long it listens, 20 to 5000.
@@ -1151,11 +1161,12 @@ bool fck_ble_appearance(const fck_ble_device_t *device, uint16_t *appearance);
  * fix a second it is under a second, and one much older says the position
  * stopped coming, not where the scan was. The C5 has one radio, so the scans
  * themselves go one after another: a round of Wi-Fi 2.4 GHz, Wi-Fi 5 GHz and
- * Bluetooth is the sum of the three, some 1.5 s, 3.3 s and the Bluetooth
- * scan's own duration, and up to a second more for each list to cross.
+ * Bluetooth is the sum of the three, some 2 s, 4 to 7 s (fck-c5 0.3, every
+ * channel) and the Bluetooth scan's own duration, and up to a second more for
+ * each list to cross.
  *
- * What the C5 transmits on 2.4 GHz may cost the receiver a fix now and
- * then, and age_ms is what tells. */
+ * What the C5 transmits may cost the receiver a fix now and then, and age_ms
+ * is what tells. */
 
 /** @brief The latest fix: one GGA and one RMC of the receiver's. */
 typedef struct {
@@ -1242,7 +1253,10 @@ bool fck_gnss_end(void);
  * or the nRF restarting in the middle.
  *
  * Two calls transmit: fck_radio_ping() and fck_radio_echo_start(). Both stay
- * inside the module's radio limits, 2402 to 2480 MHz and at most 6 dBm, or are refused before anything is written; and both set
+ * inside 2400 to 2500 MHz and at most 8 dBm, the nRF54L15's highest power, or are refused before anything is
+ * written. Which
+ * frequencies and power are allowed depends on the country: keeping to them is the responsibility of whoever uses
+ * the module. Both set
  * the power they were given, and transmit at it, with no other task's
  * command between the two. */
 
@@ -1250,10 +1264,13 @@ bool fck_gnss_end(void);
 #define FCK_RADIO_RECEIVE_MHZ_MIN   2400U
 #define FCK_RADIO_RECEIVE_MHZ_MAX   2500U
 /** Where fck_radio_ping() and fck_radio_echo_start() may transmit, and how
- *  strongly: the module's band and level. */
-#define FCK_RADIO_TRANSMIT_MHZ_MIN   2402U
-#define FCK_RADIO_TRANSMIT_MHZ_MAX   2480U
-#define FCK_RADIO_TRANSMIT_DBM_MAX   6
+ *  strongly: 2400 to 2500 MHz, and the nRF54L15's highest power. A firmware
+ *  before fck-nrf 0.2 keeps 2402 to 2480 MHz and 6 dBm itself: it answers
+ *  false outside those frequencies, and brings a higher power down to 6 dBm
+ *  (the statistics' dbm says what it used). */
+#define FCK_RADIO_TRANSMIT_MHZ_MIN   2400U
+#define FCK_RADIO_TRANSMIT_MHZ_MAX   2500U
+#define FCK_RADIO_TRANSMIT_DBM_MAX   8
 /** The most frames fck_radio_sniff() returns, and the bytes kept of each:
  *  what the firmware keeps. */
 #define FCK_RADIO_FRAMES_MAX   48U

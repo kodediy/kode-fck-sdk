@@ -17,8 +17,7 @@
  *
  * NOTHING HERE TRANSMITS. fck_sys_wifi_scan() is left out on purpose: a scan
  * sends probe requests. The two calls used listen - the C5 counts what it
- * hears on a channel, and scans BLE passively, the way the module's radio limits
- * ask (c5/README.md).
+ * hears on a channel, and scans BLE passively.
  *
  * ---- Requests and answers ----------------------------------------------------
  *

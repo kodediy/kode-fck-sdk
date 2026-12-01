@@ -12,7 +12,7 @@
  *
  * Try it: once the module is found, the log says what the owner knows of it (fck_status()) and what
  * each chip runs (fck_firmware(): the firmware the module ships with, or a firmware of your own, with its
- * version and whether it keeps the radio limits). Pull the module out and the log says so; put it back
+ * version). Pull the module out and the log says so; put it back
  * and it is read again. A short press of the bottom button ends the SDK and returns to kodeOS; holding it
  * goes home as in every app (CONFIG_KODEOS_HOME_HOLD). NOTHING TRANSMITS: every call here reads.
  *

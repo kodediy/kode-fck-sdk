@@ -237,7 +237,7 @@ report "14. Only fck_sys and fck_aos include kode_sys.h" \
 
 # ---- 15. fck_aos.h is the SDK's own ---------------------------------------------
 # fck_aos_command() and fck_aos_command_post() hand a line to a chip without the
-# gates fck_command() keeps (the radio limits, the firmware's own words). The
+# gates fck_command() keeps (the firmware's own words, what the chip does). The
 # header compiles only under FCK_AOS_ALLOWED, which fck, fck_sys and fck_aos
 # define for their own sources (and the test suites for theirs): nothing else in
 # the SDK, the examples or the C5 template includes it or defines the name.

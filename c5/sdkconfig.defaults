@@ -37,11 +37,10 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
 CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
 CONFIG_APP_PROJECT_VER="0.1.0"
 
-# No 802.15.4 on this module. ESP-IDF turns it on for every chip that has
-# it; off here, and fck_c5_limits.c stops the build if it is turned on.
+# No 802.15.4 here: ESP-IDF turns it on for every chip that has it. Turn it
+# on if your firmware uses it.
 # CONFIG_IEEE802154_ENABLED is not set
 
-# Wi-Fi as a station only: no access point on 5 GHz, and the radio limits
-# are set on the station. Off here, and fck_c5_limits.c stops the build if it is
-# turned on.
+# Wi-Fi as a station only, the radio settings set on the station. Turn the
+# access point on if your firmware uses it.
 # CONFIG_ESP_WIFI_SOFTAP_SUPPORT is not set

@@ -29,13 +29,14 @@
  *
  * WHAT THE RADIO MAY DO. Two commands make the nRF transmit: `rf ping` and
  * `rf echo on` (the responder answers every ping it hears, until `rf off`).
- * The builders, and fck_drv_nrf_command(), keep both inside the module's
- * radio limits: 2402 to 2480 MHz, at most
- * FCK_DRV_NRF_TRANSMIT_DBM_MAX. `rf cw`, an unmodulated carrier, is refused
- * outright. The firmware keeps the same limits in its
- * own image (firmware/fck-nrf, fck_nrf_limits.h) and says so with the word
- * `eu` in its #NRFINFO's caps=; this file keeps them a second time, whatever
- * runs. No command, word or option of this file lifts a limit.
+ * The builders, and fck_drv_nrf_command(), take both anywhere from 2400 to
+ * 2500 MHz, up to FCK_DRV_NRF_TRANSMIT_DBM_MAX, the most the
+ * nRF54L15 gives. Which frequencies and power are allowed depends on the
+ * country, and keeping to them is the responsibility of whoever uses the
+ * module. `rf cw`, an unmodulated carrier, is refused: the firmware has no
+ * such command. The firmware has the same table (firmware/fck-nrf,
+ * fck_nrf_limits.h); before fck-nrf 0.2 it said `eu` in its caps= and kept
+ * 2402 to 2480 MHz and 6 dBm, which it still does if it is the one that runs.
  * fck_drv_nrf_command_t.emits says which commands transmit, for a caller
  * that has to allow them.
  *
@@ -89,14 +90,15 @@ extern "C" {
  *  0 to 100. */
 #define FCK_DRV_NRF_RECEIVE_MHZ_MIN    2400U
 #define FCK_DRV_NRF_RECEIVE_MHZ_MAX    2500U
-/** Where it may transmit (`rf ping`, `rf echo on`): the module's
- *  band. */
-#define FCK_DRV_NRF_TRANSMIT_MHZ_MIN    2402U
-#define FCK_DRV_NRF_TRANSMIT_MHZ_MAX    2480U
+/** Where it may transmit (`rf ping`, `rf echo on`): the firmware's channels
+ *  0 to 100. */
+#define FCK_DRV_NRF_TRANSMIT_MHZ_MIN    2400U
+#define FCK_DRV_NRF_TRANSMIT_MHZ_MAX    2500U
 /** The power it may transmit at, in dBm. The firmware snaps a request down to
- *  a step of the nRF54L15's table; 6 is one. Below -46 it gives -46. */
+ *  a step of the nRF54L15's table; 8, its highest, is one. Below -46 it gives
+ *  -46. */
 #define FCK_DRV_NRF_TRANSMIT_DBM_MIN    (-46)
-#define FCK_DRV_NRF_TRANSMIT_DBM_MAX    6
+#define FCK_DRV_NRF_TRANSMIT_DBM_MAX    8
 /** Where ping and the echo responder go when no frequency is given. */
 #define FCK_DRV_NRF_LINK_MHZ_DEFAULT  2440U
 
@@ -315,9 +317,9 @@ kode_status_t fck_drv_nrf_status(int32_t rc);
 #define FCK_DRV_NRF_CAP_SNIFF     (1U << 5)   /**< "sniff": `rf sniff`.              */
 #define FCK_DRV_NRF_CAP_SCFG      (1U << 6)   /**< "scfg": `rf scfg`.                */
 #define FCK_DRV_NRF_CAP_SADDR     (1U << 7)   /**< "saddr": `rf saddr`.              */
-#define FCK_DRV_NRF_CAP_EU        (1U << 8)   /**< "eu": it keeps the module's
-                                               *   radio limits itself, and nothing
-                                               *   in it lifts them.                 */
+#define FCK_DRV_NRF_CAP_EU        (1U << 8)   /**< "eu": before fck-nrf 0.2, it
+                                               *   kept 2402 to 2480 MHz and 6 dBm
+                                               *   itself. Read, never needed.       */
 #define FCK_DRV_NRF_CAP_DONE      (1U << 9)   /**< "done": every command line ends
                                                *   with #DONE, whatever it held.     */
 #define FCK_DRV_NRF_CAP_WDT       (1U << 10)  /**< "wdt": a watchdog resets a
@@ -395,10 +397,13 @@ bool fck_drv_nrf_is_official(const char *fw);
 bool fck_drv_nrf_is_compatible(const fck_drv_nrf_info_t *info);
 
 /**
- * @brief Whether @p info is an official image that does not keep the radio
+ * @brief Whether @p info is an official image that did not keep the old EU
  *        limits itself: no caps=, and older than 2.0 (it keeps the power
- *        another app set, up to 8 dBm). What makes it transmit is never
- *        sent. false for every image that prints a caps=.
+ *        another app set, up to 8 dBm). Kept for apps that call it: since
+ *        v0.2.0 nothing is refused for it, what the radio does is the user's
+ *        to choose. false for every image that prints a caps=.
+ *
+ * @deprecated Since v0.2.0 the SDK decides nothing by it.
  */
 bool fck_drv_nrf_is_unlimited(const fck_drv_nrf_info_t *info);
 
@@ -421,7 +426,7 @@ typedef enum {
  * looked at: the public line starts again at 0.x, a number there says
  * nothing of what an image does, and an image of someone's own lists its
  * words the same way. The commands this file builds stay inside the
- * module's radio limits for any image: at most 6 dBm, 2402 to 2480 MHz, no `rf cw`.
+ * firmware's range for any image: at most 8 dBm, 2400 to 2500 MHz, no `rf cw`.
  *
  * An official image that prints no caps= has the four radio commands
  * whatever its version.
@@ -441,13 +446,11 @@ typedef enum {
 
 /**
  * @brief Whether a line an app wrote may reach the nRF, by what the nRF
- *        said it runs: the SDK sends nothing that transmits beyond the
- *        module's radio limits, and what a user writes into the nRF is theirs.
+ *        said it runs: the official firmware is sent only its own words, and
+ *        what a user writes into the nRF is theirs.
  *
- *  - The firmware: only its vocabulary, as fck_drv_nrf_command() takes it, which
- *    keeps the radio inside the module's limits. What makes it transmit is not
- *    sent to one that keeps no limits itself, fck_drv_nrf_is_unlimited():
- *    it keeps the power another app set, up to 8 dBm.
+ *  - The firmware: only its vocabulary, as fck_drv_nrf_command() takes it:
+ *    2400 to 2500 MHz, up to 8 dBm, no `rf cw`.
  *  - Another image, one whose #NRFINFO names any fw= but
  *    FCK_DRV_NRF_OFFICIAL_FIRMWARE to the letter: the line as written, checked for
  *    nothing, `rf cw` and any power included, since its words are its

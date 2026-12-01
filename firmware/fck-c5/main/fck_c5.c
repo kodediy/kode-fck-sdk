@@ -8,8 +8,9 @@
  *   GNSS TXD (U801.2) -> C5 IO4 (UART1 RX)       GNSS RXD (U801.3) <- C5 IO5 (UART1 TX)
  *   GNSS 1PPS -> C5 IO6                          C5 EN / IO28 (BOOT) <- P4 GPIO8 / GPIO9
  *
- * The module's radio limits are one table, FCK_C5_LIMITS in fck_c5_limits.h. This file
- * reads every radio number from it and holds none of its own.
+ * The radio settings are one table, FCK_C5_LIMITS in fck_c5_limits.h: every channel of both bands at the
+ * chip's full power. This file reads every radio number from it and holds none of its own. What the module
+ * transmits, where and how, is the responsibility of whoever uses it.
  *
  * Line protocol on UART0 at 115200, read by the SDK's fck_drv_c5 (fck_drv_c5.h). One command per line, no
  * prompt, no echo; every command ends with "#DONE <cmd> rc=<n>" (0 ok, 1 failed, 2 bad usage):
@@ -18,11 +19,11 @@
  *                      uptime_ms=, which is how the SDK tells a restart: it compares the two lines and
  *                      skips the words that start with "uptime", as it does for the nRF's #NRFINFO
  *                        ver=   the project's version, as major.minor
- *                        reg=   the region the limits are for
- *                        lim=   "ok" once Wi-Fi is up with every limit of the table in force. Otherwise
+ *                        reg=   the region the table is for: ALL, none in particular
+ *                        lim=   "ok" once Wi-Fi is up with every setting of the table in force. Otherwise
  *                               what stopped it: the step of the bring-up that failed (wifi-loop,
- *                               wifi-init, wifi-mode, wifi-start) or the first limit the driver refused
- *                               (country, bw20, no11b, power, power-readback)
+ *                               wifi-init, wifi-mode, wifi-start) or the first setting the driver refused
+ *                               (country, bw20, protocols, power, power-readback)
  *                        caps=  what this firmware does, a word per command (FW_CAPS)
  *                        uptime_ms= milliseconds since it started
  *                        rst=   why it started: poweron, ext, sw, panic, task_wdt, brownout, ... (rst_name())
@@ -40,7 +41,7 @@
  *                      #CHAN ch= band= frames= mgmt= data= ctrl= rssi_max= rssi_avg= dwell_ms=
  *                      then #CHANDONE n= ms=. Counts and RSSI only: no address, no payload.
  *   frames ch=<n> [ms=250]
- *                      listens on one channel (2.4 GHz 1-13, or a 5 GHz one chan knows) in promiscuous
+ *                      listens on one channel (2.4 GHz 1-14, or a 5 GHz one chan knows) in promiscuous
  *                      mode for ms (20..5000) and tells the frames it hears, one line each, as they
  *                      come: #F <base64>, a record of 24..70 bytes (frame control, channel, RSSI, length
  *                      on the air, the three addresses, and a head of at most 46 bytes: the fixed
@@ -110,7 +111,7 @@
 #define FW_NAME       "fck-c5"
 /* caps= of #C5INFO: what this firmware does, one word per command, for the SDK to ask by instead of by
  * version. A word is a promise about its command as the file header describes it:
- *   scan   `scan [2g|5g|all]`, inside the limits of fck_c5_limits.h
+ *   scan   `scan [2g|5g|all]`, on the channels of fck_c5_limits.h
  *   chan   `chan [2g|5g|all] [dwell_ms]`
  *   ble    `ble scan [secs]`
  *   bleadv `ble scan` says what each advertiser sent: evt=, first=, last= and data= in every #BLE
@@ -150,11 +151,12 @@
  * longest command is as safe as the shortest and only a loop that is stuck goes hungry. */
 #define WDT_SLICE_MS  500
 /* A scan the driver does not end is stopped: after its channels' times, this per channel for the hop, and
- * this once. The SDK gives a `scan` 20 s. */
+ * this once. The SDK gives a `scan` 20 s, an SDK v0.1.0 too, and `scan all` with the table's times stops
+ * well inside it: 14 x 250 + 28 x 250 + 2 x 3000 = 16.5 s at worst. */
 #define SCAN_HOP_MS   100
-#define SCAN_SLACK_MS 5000
+#define SCAN_SLACK_MS 3000
 
-/* The module's radio limits (fck_c5_limits.h). One image, no region logic: the user may
+/* The radio settings (fck_c5_limits.h). One image, no region logic: the user may
  * replace it from the Kode, this one is the firmware the module leaves the factory with. */
 static const fck_c5_limits_t *const k_lim = &FCK_C5_LIMITS;
 
@@ -378,11 +380,22 @@ static esp_err_t wifi_up(void)
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
     s_lim = "wifi-mode";
     if ((e = esp_wifi_set_mode(WIFI_MODE_STA)) != ESP_OK) return e;
-    limit(esp_wifi_set_country_code(k_lim->country, k_lim->country_from_ap), "country");
+    /* The table's channels by hand (policy manual), not the driver's table for the code. */
+    wifi_country_t cc = {
+        .schan  = k_lim->channel_2g_first,
+        .nchan  = (uint8_t)(k_lim->channel_2g_last - k_lim->channel_2g_first + 1U),
+        .policy = WIFI_COUNTRY_POLICY_MANUAL,
+    };
+    memcpy(cc.cc, k_lim->country, strnlen(k_lim->country, sizeof(cc.cc) - 1U));
+    for (size_t i = 0; i < FCK_C5_CHANNELS_5G_MAX; i++) {
+        if (k_lim->scan_5g[i].number) cc.wifi_5g_channel_mask |= k_lim->scan_5g[i].bit;
+        if (k_lim->listen_5g[i].number) cc.wifi_5g_channel_mask |= k_lim->listen_5g[i].bit;
+    }
+    limit(esp_wifi_set_country(&cc), "country");
     wifi_bandwidths_t bw = { .ghz_2g = k_lim->band_2g.bandwidth, .ghz_5g = k_lim->band_5g.bandwidth };
     limit(esp_wifi_set_bandwidths(WIFI_IF_STA, &bw), "bw20");
     wifi_protocols_t pr = { .ghz_2g = k_lim->band_2g.protocols, .ghz_5g = k_lim->band_5g.protocols };
-    limit(esp_wifi_set_protocols(WIFI_IF_STA, &pr), "no11b");
+    limit(esp_wifi_set_protocols(WIFI_IF_STA, &pr), "protocols");
     s_lim = "wifi-start";
     if ((e = esp_wifi_start()) != ESP_OK) return e;
     limit(esp_wifi_set_max_tx_power(tx_power_rest()), "power");    /* only valid once started */
@@ -455,7 +468,11 @@ static esp_err_t scan_pass(bool five, wifi_ap_record_t *rec, uint16_t *n, uint16
 
     /* Not a blocking scan: the driver says when it ends (on_scan_done()), and meanwhile the loop feeds the
      * watchdog. A scan that has not ended after its channels' times and some slack is stopped, and fails. */
-    uint32_t per_channel = band->scan_type == WIFI_SCAN_TYPE_ACTIVE ? band->active_max_ms : band->passive_ms;
+    /* An active scan may still listen on a channel the driver will not probe (a DFS one), for passive_ms:
+     * the longer of the two is what a channel may take. */
+    uint32_t per_channel = band->scan_type == WIFI_SCAN_TYPE_ACTIVE
+                               ? (band->active_max_ms > band->passive_ms ? band->active_max_ms : band->passive_ms)
+                               : band->passive_ms;
     uint32_t cap_ms = (uint32_t)__builtin_popcountl(want) * (per_channel + SCAN_HOP_MS) + SCAN_SLACK_MS;
     xSemaphoreTake(s_scan_done, 0);                     /* an end that nobody waited for */
     if ((e = esp_wifi_scan_start(&sc, false)) != ESP_OK) return e;
@@ -540,8 +557,8 @@ static int div_round(int32_t a, uint32_t b)
 
 /* ----- channel activity survey (promiscuous mode) ----- */
 
-/* The candidate channels are the table's: the 2.4 GHz range, and listen_5g. The Wi-Fi driver refuses the
- * ones the table's country does not allow, and those are left out of the survey. */
+/* The candidate channels are the table's: 2.4 GHz from the first to survey_2g_last, and listen_5g. A channel
+ * the Wi-Fi driver refuses is left out of the survey. */
 
 typedef struct {
     uint32_t mgmt, data, ctrl;
@@ -640,7 +657,7 @@ static int cmd_chan(int argc, char **argv)
             unsigned ch;
             if (five) {
                 if (i >= FCK_C5_CHANNELS_5G_MAX || !(ch = k_lim->listen_5g[i].number)) break;
-            } else if ((ch = k_lim->channel_2g_first + i) > k_lim->channel_2g_last) {
+            } else if ((ch = k_lim->channel_2g_first + i) > k_lim->survey_2g_last) {
                 break;
             }
             if (chan_one((uint8_t)ch, five, dwell)) n++;
@@ -842,12 +859,12 @@ static long kv_arg(const char *t, const char *key)
     return *end || v > 100000 ? -1 : v;
 }
 
-/* A channel `chan` tries: the table's 2.4 GHz range, or one of its listen_5g. */
+/* A channel `frames` takes: the table's 2.4 GHz range, or one of its scan_5g or listen_5g. */
 static bool listen_channel(long ch)
 {
     if (ch >= k_lim->channel_2g_first && ch <= k_lim->channel_2g_last) return true;
-    for (size_t i = 0; i < FCK_C5_CHANNELS_5G_MAX && k_lim->listen_5g[i].number; i++) {
-        if (k_lim->listen_5g[i].number == ch) return true;
+    for (size_t i = 0; i < FCK_C5_CHANNELS_5G_MAX; i++) {
+        if (ch > 0 && (k_lim->listen_5g[i].number == ch || k_lim->scan_5g[i].number == ch)) return true;
     }
     return false;
 }
@@ -871,7 +888,7 @@ static int cmd_frames(int argc, char **argv)
     }
     if (bad || !have_ch) { out("usage: frames ch=<n> [ms=250]"); return 2; }
     if (!listen_channel(ch)) {
-        out("frames: ch must be 1-13 or one of the 5 GHz channels (36-64, 100-140, 144, 149-165)");
+        out("frames: ch must be 1-14 or one of the 5 GHz channels (36-64, 100-144, 149-177)");
         return 2;
     }
     if (ms < CHAN_DWELL_MIN || ms > CHAN_DWELL_MAX) {

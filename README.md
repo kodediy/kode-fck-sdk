@@ -24,7 +24,7 @@ The F\*CK (KDFCK001) is a radio module for the **Kode Dot**. It plugs into the e
 
 - **One owner for the module.** One Active Object finds the module, sets it up and holds it; your code asks it and never touches a chip. The module can be plugged in or pulled out at any time.
 - **Two layers, as in kode-sdk.** `fck.h` has calls that wait, for `app_main()` and your tasks: each answers `true` or `false`, and `fck_error()` says why. `fck_sys.h` has calls that never wait, for an Active Object of your own.
-- **Nothing transmits by itself.** A call that transmits says TRANSMITS in its header comment, and stays inside the module's radio limits: on sub-GHz, the frequencies the CC1101 tunes, at the power the SDK sets, and the C5's and the nRF's in their firmwares. Which of them may be used where you are is yours to keep to.
+- **Nothing transmits by itself.** A call that transmits says TRANSMITS in its header comment. What it may use is what each chip does: sub-GHz anywhere the CC1101 tunes, 2.4 GHz anywhere from 2400 to 2500 MHz up to 8 dBm, and Wi-Fi on every channel of both bands. **Which of them you may use where you are is your responsibility** (see [Before you transmit](#before-you-transmit)).
 
 ```c
 #include "kode.h"
@@ -85,14 +85,22 @@ dependencies:
   kodediy/fck:                       # or kodediy/fck_sys, for an app with Active Objects
     git: https://github.com/kodediy/kode-fck-sdk.git
     path: components/fck             # or components/fck_sys
-    version: v0.1.0
+    version: v0.2.0
 ```
 
 Add `fck` (or `fck_sys`) to your component's `REQUIRES`. Copy `CMakeLists.txt` and `sdkconfig.defaults` from an example: they fetch the Dot's settings from kode-sdk, and they set `CONFIG_KODEOS_RADIO=y`, which lets the SDK switch the module's supply.
 
 ## Before you transmit
 
-This release passes its host tests and builds for the ESP32-P4; try what transmits with nothing that matters on the air.
+**The SDK does not limit the radio to any country.** Frequencies, power, duty cycle and the kind of transmission allowed are different in every country, and the SDK leaves all of them to whoever uses the module:
+
+| Chip | What the SDK and the module's firmware let an app use |
+|---|---|
+| CC1101 (sub-GHz) | Every frequency it tunes: 300-348, 387-464 and 779-928 MHz, with no account of air time. Each send is still capped at 3 s of carrier, and a rolling code is never sent |
+| nRF54L15 (2.4 GHz) | 2400 to 2500 MHz, up to 8 dBm (`fck-nrf` 0.2.0) |
+| ESP32-C5 (Wi-Fi) | Every channel, 2.4 GHz 1 to 14 and 5 GHz 36 to 177, scanned actively at up to 20 dBm (`fck-c5` 0.3.0) |
+
+**What you transmit, where and how, is your responsibility.** Before an app transmits, check what the place where it will be used allows, and make the app keep to it. Try what transmits with nothing that matters on the air.
 
 ## Documentation
 

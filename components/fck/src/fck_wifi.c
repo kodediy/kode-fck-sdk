@@ -140,13 +140,9 @@ kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_
     if (!fck_drv_c5_has(&info, FCK_DRV_C5_SCAN)) {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no scan in what it says it does");
     }
-    /* `scan` is the one command that makes the C5 transmit: probe requests.
-     * The limits are the firmware's own, and it refuses the command itself
-     * (rc 1) while one is not in force. A firmware that keeps none itself
-     * (fck_drv_c5_is_unlimited()) is not asked. */
-    if (c.emits && fck_drv_c5_is_unlimited(&info)) {
-        return fck_fail(KODE_DENIED, "the C5's firmware keeps no radio limits itself: its scan is not asked for");
-    }
+    /* `scan` is the one command that makes the C5 transmit: probe requests, on the
+     * channels and at the power of the firmware's table. It refuses the command itself
+     * (rc 1) while its table is not in force. */
     aps_t x = { .keep = (cap < FCK_WIFI_NETWORK_MAX) ? cap : FCK_WIFI_NETWORK_MAX };
     x.list  = malloc(x.keep * sizeof(x.list[0]));
     if (x.list == NULL) {
@@ -157,7 +153,7 @@ kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_
     if (failed) {
         /* rc 1: its own refusal with lim= not "ok", or a scan its driver
          * did not end in time and it stopped. Nothing is handed over. */
-        st = fck_fail(KODE_IO_ERROR, "the C5's firmware said the scan failed: a limit its driver refused, or a scan that did not end in time");
+        st = fck_fail(KODE_IO_ERROR, "the C5's firmware said the scan failed: a setting its driver refused, or a scan that did not end in time");
     }
     if (st == KODE_OK) {
         memcpy(out, x.list, x.n * sizeof(out[0]));
@@ -300,8 +296,7 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
     if (st != KODE_OK) {
         return st;
     }
-    /* It only listens, so a firmware that keeps no radio limits itself is asked too, if it
-     * has `frames`. */
+    /* It only listens: asked of any firmware that has `frames`. */
     if (!fck_drv_c5_has(&info, FCK_DRV_C5_FRAMES)) {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no frame listener in what it says it does");
     }

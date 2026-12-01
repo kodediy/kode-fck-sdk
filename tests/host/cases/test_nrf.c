@@ -58,29 +58,42 @@ TEST_CASE("each builder writes the firmware's line, in its channels, with its #D
     built(fck_drv_nrf_command_sniff_address(&c, &a), &c, "rf saddr 4 E7E7E7E7 0A\n", "rf_saddr", false);
 }
 
-TEST_CASE("nothing transmits outside 2402-2480 MHz or above 6 dBm, whatever the firmware takes",
+TEST_CASE("it transmits anywhere the RADIO tunes, up to 8 dBm", "[nrf]")
+{
+    fck_drv_nrf_command_t c;
+    built(fck_drv_nrf_command_ping(&c, 1, 2400, 10), &c, "rf ping 1 0 10\n", "rf_ping", true);
+    built(fck_drv_nrf_command_ping(&c, 1, 2401, 10), &c, "rf ping 1 1 10\n", "rf_ping", true);
+    built(fck_drv_nrf_command_ping(&c, 1, 2500, 10), &c, "rf ping 1 100 10\n", "rf_ping", true);
+    built(fck_drv_nrf_command_echo(&c, true, 2400), &c, "rf echo on 0\n", "rf_echo", true);
+    built(fck_drv_nrf_command_echo(&c, true, 2500), &c, "rf echo on 100\n", "rf_echo", true);
+    built(fck_drv_nrf_command_power(&c, 8), &c, "rf power 8\n", "rf_power", false);
+    built(fck_drv_nrf_command_power(&c, 7), &c, "rf power 7\n", "rf_power", false);
+    TEST_ASSERT_EQUAL(KODE_OK, fck_drv_nrf_command(&c, "rf ping 5 1"));
+    TEST_ASSERT_EQUAL(KODE_OK, fck_drv_nrf_command(&c, "rf echo on 0"));
+    TEST_ASSERT_EQUAL(KODE_OK, fck_drv_nrf_command(&c, "rf power 8"));
+}
+
+TEST_CASE("nothing transmits outside 2400-2500 MHz or above 8 dBm, whatever the firmware takes",
           "[nrf]")
 {
     fck_drv_nrf_command_t c;
     memset(&c, 0, sizeof(c));
 
-    /* The firmware before 2.0 takes channel 0 and 1 for ping and echo, and
-     * +7 and +8 dBm. */
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_ping(&c, 1, 2400, 10));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_ping(&c, 1, 2401, 10));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_ping(&c, 1, 2481, 10));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_echo(&c, true, 2401));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_power(&c, 7));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_ping(&c, 1, 2399, 10));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_ping(&c, 1, 2501, 10));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_echo(&c, true, 2501));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_power(&c, 9));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command_power(&c, -47));
 
     /* Written by hand. */
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf ping 5 1"));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf ping 5 101"));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf ping 5 0x01"));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf echo on 0"));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf power 8"));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf echo on 101"));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf power 9"));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_drv_nrf_command(&c, "rf power 0x7"));
     /* The firmware reads strtol, base 0, any length: each of these is a number
-     * to it, +8 dBm or channel 100, that a looser reading here let by. */
+     * to it, and one written this way is refused whatever its value: the
+     * builder sends only the plain decimal it checked. */
     TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
                               fck_drv_nrf_command(&c, "rf power 0000000000000000000000010"),
                               "+8 dBm in octal, longer than a buffer, was built");
@@ -247,7 +260,7 @@ static const fck_drv_nrf_feature_t k_every_feature[] = {
 };
 #define EVERY_FEATURE (sizeof(k_every_feature) / sizeof(k_every_feature[0]))
 
-TEST_CASE("0.1.0's #NRFINFO says what it does in caps=, and `eu` is its word for the limits", "[nrf]")
+TEST_CASE("0.1.0's #NRFINFO says what it does in caps=, `eu` among them, its word for the old limits", "[nrf]")
 {
     fck_drv_nrf_info_t i;
     fck_drv_link_message_t m = msg("NRFINFO", NRF_010);
@@ -267,13 +280,13 @@ TEST_CASE("0.1.0's #NRFINFO says what it does in caps=, and `eu` is its word for
         TEST_ASSERT_TRUE_MESSAGE(fck_drv_nrf_has(&i, k_every_feature[k]), "a 0.1.0 firmware was refused a feature");
     }
 
-    /* What transmits reaches it, inside the limits this file keeps a second time. */
+    /* What transmits reaches it, inside what the RADIO does. */
     fck_drv_nrf_command_t c;
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf ping 10 40", NULL, &c));
     TEST_ASSERT_TRUE(c.emits);
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf echo on 40", NULL, &c));
-    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf ping 10 81", NULL, &c));
-    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf power 7", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf ping 10 101", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf power 9", NULL, &c));
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf cw 40", NULL, &c));
 
     /* The version decides nothing: the same words under any number, or none. */
@@ -336,12 +349,12 @@ TEST_CASE("an nRF firmware whose caps= lacks a word is not asked that command", 
             }
             TEST_ASSERT_EQUAL_MESSAGE(!off, fck_drv_nrf_has(&i, k_every_feature[k]), rows[r].caps);
         }
-        /* An image that prints a caps= keeps its limits itself: what transmits goes out by hand too. */
-        bool const eu = !fck_drv_nrf_is_unlimited(&i);
-        TEST_ASSERT_EQUAL_MESSAGE(eu ? FCK_DRV_NRF_GATE_OFFICIAL : FCK_DRV_NRF_GATE_REFUSE,
-                                  fck_drv_nrf_gate(&i, "rf ping 10 40", NULL, &c), rows[r].caps);
-        TEST_ASSERT_EQUAL_MESSAGE(eu ? FCK_DRV_NRF_GATE_OFFICIAL : FCK_DRV_NRF_GATE_REFUSE,
-                                  fck_drv_nrf_gate(&i, "rf echo on 40", NULL, &c), rows[r].caps);
+        /* Whatever words it prints, what transmits goes out by hand too: no word, `eu` or another, holds it. */
+        TEST_ASSERT_FALSE(fck_drv_nrf_is_unlimited(&i));
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf ping 10 40", NULL, &c),
+                                  rows[r].caps);
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf echo on 40", NULL, &c),
+                                  rows[r].caps);
         TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf spec 0 83", NULL, &c));
         TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf echo off", NULL, &c));
     }
@@ -371,7 +384,7 @@ TEST_CASE("without caps= a 0.x keeps no limits of its own: only 2.x said so by i
     TEST_ASSERT_FALSE_MESSAGE(fck_drv_nrf_has(&i, FCK_DRV_NRF_SPECTRUM), "another image is asked nothing");
 }
 
-TEST_CASE("#NRFINFO says what runs, and only the official firmware 2.0 keeps the EU's limits", "[nrf]")
+TEST_CASE("#NRFINFO says what runs, and only the official firmware 2.0 kept the old EU limits", "[nrf]")
 {
     fck_drv_nrf_info_t i;
     fck_drv_link_message_t m = msg("NRFINFO", "fw=nrf_fck_agent ver=1.0 devid=0123456789ABCD15 "
@@ -459,16 +472,16 @@ TEST_CASE("what may reach the nRF depends on what it said it runs", "[nrf]")
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE,
                       fck_drv_nrf_gate(&one, "devmem 0x00FFD080 32 0", NULL, &c));
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&two, "rf cw 40", NULL, &c));
-    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&two, "rf power 8", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&two, "rf power 9", NULL, &c));
 
-    /* What transmits: only to a firmware that keeps the EU's limits itself. */
-    TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&one, "rf ping 10 40", NULL, &c),
-        "a firmware 1.0, which keeps another app's 8 dBm, was let transmit");
-    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&one, "rf echo on 40", NULL, &c));
+    /* What transmits: to every official image, inside what the RADIO does. */
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&one, "rf ping 10 40", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&one, "rf echo on 40", NULL, &c));
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&one, "rf echo off", NULL, &c));
     TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&two, "rf ping 10 40", NULL, &c));
     TEST_ASSERT_TRUE(c.emits);
-    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&two, "rf ping 10 81", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&two, "rf ping 10 81", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&two, "rf ping 10 101", NULL, &c));
 
     /* Another image: as written, with the caller's verb, or not at all. */
     memset(&c, 0x5A, sizeof(c));
@@ -806,6 +819,33 @@ TEST_CASE("sniff: what it listens with, each frame, and the end", "[nrf]")
 }
 
 /* ---- fck-nrf 0.1.0: map=, the responder that stops by itself, txslow ----------------- */
+
+TEST_CASE("0.2.0's #NRFINFO, without `eu`, is asked everything, at 2400 and 2500 MHz and 8 dBm", "[nrf]")
+{
+    fck_drv_nrf_info_t i;
+    fck_drv_link_message_t m = msg("NRFINFO", "fw=fck-nrf ver=0.2.0 devid=0123456789ABCDEF reset=0x00000001 "
+                                              "uptime_ms=900 map=0x0000E800 "
+                                              "caps=spec,off,power,echo,ping,sniff,scfg,saddr,done,wdt,echoidle,smp");
+    TEST_ASSERT_TRUE(fck_drv_nrf_parse_info(&m, &i));
+    TEST_ASSERT_EQUAL_UINT8(2, i.ver_minor);
+    TEST_ASSERT_TRUE(i.has_caps);
+    TEST_ASSERT_TRUE(fck_drv_nrf_is_compatible(&i));
+    TEST_ASSERT_FALSE(fck_drv_nrf_is_unlimited(&i));
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0x1FFF & ~FCK_DRV_NRF_CAP_EU, i.caps, "its twelve words, `eu` not one");
+    for (size_t k = 0; k < EVERY_FEATURE; k++) {
+        TEST_ASSERT_TRUE_MESSAGE(fck_drv_nrf_has(&i, k_every_feature[k]), "a 0.2.0 firmware was refused a feature");
+    }
+
+    fck_drv_nrf_command_t c;
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf ping 10 0", NULL, &c));
+    TEST_ASSERT_TRUE(c.emits);
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf ping 10 100", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf echo on 100", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_OFFICIAL, fck_drv_nrf_gate(&i, "rf power 8", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf ping 10 101", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf power 9", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_NRF_GATE_REFUSE, fck_drv_nrf_gate(&i, "rf cw 40", NULL, &c));
+}
 
 TEST_CASE("0.1.0's #NRFINFO says where the image was linked, in map=", "[nrf]")
 {
