@@ -1,55 +1,33 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * @file fck_c5_limits.c
- * @brief The module's radio limits on the Wi-Fi driver. See fck_c5_limits.h.
+ * @brief The radio settings of the Wi-Fi driver. See fck_c5_limits.h.
  *
- * The numbers and the calls are the official firmware's (its wifi_up() and
- * scan_pass()). Two changes:
- * - The firmware rests on both bands at the lower power, 13 dBm, and this rests
- *   on 2.4 GHz only at 15 dBm, because a firmware of your own may associate,
- *   and on 5 GHz the module may only listen.
- * - The firmware reports a refused limit, goes on and refuses `scan` itself.
- *   A firmware of your own may transmit in other ways, so here a refused
- *   limit keeps the radio off.
+ * The numbers are the official firmware's (firmware/fck-c5, fck_c5_limits.h):
+ * every channel of both bands, at the most the driver takes. Which of them may
+ * be used where the module is depends on the country, and keeping to that is
+ * the responsibility of whoever uses it. A setting the driver refuses keeps
+ * the radio off, and the greeting names it.
  */
 #include "fck_c5_limits.h"
 
 #include "sdkconfig.h"
 
-/* What the limits cannot check while running is checked here: an access
- * point, a Bluetooth role or controller that may transmit, or 802.15.4.
- * Not whether an observer scans passively: an active scan
- * sends SCAN_REQs, and that is chosen at run time. */
-#if CONFIG_ESP_WIFI_SOFTAP_SUPPORT
-#error "Radio limits: Wi-Fi as a station only, no access point. Turn CONFIG_ESP_WIFI_SOFTAP_SUPPORT off."
-#endif
-#if CONFIG_BT_BLUEDROID_ENABLED
-#error "Radio limits: Bluedroid can advertise. Use NimBLE in the observer role only."
-#endif
-#if CONFIG_BT_CONTROLLER_ONLY
-#error "Radio limits: a Bluetooth controller without a host sends whatever its host asks for. Use NimBLE in the observer role only."
-#endif
-#if CONFIG_BT_NIMBLE_ROLE_BROADCASTER || CONFIG_BT_NIMBLE_ROLE_PERIPHERAL || CONFIG_BT_NIMBLE_ROLE_CENTRAL
-#error "Radio limits: Bluetooth LE may only observe. Leave CONFIG_BT_NIMBLE_ROLE_OBSERVER alone."
-#endif
-#if CONFIG_IEEE802154_ENABLED
-#error "Radio limits: no 802.15.4 on this module. Turn it off."
-#endif
+/* Nothing is refused at build time: the SoftAP, Bluetooth roles that
+ * transmit and 802.15.4 are yours to turn on in menuconfig
+ * (sdkconfig.defaults leaves them off, which keeps the image small). */
 
-/* Country ES with 802.11d off: the ES table (2.4 GHz 1-13, 5 GHz 36-64 and
- * 100-140) and never an AP's country. */
-#define LIMITS_COUNTRY        "ES"
-/* The module's maximum powers. esp_wifi_set_max_tx_power() takes quarters
- * of a dBm. */
-#define LIMITS_QDBM_2G        60          /* 15.0 dBm */
-#define LIMITS_QDBM_5G        52          /* 13.0 dBm */
-/* channel_bitmap: bits 1-13 are 2.4 GHz channels 1-13; bits 9-19 of the
- * 5 GHz map are channels 100-140, the only 5 GHz channels the module may
- * use. */
-#define LIMITS_SCAN_2G_MASK   0x3FFEU
-#define LIMITS_SCAN_5G_MASK   0x000FFE00UL
-/* Three beacons at the usual 102.4 ms interval. */
-#define LIMITS_5G_LISTEN_MS   300
+/* The world code with the channels set by hand (policy manual), not the
+ * driver's table for a country, and never an AP's country. */
+#define LIMITS_COUNTRY        "01"
+/* The highest power the driver takes; it brings a request down to what the
+ * chip does. esp_wifi_set_max_tx_power() takes quarters of a dBm. */
+#define LIMITS_QDBM_2G        80          /* 20.0 dBm */
+#define LIMITS_QDBM_5G        80          /* 20.0 dBm */
+/* channel_bitmap: bits 1-14 are 2.4 GHz channels 1-14; bits 1-28 of the
+ * 5 GHz map are channels 36 to 177 (wifi_5g_channel_bit_t): every one. */
+#define LIMITS_SCAN_2G_MASK   0x7FFEU
+#define LIMITS_SCAN_5G_MASK   0x1FFFFFFEUL
 
 static esp_err_t   s_first = ESP_OK;
 static const char *s_what  = "ok";
@@ -66,16 +44,22 @@ static void limit(esp_err_t e, const char *what)
 
 esp_err_t fck_c5_limits_wifi_start(void)
 {
-    limit(esp_wifi_set_country_code(LIMITS_COUNTRY, false), "country");
+    wifi_country_t cc = {
+        .cc                   = LIMITS_COUNTRY,
+        .schan                = 1,
+        .nchan                = 14,
+        .policy               = WIFI_COUNTRY_POLICY_MANUAL,
+        .wifi_5g_channel_mask = LIMITS_SCAN_5G_MASK,
+    };
+    limit(esp_wifi_set_country(&cc), "country");
     wifi_bandwidths_t bw = { .ghz_2g = WIFI_BW20, .ghz_5g = WIFI_BW20 };
     limit(esp_wifi_set_bandwidths(WIFI_IF_STA, &bw), "bw20");
-    /* No 802.11b: a probe request leaves as OFDM. */
     wifi_protocols_t pr = {
-        .ghz_2g = WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_11AX,
+        .ghz_2g = WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_11AX,
         .ghz_5g = WIFI_PROTOCOL_11A | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_11AC
                   | WIFI_PROTOCOL_11AX,
     };
-    limit(esp_wifi_set_protocols(WIFI_IF_STA, &pr), "no11b");
+    limit(esp_wifi_set_protocols(WIFI_IF_STA, &pr), "protocols");
     if (s_first != ESP_OK) {
         return ESP_ERR_NOT_ALLOWED;   /* refused now or before: not started */
     }
@@ -109,15 +93,11 @@ esp_err_t fck_c5_limits_scan_pass(bool five, wifi_ap_record_t *rec, uint16_t *n,
     if (e == ESP_OK) {
         e = esp_wifi_set_max_tx_power(five ? LIMITS_QDBM_5G : LIMITS_QDBM_2G);
     }
+    sc.scan_type = WIFI_SCAN_TYPE_ACTIVE;
     if (five) {
-        /* A DFS band: nothing may be sent before the AP is heard, and a probe
-         * request is sent. So 5 GHz is only listened to. */
-        sc.scan_type                     = WIFI_SCAN_TYPE_PASSIVE;
-        sc.scan_time.passive             = LIMITS_5G_LISTEN_MS;
         sc.channel_bitmap.ghz_2_channels = 1U;   /* bit 0: no 2.4 GHz */
         sc.channel_bitmap.ghz_5_channels = LIMITS_SCAN_5G_MASK;
     } else {
-        sc.scan_type                     = WIFI_SCAN_TYPE_ACTIVE;
         sc.channel_bitmap.ghz_2_channels = LIMITS_SCAN_2G_MASK;
         sc.channel_bitmap.ghz_5_channels = 1U;   /* bit 0: no 5 GHz */
     }
@@ -147,7 +127,7 @@ esp_err_t fck_c5_limits_scan_pass(bool five, wifi_ap_record_t *rec, uint16_t *n,
 
 const char *fck_c5_limits_region(void)
 {
-    return "EU";
+    return "ALL";
 }
 
 const char *fck_c5_limits_state(void)

@@ -96,7 +96,7 @@ TEST_CASE("scan, chan and ble scan get the firmware's times, worked out per band
 TEST_CASE("only scan transmits, whatever its band, its words or the firmware's version", "[c5]")
 {
     fck_drv_c5_command_t c;
-    /* Probe requests: 2.0's on 2.4 GHz inside the radio limits, 1.5's and 1.6's
+    /* Probe requests: 2.0's on 2.4 GHz inside its old EU limits, 1.5's and 1.6's
      * on both bands with none. 2.0's `scan 5g` only listens and an older
      * firmware's does not, so no band clears it; nor does a word the firmware
      * would refuse. */
@@ -288,6 +288,35 @@ TEST_CASE("0.1's #C5INFO says what it does in caps=, and every feature is on", "
     TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&i, "ble raw 5", NULL, &c));
 }
 
+/* fck-c5 0.3's banner, as it prints it: every channel, no region of its own. */
+#define C5_030 "#C5INFO fw=fck-c5 ver=0.3 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=ALL lim=ok " \
+               "caps=scan,chan,ble,bleadv,frames,gnss,wp,gtx,health uptime_ms=812 rst=poweron"
+
+TEST_CASE("0.3's #C5INFO, reg=ALL, is asked everything: scan, chan up to 177 and frames on 14", "[c5]")
+{
+    fck_drv_c5_info_t i;
+    TEST_ASSERT_TRUE(fck_drv_c5_parse_info(line(C5_030), &i));
+    TEST_ASSERT_EQUAL_STRING("0.3", i.ver);
+    TEST_ASSERT_EQUAL_UINT8(3, i.ver_minor);
+    TEST_ASSERT_EQUAL_STRING("ALL", i.reg);
+    TEST_ASSERT_EQUAL_STRING("ok", i.lim);
+    TEST_ASSERT_TRUE(fck_drv_c5_is_compatible(&i));
+    TEST_ASSERT_FALSE(fck_drv_c5_is_unlimited(&i));
+    TEST_ASSERT_EQUAL_HEX16(FCK_DRV_C5_CAP_SCAN | FCK_DRV_C5_CAP_CHAN | FCK_DRV_C5_CAP_BLE | FCK_DRV_C5_CAP_BLEADV
+                            | FCK_DRV_C5_CAP_FRAMES | FCK_DRV_C5_CAP_GNSS | FCK_DRV_C5_CAP_WP
+                            | FCK_DRV_C5_CAP_GTX | FCK_DRV_C5_CAP_HEALTH, i.caps);
+    for (size_t k = 0; k < EVERY_FEATURE; k++) {
+        TEST_ASSERT_TRUE_MESSAGE(fck_drv_c5_has(&i, k_every_feature[k]), "a 0.3 firmware was refused a feature");
+    }
+
+    fck_drv_c5_command_t c;
+    TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&i, "scan all", NULL, &c));
+    TEST_ASSERT_TRUE(c.emits);
+    TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&i, "scan 5g", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&i, "chan all 250", NULL, &c));
+    TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&i, "ble raw 5", NULL, &c));
+}
+
 TEST_CASE("with caps= the version decides nothing: 0.1, 9.9, none or a word, the same answers", "[c5]")
 {
     static const char *const vers[] = { "ver=0.1 ", "ver=0.0 ", "ver=9.9.9 ", "ver=1.0 ", "ver=beta ", "" };
@@ -445,7 +474,7 @@ TEST_CASE("without caps= a 0.x is asked nothing but the relay: no number below 1
     TEST_ASSERT_TRUE(!fck_drv_c5_is_unlimited(&i));
 }
 
-TEST_CASE("2.0's #C5INFO reads whole, and its limits count only with reg=EU and lim=ok", "[c5]")
+TEST_CASE("2.0's #C5INFO reads whole, and its old limits counted only with reg=EU and lim=ok", "[c5]")
 {
     fck_drv_c5_info_t i;
     TEST_ASSERT_TRUE(fck_drv_c5_parse_info(
@@ -607,8 +636,9 @@ TEST_CASE("what may reach the C5 depends on what it said it runs", "[c5]")
     TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&eu, text, NULL, &c),
                               "the firmware would run the first 255 characters");
 
-    /* What transmits: `scan`, in any words, only to a firmware that keeps the
-     * radio limits itself. The rest of the vocabulary is for every version. */
+    /* What transmits: `scan`, in any words, to every official firmware: the
+     * channels and power are the firmware's table and the user's to choose.
+     * The rest of the vocabulary is for every version too. */
     static const char *const sends[] = {
         "scan", "scan all", "scan 2g", "scan 5g", "  scan 5g", "scan nonsense",
     };
@@ -617,12 +647,11 @@ TEST_CASE("what may reach the C5 depends on what it said it runs", "[c5]")
         TEST_ASSERT_TRUE_MESSAGE(c.emits, sends[i]);
         TEST_ASSERT_EQUAL_STRING("scan", c.verb);
         TEST_ASSERT_EQUAL_UINT32(FCK_DRV_C5_SCAN_MS, c.ms);
-        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&pwr, sends[i], NULL, &c),
-                                  "a driver that refused a limit was let scan");
-        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&old, sends[i], NULL, &c),
-                                  "a firmware 1.5, which scans both bands with no limit, was let scan");
-        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_REFUSE, fck_drv_c5_gate(&old, sends[i], "scan", &c),
-                                  "a verb let a 1.5 scan");
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&pwr, sends[i], NULL, &c),
+                                  "the firmware refuses it itself while lim= is not ok");
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&old, sends[i], NULL, &c),
+                                  "a firmware 1.5 scans as it does");
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&old, sends[i], "scan", &c), sends[i]);
     }
     TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&pwr, "chan 2g", NULL, &c));
     TEST_ASSERT_EQUAL(FCK_DRV_C5_GATE_OFFICIAL, fck_drv_c5_gate(&pwr, "ble scan 5", NULL, &c));
@@ -1218,7 +1247,7 @@ TEST_CASE("with no caps=, frames come from 2.4, and 2.3 has none, nor has a firm
     TEST_ASSERT_TRUE(fck_drv_c5_parse_info(line("#C5INFO fw=fck-c5 ver=2.4 chip=esp32c5 reg=EU lim=ok"), &i));
     TEST_ASSERT_TRUE(fck_drv_c5_has(&i, FCK_DRV_C5_FRAMES));
     TEST_ASSERT_TRUE(fck_drv_c5_parse_info(line("#C5INFO fw=fck-c5 ver=2.4.1 chip=esp32c5"), &i));
-    TEST_ASSERT_TRUE_MESSAGE(fck_drv_c5_has(&i, FCK_DRV_C5_FRAMES), "it listens: no EU limits needed");
+    TEST_ASSERT_TRUE_MESSAGE(fck_drv_c5_has(&i, FCK_DRV_C5_FRAMES), "it listens: no region needed");
     TEST_ASSERT_TRUE(fck_drv_c5_parse_info(line("#C5INFO fw=fck-c5 ver=3.0 chip=esp32c5 reg=EU lim=ok"), &i));
     TEST_ASSERT_TRUE(fck_drv_c5_has(&i, FCK_DRV_C5_FRAMES));
     TEST_ASSERT_TRUE(fck_drv_c5_parse_info(line("#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 reg=EU lim=ok"), &i));

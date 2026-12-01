@@ -94,7 +94,7 @@ const char *fck_why_text(fck_why_t why)
     case FCK_WHY_BAD_ARGUMENT:
         return "an argument is NULL, 0 or out of range";
     case FCK_WHY_BEYOND_LIMITS:
-        return "beyond the module's radio limits, or a rolling code, or a line the gate refuses";
+        return "beyond what the chip does (a frequency it does not tune, a power it does not give, a carrier over 3 s), or a rolling code, or a line the gate refuses";
     case FCK_WHY_FIRMWARE_TOO_OLD:
         return "the chip's firmware is too old for the command";
     case FCK_WHY_WRONG_ORDER:

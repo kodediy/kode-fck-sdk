@@ -10,11 +10,8 @@
  * status travels in its arguments, so that what the owner says - no module,
  * or the chips busy - stays apart from what the radio said.
  *
- * The air time (the band's limit, fck_drv_subghz_duty.h) is kept here, in
- * the jobs that send: they run one at a time on the owner's worker, which is the
- * account's only writer, and nothing reaches the radio but through them. A reader
- * from another task (fck_core_subghz_air_time_left(), which never waits) copies it
- * under a sequence count, as a seqlock does.
+ * The sends go out on any frequency the CC1101 tunes, and keep no account of
+ * air time: how much an app transmits, and where, is the app's to decide.
  *
  * The sub-GHz listening is the owner's (fck_aos_setting_listen(), fck_aos_listen_last()):
  * it listens in slices in the background while it is in force, and the calls here set it
@@ -22,7 +19,6 @@
  */
 #include "fck.h"
 
-#include <stdatomic.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,7 +30,6 @@
 #include "fck_aos.h"
 #include "fck_core.h"
 #include "fck_private.h"
-#include "fck_drv_subghz_duty.h"
 #include "fck_drv_subghz_file.h"
 #include "fck_drv_subghz_scan.h"
 
@@ -69,7 +64,6 @@ typedef struct {
     bool                cut;       /* the sends: the air was cut short (cancel, leaving)   */
     const uint8_t      *tx_bytes;  /* packet_send: the packet, kept by the caller */
     uint8_t             tx_length;
-    uint32_t            air_ms;    /* the sends: what the call puts on air, all repeats */
     const int32_t      *tx_us;    /* send_raw: the runs, kept by the caller */
     size_t              tx_n;     /* send_raw: how many */
     uint8_t             repeats;
@@ -80,39 +74,6 @@ typedef struct {
 /* A spectrum's half-dB readings, filled and read inside its job alone: jobs
  * run one at a time, in the owner's task. */
 static int16_t s_half[FCK_SUBGHZ_POINTS_MAX];
-
-/* The last hour's air time. Written by the sending jobs alone, which run one at a time on the
- * owner's worker, between duty_write_begin() and _end(); read as a copy by
- * fck_core_subghz_air_time_left(). About 500 bytes. */
-static fck_drv_subghz_duty_t s_duty;
-static atomic_uint           s_duty_seq;   /* odd while the worker writes */
-
-static void duty_write_begin(void)
-{
-    (void)atomic_fetch_add_explicit(&s_duty_seq, 1U, memory_order_seq_cst);
-}
-
-static void duty_write_end(void)
-{
-    (void)atomic_fetch_add_explicit(&s_duty_seq, 1U, memory_order_seq_cst);
-}
-
-/* A copy of the account that no write was in the middle of; false after DUTY_TRIES tries (the
- * worker is writing that often: it cannot be, for a write is a few instructions). */
-#define DUTY_TRIES 64U
-static bool duty_copy(fck_drv_subghz_duty_t *out)
-{
-    for (unsigned i = 0U; i < DUTY_TRIES; i++) {
-        unsigned const before = atomic_load_explicit(&s_duty_seq, memory_order_seq_cst);
-        if ((before & 1U) == 0U) {
-            (void)memcpy(out, &s_duty, sizeof(*out));
-            if (atomic_load_explicit(&s_duty_seq, memory_order_seq_cst) == before) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
 
 _Static_assert(FCK_SUBGHZ_SEND_MS_MAX == FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX, "a call's carrier cap, in both layers");
 _Static_assert(FCK_SUBGHZ_SEND_REPEATS_MAX == FCK_DRV_CC1101_SEND_REPEATS_MAX,
@@ -298,32 +259,12 @@ static kode_status_t packets_job(void *arg, const fck_aos_job_context_t *job)
     return KODE_OK;
 }
 
-/* Charge the air time to the hour unless the driver refused before it
- * touched the chip: an error after that may have put the carrier on, and
- * counts. */
-static void duty_charge(kode_status_t st, uint32_t start_ms, const job_t *j)
-{
-    if ((st != KODE_DENIED) && (st != KODE_NO_RESOURCES)) {
-        duty_write_begin();
-        (void)fck_drv_subghz_duty_record(&s_duty, start_ms, j->hz, j->air_ms);
-        duty_write_end();
-    }
-}
-
-/* The sends: one job, because the two share the hour's account and its clock, and the
- * account is written here and nowhere else. A packet when the job has a modem, the app's
- * OOK runs when it has not. */
+/* The sends: one job for the two, a packet when the job has a modem, the app's OOK runs
+ * when it has not. */
 static kode_status_t send_job(void *arg, const fck_aos_job_context_t *job)
 {
-    job_t *const   j     = (job_t *)arg;
-    uint32_t const start = kode_uptime_ms();
-    duty_write_begin();
-    bool const may = fck_drv_subghz_duty_may(&s_duty, start, j->hz, j->air_ms);
-    duty_write_end();
-    if (!may) {
-        j->st = KODE_DENIED;
-        j->why = "the hour's air time for this band is used up";
-    } else if ((j->modem == NULL) && fck_drv_ook_rolling(j->tx_us, j->tx_n)) {
+    job_t *const j = (job_t *)arg;
+    if ((j->modem == NULL) && fck_drv_ook_rolling(j->tx_us, j->tx_n)) {
         /* The last line: whoever got here, a rolling code's shape is not keyed.
          * The driver cannot say it (a driver does not include another). */
         j->st = KODE_DENIED;
@@ -333,7 +274,6 @@ static kode_status_t send_job(void *arg, const fck_aos_job_context_t *job)
                     ? fck_drv_cc1101_packet_send(job->hw, job->tca, j->hz, j->modem, j->tx_bytes,
                                                  j->tx_length, j->repeats)
                     : fck_drv_cc1101_send(job->hw, job->tca, j->hz, j->tx_us, j->tx_n, j->repeats);
-        duty_charge(j->st, start, j);
         if ((j->st != KODE_OK) && fck_drv_cc1101_aborted()) {
             /* The air was cut: by fck_cancel(), or by the way home, a rest or fck_end(). */
             j->cut = !fck_aos_cancelled(j->mark);
@@ -577,10 +517,6 @@ kode_status_t fck_core_subghz_send_raw(uint32_t hz, const int32_t *us, size_t n,
     if (!fck_drv_subghz_scan_send_fits(fck_drv_subghz_scan_on_air_us(us, n, repeats))) {
         return fck_fail(KODE_DENIED, "the carrier would be on for longer than FCK_SUBGHZ_SEND_MS_MAX in one call");
     }
-    /* The hour's account is kept in the whole signal, its off runs too, times
-     * the repeats: the chip is in TX for all of it, and an over-count is the
-     * safe side. */
-    j.air_ms = fck_drv_subghz_duty_signal_ms(us, n, repeats);
     return run(send_job, &j);
 }
 
@@ -605,8 +541,7 @@ kode_status_t fck_core_subghz_send_code(uint32_t hz, const fck_subghz_code_t *co
         st = fck_fail(KODE_DENIED, "the code does not encode, or its carrier would be on for longer than FCK_SUBGHZ_SEND_MS_MAX");
     } else {
         job_t j = { .hz = hz, .tx_us = us, .tx_n = n, .repeats = 1U };
-        j.air_ms = fck_drv_subghz_duty_signal_ms(us, n, 1U);
-        st       = run(send_job, &j);
+        st      = run(send_job, &j);
     }
     /* cppcheck-suppress misra-c2012-21.3 ; the allocation above, freed in the same call */
     free(us);
@@ -731,12 +666,9 @@ kode_status_t fck_core_subghz_packet_send(uint32_t hz, const fck_subghz_packet_s
     if (!fck_drv_subghz_modem_registers(&modem, &r) || !fck_drv_subghz_modem_may_transmit(&modem, hz)
         || !fck_drv_subghz_modem_air_time_us(&modem, &air_us)
         || !fck_drv_subghz_scan_send_fits((uint64_t)air_us * repeats)) {
-        return fck_fail(KODE_DENIED, "the settings are not a modem the CC1101 can be set to, the signal would not stay in the band, or its carrier would be on for longer than FCK_SUBGHZ_SEND_MS_MAX");
+        return fck_fail(KODE_DENIED, "the settings are not a modem the CC1101 can be set to, or its carrier would be on for longer than FCK_SUBGHZ_SEND_MS_MAX");
     }
     job_t j = { .hz = hz, .modem = &modem, .tx_bytes = bytes, .tx_length = length, .repeats = repeats };
-    /* A packet's air time, rounded up to the millisecond, times the repeats
-     * (the pause between them is not on air): at most 32 of 1 s. */
-    j.air_ms = ((air_us + 999U) / 1000U) * repeats;
     return run(send_job, &j);
 }
 
@@ -749,14 +681,7 @@ kode_status_t fck_core_subghz_air_time_left(uint32_t hz, uint32_t *ms)
     if (ready != KODE_OK) {
         return ready;
     }
-    fck_drv_subghz_duty_t copy;
-    if (!duty_copy(&copy)) {
-        return fck_fail(KODE_NO_RESOURCES, "the air time's account was being written: ask again");
-    }
-    uint32_t left = 0U;
-    if (!fck_drv_subghz_duty_left(&copy, kode_uptime_ms(), hz, &left)) {
-        return fck_fail(KODE_DENIED, "hz is not a frequency the SDK transmits on");
-    }
-    *ms = left;
+    /* No account is kept: the time on air is the app's to limit. */
+    *ms = UINT32_MAX;
     return KODE_OK;
 }

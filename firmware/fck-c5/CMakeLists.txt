@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # The version, here and nowhere else: ESP-IDF puts it in the app descriptor of the image, and the firmware
 # reads it from there for the ver= of its #C5INFO (as major.minor).
-set(PROJECT_VER "0.2.0")
+set(PROJECT_VER "0.3.0")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(fck-c5)

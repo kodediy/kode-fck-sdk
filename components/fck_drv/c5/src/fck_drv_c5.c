@@ -494,8 +494,8 @@ bool fck_drv_c5_is_compatible(const fck_drv_c5_info_t *info)
     return info != NULL && (info->has_caps || fck_drv_c5_is_official(info->fw));
 }
 
-/* An official firmware without caps= keeps the limits itself from 2.0, and
- * only when it says reg=EU and lim=ok. */
+/* An official firmware without caps= kept the old EU limits itself from 2.0,
+ * and only when it said reg=EU and lim=ok. Only said: nothing is refused for it. */
 bool fck_drv_c5_is_unlimited(const fck_drv_c5_info_t *info)
 {
     if (info == NULL || info->has_caps || !fck_drv_c5_is_official(info->fw)) {
@@ -631,7 +631,6 @@ fck_drv_c5_gate_t fck_drv_c5_gate(const fck_drv_c5_info_t *info, const char *tex
     }
     fck_drv_c5_command_t k;
     if (fck_drv_c5_command(&k, text) != KODE_OK || !in_vocabulary(info, text)
-        || (k.emits && fck_drv_c5_is_unlimited(info))
         || (verb != NULL && strcmp(verb, k.verb) != 0)) {
         return FCK_DRV_C5_GATE_REFUSE;
     }

@@ -663,7 +663,7 @@ bool fck_drv_nrf_is_compatible(const fck_drv_nrf_info_t *info)
     return info != NULL && (info->has_caps || fck_drv_nrf_is_official(info->fw));
 }
 
-/* An official image without caps= keeps the limits itself from 2.0. */
+/* An official image without caps= kept the old EU limits itself from 2.0. Only said: nothing is refused for it. */
 bool fck_drv_nrf_is_unlimited(const fck_drv_nrf_info_t *info)
 {
     if (info == NULL || info->has_caps || !fck_drv_nrf_is_official(info->fw)) {
@@ -740,7 +740,6 @@ fck_drv_nrf_gate_t fck_drv_nrf_gate(const fck_drv_nrf_info_t *info, const char *
     }
     fck_drv_nrf_command_t k;
     if (fck_drv_nrf_command(&k, text) != KODE_OK
-        || (k.emits && fck_drv_nrf_is_unlimited(info))
         || (verb != NULL && strcmp(verb, k.verb) != 0)) {
         return FCK_DRV_NRF_GATE_REFUSE;
     }

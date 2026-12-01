@@ -380,9 +380,7 @@ static fck_aos_why_t why_class(kode_status_t st, const char *text)
                || has(text, "lacks the command")) {
         cls = FCK_AOS_WHY_FIRMWARE_TOO_OLD;
     } else if (has(text, "rolling code") || has(text, "carrier would") || has(text, "air time")
-               || has(text, "radio limits") || has(text, "duty") || has(text, "EU limits")
-               /* older module firmwares word the refusal this way */
-               || has(text, "CE limits")) {
+               || has(text, "limits") || has(text, "duty")) {
         cls = FCK_AOS_WHY_BEYOND_LIMITS;
     } else if (has(text, "no listening") || has(text, "not on") || has(text, "nothing has come")
                || has(text, "receiver is off")) {

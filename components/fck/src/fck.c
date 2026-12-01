@@ -197,9 +197,8 @@ uint8_t fck_header_position(uint8_t pos)
 
 /* What a chip runs decides how a line reaches it: the
  * firmware's own words only, checked - for the nRF by fck_drv_nrf_gate(), for the C5
- * by fck_drv_c5_gate(), each keeping the radio inside the radio limits whatever the
- * firmware says of itself; another firmware's as written; nothing to a chip that
- * has not said, since one that does not keep the limits itself and whose
+ * by fck_drv_c5_gate(), each to what the firmware takes; another firmware's as written; nothing to a chip that
+ * has not said, since one whose
  * banner was lost would otherwise be sent a line unchecked. The owner sends
  * it only while the chip still runs what was judged
  * (fck_aos_command_if_same_firmware()). */
@@ -222,8 +221,8 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
         fck_drv_nrf_info_t  info;
         switch (fck_drv_nrf_gate(fck_drv_nrf_parse_info(&m, &info) ? &info : NULL, line, verb, &nc)) {
         case FCK_DRV_NRF_GATE_OFFICIAL:
-            /* The vocabulary fck_drv_nrf_command() takes keeps the radio inside the
-             * module's limits whatever the firmware says of itself. */
+            /* The vocabulary fck_drv_nrf_command() takes: 2400 to 2500 MHz, at most
+             * 8 dBm, no `rf cw`, whatever the firmware says of itself. */
             line = nc.line;
             verb = nc.verb;
             ms   = (ms != 0U) ? ms : nc.ms;
@@ -231,15 +230,15 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
         case FCK_DRV_NRF_GATE_AS_IS:
             break;
         default:
-            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the nRF firmware does not take it within the radio limits");
+            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the nRF firmware does not take it (a word it lacks, `rf cw`, outside 2400 to 2500 MHz or above 8 dBm)");
         }
     } else {
         fck_drv_link_message_t const m = { .tag = "C5INFO", .body = a.body };
         fck_drv_c5_info_t   info;
         switch (fck_drv_c5_gate(fck_drv_c5_parse_info(&m, &info) ? &info : NULL, line, verb, &cc)) {
         case FCK_DRV_C5_GATE_OFFICIAL:
-            /* The firmware's words, and `scan` only with its radio limits
-             * in force, as its #C5INFO says them (reg=EU and lim=ok). */
+            /* The firmware's words; `scan` the firmware refuses itself
+             * while its table is not in force (lim= not "ok"). */
             line = cc.line;
             verb = cc.verb;
             ms   = (ms != 0U) ? ms : cc.ms;
@@ -247,7 +246,7 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
         case FCK_DRV_C5_GATE_AS_IS:
             break;
         default:
-            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the C5 firmware does not take it within the radio limits");
+            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the C5 firmware does not take it (a word it lacks)");
         }
     }
     relay_t r = { .fn = on_line, .ctx = ctx };

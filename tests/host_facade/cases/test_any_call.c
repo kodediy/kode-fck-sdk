@@ -15,9 +15,8 @@
  *  - every code a call answers is one its @return lists;
  *  - a call made with an argument out of range answers KODE_DENIED, says why in fck_error() and
  *    has not asked the owner for anything;
- *  - no line that transmits reaches a chip that the SDK's gate keeps quiet: no `rf cw`, no `rf
- *    power` above 6 dBm, no `scan` to a C5 whose firmware does not keep the radio limits itself (a
- *    firmware of another make is its programmer's);
+ *  - no line reaches a chip that the SDK's gate keeps out: no `rf cw`, no `rf power` above
+ *    8 dBm (a firmware of another make is its programmer's);
  *  - a call that fails writes none of its outputs.
  *
  * The calls that need the real owner (flash, the rescue probe, sub-GHz) are in tests/host_owner.
@@ -437,15 +436,15 @@ static kode_status_t c_gnss_end(void)
 
 static uint16_t mhz_arg(arg_t k)
 {
-    static const uint16_t good[] = { 2402U, 2440U, 2480U };
-    static const uint16_t bad[]  = { 0U, 2399U, 2401U, 2481U, 2501U, 5000U, 65535U };
+    static const uint16_t good[] = { 2400U, 2401U, 2402U, 2440U, 2480U, 2481U, 2500U };
+    static const uint16_t bad[]  = { 0U, 2399U, 2501U, 5000U, 65535U };
     return (k == A_BAD) ? PICK(bad) : PICK(good);
 }
 
 static int8_t dbm_arg(arg_t k)
 {
-    static const int8_t good[] = { -20, -10, 0, 4, 6 };
-    static const int8_t bad[]  = { 7, 20, 127, -47, -128 };
+    static const int8_t good[] = { -20, -10, 0, 4, 6, 7, 8 };
+    static const int8_t bad[]  = { 9, 20, 127, -47, -128 };
     return (k == A_BAD) ? PICK(bad) : PICK(good);
 }
 
@@ -563,8 +562,6 @@ static void check_line(const char *what)
         if (strncmp(l, "rf power ", 9) == 0) {
             CHECKF(atoi(l + 9) <= FCK_RADIO_TRANSMIT_DBM_MAX, "%s: `%s` went to the nRF", what, l);
         }
-    } else if (strncmp(l, "scan", 4) == 0) {
-        CHECKF(kind_ == AG_20, "%s: `scan` went to a C5 whose firmware does not keep the radio limits", what);
     }
 }
 

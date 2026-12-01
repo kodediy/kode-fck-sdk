@@ -103,22 +103,24 @@ TEST_CASE("older firmwares and other firmware are told apart, and no limits are 
     TEST_ASSERT_EQUAL_UINT8(0, a.id_len);
 }
 
-TEST_CASE("a 2.0 banner that does not say reg=EU lim=ok keeps no limits either", "[c5][firmware]")
+TEST_CASE("a 2.0 banner is asked to scan whatever its reg= and lim= say", "[c5][firmware]")
 {
-    fck_firmware_t a;
-    sim_begin_fck("#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=US lim=ok",
-                  NULL);
-    TEST_ASSERT_EQUAL(KODE_OK, fck_core_firmware(FCK_C5, &a));
-    TEST_ASSERT_TRUE(a.official && a.compatible);
-    fck_wifi_network_t ap[2];
-    size_t             n = 77;
-    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED, fck_core_wifi_scan(FCK_BAND_ALL, ap, 2U, &n), "reg=US");
-    sim_begin_fck("#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=EU lim=off",
-                  NULL);
-    TEST_ASSERT_EQUAL(KODE_OK, fck_core_firmware(FCK_C5, &a));
-    TEST_ASSERT_TRUE(a.official && a.compatible);
-    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED, fck_core_wifi_scan(FCK_BAND_ALL, ap, 2U, &n), "lim=off");
-    TEST_ASSERT_EQUAL_UINT(0, sent_other_than_info(SIM_C5));
+    static const char *const banners[] = {
+        "#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=US lim=ok",
+        "#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=EU lim=off",
+    };
+    for (size_t i = 0U; i < sizeof(banners) / sizeof(banners[0]); i++) {
+        fck_firmware_t a;
+        sim_begin_fck(banners[i], NULL);
+        sim_script(SIM_C5, "scan", "#SCANDONE n=0 ms=1\r\n#DONE scan rc=0\r\n", 5U);
+        TEST_ASSERT_EQUAL(KODE_OK, fck_core_firmware(FCK_C5, &a));
+        TEST_ASSERT_TRUE(a.official && a.compatible);
+        fck_wifi_network_t ap[2];
+        size_t             n = 77;
+        TEST_ASSERT_EQUAL_MESSAGE(KODE_OK, fck_core_wifi_scan(FCK_BAND_ALL, ap, 2U, &n), banners[i]);
+        TEST_ASSERT_EQUAL_UINT(0, n);
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1, sim_sent(SIM_C5, "scan"), banners[i]);
+    }
 }
 
 TEST_CASE("fck_firmware: a bad argument, and no module", "[c5][firmware]")
@@ -207,7 +209,7 @@ static void on_seen(void *ctx, const fck_line_t *l)
     }
 }
 
-TEST_CASE("fck_command: `scan` reaches a 2.0 firmware that keeps the radio limits, and only as the gate builds it", "[c5][gate]")
+TEST_CASE("fck_command: `scan` reaches a 2.0 firmware (reg=EU lim=ok), and only as the gate builds it", "[c5][gate]")
 {
     sim_begin_fck(NULL, NULL);
     sim_script(SIM_C5, "scan",
@@ -226,7 +228,7 @@ TEST_CASE("fck_command: `scan` reaches a 2.0 firmware that keeps the radio limit
     TEST_ASSERT_EQUAL_UINT(1, sim_sent(SIM_C5, "scan"));
 }
 
-TEST_CASE("fck_command: `scan` never reaches a firmware that does not keep the limits", "[c5][gate]")
+TEST_CASE("fck_command: `scan` reaches every official firmware, whatever its version or region", "[c5][gate]")
 {
     static const char *const banners[] = {
         SIM_C5_BANNER_15,
@@ -239,11 +241,10 @@ TEST_CASE("fck_command: `scan` never reaches a firmware that does not keep the l
         sim_begin_fck(banners[i], NULL);
         sim_script(SIM_C5, "scan", "#SCANDONE n=0 ms=1\r\n#DONE scan rc=0\r\n", 5U);
         int32_t rc = -9;
-        TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
+        TEST_ASSERT_EQUAL_MESSAGE(KODE_OK,
                                   fck_core_command(FCK_C5, "scan", NULL, NULL, NULL, 0U, &rc), banners[i]);
-        TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
-                                  fck_core_command(FCK_C5, "scan 5g", "scan", NULL, NULL, 0U, &rc), banners[i]);
-        TEST_ASSERT_EQUAL_UINT_MESSAGE(0, sent_other_than_info(SIM_C5), banners[i]);
+        TEST_ASSERT_EQUAL_INT32(0, rc);
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1, sim_sent(SIM_C5, "scan"), banners[i]);
     }
 }
 
@@ -450,11 +451,51 @@ TEST_CASE("fck_wifi_scan: nothing in range is OK with none", "[c5][wifi]")
     TEST_ASSERT_EQUAL_UINT(0, n);
 }
 
-TEST_CASE("fck_wifi_scan: it transmits, so a firmware without the radio limits is never asked", "[c5][wifi]")
+TEST_CASE("fck_wifi_scan: an official firmware of any version or region is asked", "[c5][wifi]")
 {
     static const char *const banners[] = {
         SIM_C5_BANNER_15,
         "#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03 reg=US lim=ok",
+    };
+    for (size_t i = 0U; i < sizeof(banners) / sizeof(banners[0]); i++) {
+        sim_begin_fck(banners[i], NULL);
+        text_begin();
+        ap_line("alpha", 0x11, 1, "2g", -70, "open");
+        text_add("#SCANDONE n=1 ms=1\r\n#DONE scan rc=0\r\n");
+        script_text("scan");
+        fck_wifi_network_t ap[2];
+        size_t        n = 77;
+        TEST_ASSERT_EQUAL_MESSAGE(KODE_OK, fck_core_wifi_scan(FCK_BAND_ALL, ap, 2U, &n), banners[i]);
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1, n, banners[i]);
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1, sim_sent(SIM_C5, "scan"), banners[i]);
+    }
+}
+
+TEST_CASE("fck_wifi_scan: fck-c5 0.3 (reg=ALL) is asked, and its networks on 14 and 177 come back", "[c5][wifi]")
+{
+    sim_begin_fck(SIM_C5_BANNER_030, NULL);
+    text_begin();
+    ap_line("ch14", 0x14, 14, "2g", -70, "open");
+    ap_line("ch177", 0x77, 177, "5g", -72, "wpa2");
+    text_add("#SCANDONE n=2 ms=1\r\n#DONE scan rc=0\r\n");
+    script_text("scan");
+    fck_wifi_network_t ap[4];
+    size_t        n = 77;
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_wifi_scan(FCK_BAND_ALL, ap, 4U, &n));
+    TEST_ASSERT_EQUAL_UINT(2, n);
+    TEST_ASSERT_EQUAL_UINT(1, sim_sent(SIM_C5, "scan"));
+    bool saw14 = false, saw177 = false;
+    for (size_t i = 0U; i < n; i++) {
+        saw14  = saw14 || (ap[i].channel == 14U && ap[i].band == FCK_BAND_2G);
+        saw177 = saw177 || (ap[i].channel == 177U && ap[i].band == FCK_BAND_5G);
+    }
+    TEST_ASSERT_TRUE_MESSAGE(saw14, "channel 14 was lost");
+    TEST_ASSERT_TRUE_MESSAGE(saw177, "channel 177 was lost");
+}
+
+TEST_CASE("fck_wifi_scan: a firmware of someone's own without caps= is not asked", "[c5][wifi]")
+{
+    static const char *const banners[] = {
         SIM_C5_BANNER_OWN,
     };
     for (size_t i = 0U; i < sizeof(banners) / sizeof(banners[0]); i++) {
@@ -757,7 +798,7 @@ TEST_CASE("fck_wifi_frames: bad arguments, or a firmware before 2.4, and nothing
     }
 }
 
-TEST_CASE("fck_wifi_frames: it listens, so a firmware without the radio limits is still asked", "[c5][frames]")
+TEST_CASE("fck_wifi_frames: it listens, so a firmware without the old EU limits is asked", "[c5][frames]")
 {
     sim_begin_fck("#C5INFO fw=fck-c5 ver=2.4 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:03", NULL);
     text_begin();
@@ -906,7 +947,7 @@ TEST_CASE("fck_ble_scan: seconds 1 to 60, an array, and a firmware that has `ble
     TEST_ASSERT_EQUAL_STRING("ble scan 60", sim_sent_line(SIM_C5, 0));
 }
 
-TEST_CASE("fck_ble_scan: it listens, so a firmware without the radio limits is still asked", "[c5][ble]")
+TEST_CASE("fck_ble_scan: it listens, so a firmware without the old EU limits is asked", "[c5][ble]")
 {
     sim_begin_fck(SIM_C5_BANNER_15, NULL);
     sim_script(SIM_C5, "ble scan", "#BLEDONE n=0 ms=1\r\n#DONE ble rc=0\r\n", 5U);

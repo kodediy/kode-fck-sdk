@@ -42,8 +42,8 @@
  *   | Chip held                 | fck_power(chip, false) or its reset is in force        |
  *   | Chip not ready            | it has not said what it runs; the GNSS holds the bus   |
  *   | Bad argument              | NULL, 0 or a value out of the range the call states    |
- *   | Beyond the limits         | a band, power, carrier length or hour's air time the   |
- *   |                           | module does not allow; a rolling code; a gate's refusal|
+ *   | Beyond the limits         | a band, power or carrier length the module does not    |
+ *   |                           | allow; a rolling code; a gate's refusal                |
  *   | Firmware too old          | the firmware lacks the command: caps= does not list it |
  *   | Wrong order               | a read before its start, a stop with nothing running   |
  *   | Cancelled                 | fck_cancel(); a send cut by the way home, a rest or    |
@@ -61,8 +61,14 @@
  * The module's chips run firmwares that answer lines of text with tagged lines
  * and a closing `#DONE <verb> rc=<n>` (firmware/README.md).
  * fck_command() is that conversation, one command at a time per chip: a free GATEWAY to
- * the C5's and the nRF's firmwares for what the typed calls do not cover. The SDK keeps the
- * radio limits on it (see fck_command()) and nothing else. The typed calls do the same in an
+ * the C5's and the nRF's firmwares for what the typed calls do not cover. The SDK checks a
+ * line against what the chip's firmware takes (see fck_command()) and nothing else.
+ *
+ * THE RADIO IS THE USER'S RESPONSIBILITY. The SDK does not limit the radio to any country:
+ * sub-GHz anywhere the CC1101 tunes, 2.4 GHz anywhere from 2400 to 2500 MHz up to 8 dBm, Wi-Fi on
+ * every channel of both bands. Which frequencies, power, duty cycle and kinds of transmission are
+ * allowed depends on where the module is used, and keeping to them is the responsibility of
+ * whoever uses it. The typed calls do the same in an
  * app's terms: fck_wifi_*() and fck_ble_scan() for the C5's radio, fck_gnss_*() for the GNSS
  * receiver behind it, and fck_radio_*() for the nRF's 2.4 GHz radio. fck_firmware() says what a
  * chip runs, and fck_flash() writes a chip's firmware. The CC1101 runs no firmware:
@@ -85,8 +91,8 @@
 extern "C" {
 #endif
 
-#define FCK_VERSION_MAJOR 0U /**< Major version of the F*CK SDK: the first number of its release, v0.1.x. */
-#define FCK_VERSION_MINOR 1U /**< Minor version of the F*CK SDK: the second number of its release. */
+#define FCK_VERSION_MAJOR 0U /**< Major version of the F*CK SDK: the first number of its release, v0.2.x. */
+#define FCK_VERSION_MINOR 2U /**< Minor version of the F*CK SDK: the second number of its release. */
 
 /** @brief The module's two chips that run firmware. */
 typedef enum {
@@ -360,20 +366,20 @@ uint8_t fck_header_position(uint8_t pos);
  *
  *  - The nRF's official firmware: only its own words, as fck_drv_nrf_command() takes them
  *    (`info` and `rf ...`, fck_drv_nrf.h), and a line that asks the radio for
- *    more than the module's radio limits allow is refused before it is
- *    written: `rf cw`, `rf power` above 6 dBm.
+ *    more than the radio does is refused before it is written: `rf cw`,
+ *    `rf power` above 8 dBm.
  *  - The C5's official firmware, any version: only its own words, as fck_drv_c5_command()
  *    takes them (`info`, `health`, `scan`, `chan`, `ble scan`, `gnss`, `wp` and
  *    `gtx`, fck_drv_c5.h; `frames` is fck_wifi_frames()'s, and refused here). `scan`, the one that makes the C5 transmit, is sent: the
- *    firmware keeps the radio limits itself, and refuses it (rc 1) while one
- *    is not in force - Wi-Fi still coming up, a limit its driver refused.
+ *    firmware scans as its table says, and refuses it (rc 1) while that table
+ *    is not in force - Wi-Fi still coming up, a value its driver refused.
  *    `ble raw` is refused, and so is a `gtx` that would move the GNSS
  *    receiver's baud rate.
  *
  * A version decides none of this: the firmware's public line starts again
  * at 0.x, and what one can be asked is what its caps= lists
  * (fck_firmware_t.caps). A firmware that prints no caps= is asked by its
- * name; one that keeps no radio limits itself is sent nothing that transmits.
+ * name.
  *
  *  - Another firmware on either chip, any whose banner names it otherwise
  *    than the official firmware, to the letter: the line as written, with the caller's
@@ -382,7 +388,7 @@ uint8_t fck_header_position(uint8_t pos);
  *  - A chip that has not said what it runs: nothing.
  *
  * NOTE: this is the free gateway to the chips, for what the typed calls do not cover. The SDK
- * keeps the radio limits (above) and nothing else: it does not know what a line did. A
+ * keeps the checks above and nothing else: it does not know what a line did. A
  * `gnss on`, an `rf echo on`, a `wp` or a `gtx` given here is not a setting the SDK keeps
  * (no setting_lost event for it, none restored): use fck_gnss_begin(), fck_radio_echo_start() and the others for what the SDK should
  * know, and put back yourself what a line here changed. Another firmware's lines go out
@@ -473,7 +479,7 @@ typedef struct {
      *                       with commas between them, one per command or
      *                       ability ("scan,chan,ble,bleadv,frames,gnss,wp,
      *                       gtx,health" on the C5; "spec,off,power,echo,ping,sniff,scfg,
-     *                       saddr,eu,done,wdt,echoidle,smp" on the nRF).
+     *                       saddr,done,wdt,echoidle,smp" on the nRF).
      *                       What the SDK asks a firmware is decided by
      *                       these words, never by its version; a word is
      *                       never taken to mean something else, so a new
@@ -928,11 +934,14 @@ typedef struct {
 /**
  * @brief Blocks. The networks in range, strongest first. TRANSMITS.
  *
- * On 2.4 GHz the C5 scans actively - probe requests - on channels 1 to 13,
- * inside the radio limits the firmware keeps itself; 5 GHz is only listened to, on
- * channels 100 to 140. Those limits are the firmware's own: while one of them
- * is not in force - its Wi-Fi still coming up, a limit its driver refused -
- * it refuses the command itself, and this call answers false. A firmware of
+ * The C5 scans actively - probe requests - on the channels and at the power of
+ * its firmware's table: from fck-c5 0.3 every channel, 2.4 GHz 1 to 14 and
+ * 5 GHz 36 to 177, at 20 dBm (0.2: 2.4 GHz 1 to 13 at 15 dBm, 5 GHz only
+ * listened to on 100 to 140). Which channels and power are allowed depends on
+ * the country: keeping to them is the responsibility of whoever uses the
+ * module. While that table is not in force - its Wi-Fi still coming up, a
+ * value its driver refused - the firmware refuses the command itself, and this
+ * call answers false. A firmware of
  * your own that takes `scan` is asked the same, and what it sends is yours.
  *
  * The firmware lists at most FCK_WIFI_NETWORK_MAX networks, 2.4 GHz first, so with
@@ -958,7 +967,7 @@ bool fck_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_t cap, size_t 
  *                 of both bands at the firmware's default of 250 takes about
  *                 10 s.
  * @param out      Out: the channels in the firmware's order - 2.4 GHz first, by
- *                 number - without those the country code does not allow.
+ *                 number - without those its radio driver refused.
  * @param cap      How many @p out holds: at least the band's channels,
  *                 FCK_WIFI_CHANNEL_2G_MAX, FCK_WIFI_CHANNEL_5G_MAX or
  *                 FCK_WIFI_CHANNEL_MAX, or nothing is sent; and at most
@@ -996,7 +1005,8 @@ bool fck_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wifi_channel_t *o
  * Nothing here is logged, and an app should not log it either: the addresses and names it
  * returns say who is near a person.
  *
- * @param channel 1 to 177. One the firmware does not list (14, 32, 68, 169-177...) is refused
+ * @param channel 1 to 177. One the firmware does not list (32, 68...; 14 and 169 to 177 before
+ *                fck-c5 0.3) is refused
  *                (false, KODE_DENIED: rc 2); one its radio driver will not tune to fails
  *                (false, KODE_IO_ERROR: rc 1).
  * @param ms      How long it listens, 20 to 5000.
@@ -1151,11 +1161,12 @@ bool fck_ble_appearance(const fck_ble_device_t *device, uint16_t *appearance);
  * fix a second it is under a second, and one much older says the position
  * stopped coming, not where the scan was. The C5 has one radio, so the scans
  * themselves go one after another: a round of Wi-Fi 2.4 GHz, Wi-Fi 5 GHz and
- * Bluetooth is the sum of the three, some 1.5 s, 3.3 s and the Bluetooth
- * scan's own duration, and up to a second more for each list to cross.
+ * Bluetooth is the sum of the three, some 2 s, 4 to 7 s (fck-c5 0.3, every
+ * channel) and the Bluetooth scan's own duration, and up to a second more for
+ * each list to cross.
  *
- * What the C5 transmits on 2.4 GHz may cost the receiver a fix now and
- * then, and age_ms is what tells. */
+ * What the C5 transmits may cost the receiver a fix now and then, and age_ms
+ * is what tells. */
 
 /** @brief The latest fix: one GGA and one RMC of the receiver's. */
 typedef struct {
@@ -1242,7 +1253,10 @@ bool fck_gnss_end(void);
  * or the nRF restarting in the middle.
  *
  * Two calls transmit: fck_radio_ping() and fck_radio_echo_start(). Both stay
- * inside the module's radio limits, 2402 to 2480 MHz and at most 6 dBm, or are refused before anything is written; and both set
+ * inside 2400 to 2500 MHz and at most 8 dBm, the nRF54L15's highest power, or are refused before anything is
+ * written. Which
+ * frequencies and power are allowed depends on the country: keeping to them is the responsibility of whoever uses
+ * the module. Both set
  * the power they were given, and transmit at it, with no other task's
  * command between the two. */
 
@@ -1250,10 +1264,13 @@ bool fck_gnss_end(void);
 #define FCK_RADIO_RECEIVE_MHZ_MIN   2400U
 #define FCK_RADIO_RECEIVE_MHZ_MAX   2500U
 /** Where fck_radio_ping() and fck_radio_echo_start() may transmit, and how
- *  strongly: the module's band and level. */
-#define FCK_RADIO_TRANSMIT_MHZ_MIN   2402U
-#define FCK_RADIO_TRANSMIT_MHZ_MAX   2480U
-#define FCK_RADIO_TRANSMIT_DBM_MAX   6
+ *  strongly: 2400 to 2500 MHz, and the nRF54L15's highest power. A firmware
+ *  before fck-nrf 0.2 keeps 2402 to 2480 MHz and 6 dBm itself: it answers
+ *  false outside those frequencies, and brings a higher power down to 6 dBm
+ *  (the statistics' dbm says what it used). */
+#define FCK_RADIO_TRANSMIT_MHZ_MIN   2400U
+#define FCK_RADIO_TRANSMIT_MHZ_MAX   2500U
+#define FCK_RADIO_TRANSMIT_DBM_MAX   8
 /** The most frames fck_radio_sniff() returns, and the bytes kept of each:
  *  what the firmware keeps. */
 #define FCK_RADIO_FRAMES_MAX   48U
@@ -1422,10 +1439,9 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
 
 /* ---- Sub-GHz: the CC1101 -------------------------------------------------------
  *
- * The CC1101 hangs from the P4 itself. It listens on what the chip tunes:
- * 300-348, 387-464 and 779-928 MHz; it transmits only inside 433.05-434.79
- * and 868.0-868.6 MHz, clear of their edges (fck_subghz_may_transmit()), and only
- * from fck_subghz_send_raw(), fck_subghz_send_code() and
+ * The CC1101 hangs from the P4 itself. It listens and transmits on what the
+ * chip tunes: 300-348, 387-464 and 779-928 MHz (fck_subghz_may_transmit()),
+ * and it transmits only from fck_subghz_send_raw(), fck_subghz_send_code() and
  * fck_subghz_packet_send(). Each call but the listening's has the whole module for its length,
  * so a command to the C5 or the nRF waits for it to end, while what they say
  * goes on being read: a GNSS fix keeps coming. A call waits in turn for what
@@ -1434,17 +1450,12 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
  * scan or a channel survey holds the C5 longer. The CC1101 sleeps
  * between calls.
  *
- * The module's time on air is limited: at most
- * 10 % of any hour in 433.05-434.79 MHz (360 s) and 1 % in 868.0-868.6 MHz
- * (36 s). The SDK keeps the account of the last hour per band, from the
- * first transmission since the app started - nothing survives a restart -
- * and refuses with false a send that would go over;
- * fck_subghz_air_time_left() says what is left. A send counts whole, from
- * the moment it is asked for: the air time is the signal's full length, off
- * runs included, times its repeats (a packet's, preamble to CRC), and it
- * stays in the account for the next 60 to 61 minutes.
+ * The SDK does not choose where or how much the module transmits: no band
+ * inside the chip's is closed, and no account of air time is kept. Which
+ * frequency, power and air time are allowed depends on where the module is
+ * used, and keeping to them is the app's and its user's.
  *
- * One call may also keep the carrier on for FCK_SUBGHZ_SEND_MS_MAX at most
+ * One call may keep the carrier on for FCK_SUBGHZ_SEND_MS_MAX at most
  * (3 s): the positive runs of an OOK signal, or a packet's whole air time,
  * times the repeats, worked out before the PA is keyed. A call over it is
  * refused with false and nothing is transmitted; 16 EV1527 frames at
@@ -1832,13 +1843,11 @@ bool fck_subghz_decode_rolling(const int32_t *us, size_t n, fck_subghz_rolling_t
  *  time of fck_subghz_packet_send()'s packets. Checked before the PA is keyed. */
 #define FCK_SUBGHZ_SEND_MS_MAX       3000U
 
-/** @brief Returns at once. Whether the module may transmit on @p hz: the 50 kHz an OOK
- *         signal is taken to occupy, centred on @p hz, with 20 kHz more on each side,
- *         lies inside 433.05-434.79 or 868.0-868.6 MHz, the two bands the module sends
- *         in. So from 433.095 to 434.745 MHz and from 868.045 to 868.555 MHz, both ends
- *         included. The module listens wherever fck_subghz_level() reads, and sends
- *         only here. For an app to grey out what it may not send.
- * @return true inside either range; false anywhere else, 0 included. */
+/** @brief Returns at once. Whether the module can transmit on @p hz: whether the CC1101
+ *         tunes it, 300-348, 387-464 or 779-928 MHz, both ends included. The module
+ *         sends wherever fck_subghz_level() reads. Whether @p hz may be used where the
+ *         module is, is for the app and its user to know.
+ * @return true inside any of the three; false anywhere else, 0 included. */
 bool fck_subghz_may_transmit(uint32_t hz);
 
 /**
@@ -1852,25 +1861,15 @@ bool fck_subghz_may_transmit(uint32_t hz);
 bool fck_subghz_is_rolling(const int32_t *us, size_t n);
 
 /**
- * @brief Returns at once. How long the module may still be on air in @p hz's band, in
- *        milliseconds, within the last hour's limit: 360 000 ms in
- *        433.05-434.79 MHz and 36 000 ms in 868.0-868.6 MHz, less what the
- *        sends of the last hour have used. Every send checks it again: the
- *        figure is for an app to show, not to reserve.
+ * @brief Returns at once. Kept for apps written against v0.1.0, which limited
+ *        the time on air per hour: the SDK keeps no such limit any more, and
+ *        this gives UINT32_MAX, no limit, for any frequency the module
+ *        transmits on. An app that wants a budget keeps its own.
  *
- * The account is kept in RAM, in the SDK's own statics: it starts empty each time the app
- * starts (an app closed and opened again, or the P4 restarting, begins with a whole hour
- * to spend), and it survives fck_end() and fck_begin() within one run. The limit is the
- * module's, and the module does not remember it either: an app that keeps the hour across runs
- * keeps its own record. It reads a copy of the account and waits for nothing, so an Active Object
- * may ask it (fck_sys_subghz_air_time_left()).
- *
- * @param ms Written on true.
- * @return true; false for a @p hz the module may not transmit on
- *         (fck_subghz_may_transmit()), a null @p ms, as fck_subghz_level()
- *         with no module, and when a send was writing the account at that
- *         moment ("the air time's account was being written: ask again" in
- *         fck_error()): it does not wait, so ask again.
+ * @param ms Written on true: UINT32_MAX.
+ * @return true; false for a @p hz the module cannot transmit on
+ *         (fck_subghz_may_transmit()), a null @p ms, and as fck_subghz_level()
+ *         with no module.
  */
 bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
 
@@ -1879,9 +1878,9 @@ bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
  *        microseconds) on @p hz, @p repeats times: cloning a remote just as
  *        it was heard. The carrier is keyed in asynchronous serial mode,
  *        each band at its power and through its antenna leg (fck_bsp.h):
- *        433 at the CC1101's +10 dBm setting
- *        through the middle leg, with its ladder filter, and 868 at a lower
- *        one through the bottom leg. One transmission at a time, a job of
+ *        315 and 433 at the CC1101's +10 dBm setting, through the top leg
+ *        and the middle one, with its ladder filter, and 868 and 915 at a
+ *        lower one through the bottom leg. One transmission at a time, a job of
  *        the owner's.
  *
  * Refused when the capture reads as a rolling code: a KeeLoq-like preamble
@@ -1903,9 +1902,7 @@ bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
  *         long, a capture that reads as a rolling code (KeeLoq, Somfy and
  *         anything shaped like one, above) - refused, nothing transmitted -, the
  *         leg cannot be had, when the carrier would be on for more
- *         than FCK_SUBGHZ_SEND_MS_MAX (the positive runs times @p repeats),
- *         or when the signal's whole length times @p repeats is more than
- *         fck_subghz_air_time_left() says;
+ *         than FCK_SUBGHZ_SEND_MS_MAX (the positive runs times @p repeats);
  *         false (no memory) without internal RAM;
  *         false/false (a timeout)/false (an I/O failure) as the chip answers.
  *
@@ -2002,24 +1999,19 @@ bool fck_subghz_packet_receive(uint32_t hz, const fck_subghz_packet_settings_t *
  *        owner's. It is for an app's own packets, not for sending again what
  *        fck_subghz_packet_receive() heard from another device.
  *
- * The packet must stay inside the sub-band: by Carson's rule it occupies
- * twice @p settings' deviation plus its baud rate, both as the chip gets
- * them, and that width centred on @p hz, with a guard of 20 kHz more on each
- * side, must lie inside 433.05-434.79 or 868.0-868.6 MHz, edges included;
- * @p hz must also pass fck_subghz_may_transmit(). The settings of
- * examples/subghz occupy about 80 kHz, so their @p hz may sit no nearer than
- * about 60 kHz to an edge.
+ * @p hz must pass fck_subghz_may_transmit(). By Carson's rule the packet
+ * occupies twice @p settings' deviation plus its baud rate, both as the chip
+ * gets them, centred on @p hz: about 80 kHz with the settings of
+ * examples/subghz.
  *
  * @param bytes   @p length of them.
  * @param length  @p settings' length: 1 to FCK_SUBGHZ_PACKET_MAX.
  * @param repeats 1 to FCK_SUBGHZ_SEND_REPEATS_MAX.
  * @return true; false when the module may not transmit on @p hz
- *         (fck_subghz_may_transmit()), when the packet's occupied bandwidth
- *         leaves the sub-band, for settings the CC1101 cannot be set to, a
- *         bad argument or a @p length that is not @p settings', the leg
- *         cannot be had, the packets' air time times @p repeats is more than
- *         FCK_SUBGHZ_SEND_MS_MAX, or the same is more than
- *         fck_subghz_air_time_left() says; false/false (a timeout)/
+ *         (fck_subghz_may_transmit()), for settings the CC1101 cannot be set
+ *         to, a bad argument or a @p length that is not @p settings', the leg
+ *         cannot be had, or the packets' air time times @p repeats is more
+ *         than FCK_SUBGHZ_SEND_MS_MAX; false/false (a timeout)/
  *         false (an I/O failure) as the chip answers (a packet that did not end in
  *         the time it needs is a false (a timeout)).
  *

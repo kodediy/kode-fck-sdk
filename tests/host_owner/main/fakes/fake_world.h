@@ -131,7 +131,7 @@ void sim_firmware(int chip, const char *banner);
  */
 void sim_firmware_quiet(int chip, const char *banner);
 
-/** The 2.0 firmware's banner, EU limits in force. */
+/** The 2.0 firmware's banner, its old EU limits in force. */
 #define SIM_C5_BANNER_20 \
     "#C5INFO fw=c5_fck_agent ver=2.0 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:01 reg=EU lim=ok"
 /** The 2.4 firmware's banner, under its own name: `frames`. */
@@ -146,7 +146,7 @@ void sim_firmware_quiet(int chip, const char *banner);
 /** The nRF's firmware 2.0. */
 #define SIM_NRF_BANNER_20 \
     "#NRFINFO fw=nrf_fck_agent ver=2.0 devid=0123456789ABCDEF reset=0x0 uptime_ms=1"
-/** The nRF's firmware 1.0: no EU limits of its own. */
+/** The nRF's firmware 1.0: none of the old EU limits of its own. */
 #define SIM_NRF_BANNER_10 "#NRFINFO fw=nrf_fck_agent ver=1.0 devid=0123456789ABCD15"
 /** A firmware before 2.0: no market, no limits. */
 #define SIM_C5_BANNER_15 \
@@ -157,6 +157,10 @@ void sim_firmware_quiet(int chip, const char *banner);
 #define SIM_C5_BANNER_010 \
     "#C5INFO fw=fck-c5 ver=0.1 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:01 reg=EU lim=ok " \
     "caps=scan,chan,ble,gnss,wp,gtx,health uptime_ms=812 rst=poweron"
+/** fck-c5 0.3.0: every channel, no region of its own. */
+#define SIM_C5_BANNER_030 \
+    "#C5INFO fw=fck-c5 ver=0.3 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:01 reg=ALL lim=ok " \
+    "caps=scan,chan,ble,bleadv,frames,gnss,wp,gtx,health uptime_ms=812 rst=poweron"
 /** fck-c5 0.2.0: 0.1.0 with what each advertiser sent and `frames`. */
 #define SIM_C5_BANNER_020 \
     "#C5INFO fw=fck-c5 ver=0.2 chip=esp32c5 rev=1.2 mac=aa:bb:cc:dd:ee:01 reg=EU lim=ok " \

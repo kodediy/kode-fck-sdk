@@ -65,11 +65,6 @@ fck_bsp_leg_t fck_drv_subghz_scan_leg(uint32_t hz);
  */
 bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander);
 
-/** What a transmission keeps clear of a sub-band's edges, beyond its own
- *  width: the carrier lands up to +/-20 ppm off with the 26 MHz crystal's
- *  tolerance - 8.7 kHz at 433.92 MHz, 17.4 kHz at 868.35 - plus half a
- *  synthesizer step. */
-#define FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ    20000U
 /** The width an OOK remote's signal is taken to occupy: keyed at a te of
  *  100 us or more, its sidebands stay well within it. */
 #define FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ   50000U
@@ -77,31 +72,30 @@ bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander);
 /**
  * @brief Whether the module may send an OOK remote's signal on @p hz:
  *        fck_drv_subghz_scan_may_transmit_width() with
- *        FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ, so inside one of the two bands
- *        the module sends in (fck_bsp.h, 433.05-434.79 and 868.0-868.6 MHz)
- *        and 45 kHz clear of their edges: 433.095-434.745 and
- *        868.045-868.555 MHz, ends included. The module listens wherever
- *        fck_drv_cc1101_tunes() is, and sends only here. A remote on
- *        315 MHz or 915 MHz is received, never sent.
+ *        FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ, so any frequency the CC1101
+ *        tunes (fck_bsp.h: 300-348, 387-464 and 779-928 MHz, ends
+ *        included). The module sends wherever it listens; which frequency is
+ *        used is the app's, and its user's, to choose.
  */
 bool fck_drv_subghz_scan_may_transmit(uint32_t hz);
 
 /**
  * @brief Whether a transmission centred on @p hz that occupies @p occupied_hz
- *        (Carson's rule: 2 * deviation + baud) stays inside one of the two
- *        sub-bands with FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ to spare: the whole of
- *        [@p hz - @p occupied_hz / 2 - guard, @p hz + @p occupied_hz / 2 +
- *        guard], half rounded up, between a band's two edges, edges
- *        included.
+ *        (Carson's rule: 2 * deviation + baud) can be sent: @p hz is one the
+ *        CC1101 tunes, and [@p hz - @p occupied_hz / 2, @p hz +
+ *        @p occupied_hz / 2], half rounded up, is a range of frequencies (it
+ *        does not wrap below 0 Hz or above UINT32_MAX). The width is not held
+ *        to the chip's band: a carrier on a band's edge sends its sidebands
+ *        past it, as the chip does.
  */
 bool fck_drv_subghz_scan_may_transmit_width(uint32_t hz, uint32_t occupied_hz);
 
 /**
  * The most one transmission - one call, all its repeats - may keep the
  * carrier on, in milliseconds. A real remote's 16 EV1527 frames at a te of
- * 1100 us keep it on for about 1.3 s (2.3 s with the gaps, which the hour's
- * budget counts), so 3 s lets any of them through and nothing like a runaway: the runs of a call are bounded one by one, not as a sum.
- * The hour's budget (fck_drv_subghz_duty.h) is separate, and smaller.
+ * 1100 us keep it on for about 1.3 s (2.3 s with the gaps), so 3 s lets
+ * any of them through and nothing like a runaway: the runs of a call are
+ * bounded one by one, not as a sum.
  */
 #define FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX  3000U
 

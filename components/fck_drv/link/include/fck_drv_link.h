@@ -7,7 +7,7 @@
  * same way: one command per line, and back a run of lines of three kinds.
  *
  *     #AP ssid="Kode \"lab\"" bssid=aa:bb:cc:dd:ee:ff ch=6 rssi=-61   machine
- *     (scan: 5 GHz passive on 100-140)                                 human
+ *     (scan: 5 GHz active on 36-177)                                   human
  *     #DONE scan rc=0                                                  the end
  *
  * A machine line is `#TAG` and then space-separated `key=value`. A value

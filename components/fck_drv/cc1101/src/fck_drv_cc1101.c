@@ -420,9 +420,9 @@ typedef struct {
 } band_t;
 
 static const band_t BANDS[] = {
-    { 300000000U, 348000000U },
-    { 387000000U, 464000000U },
-    { 779000000U, 928000000U },
+    { FCK_BSP_SUBGHZ_TOP_MIN_HZ, FCK_BSP_SUBGHZ_TOP_MAX_HZ },
+    { FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ, FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ },
+    { FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ, FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ },
 };
 
 static const band_t *band_of(uint32_t hz)
@@ -1070,19 +1070,19 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
  * positive the carrier on, negative off) are played onto GDO0 by the RMT at
  * one tick a microsecond, and the CC1101 keys its carrier to them in
  * asynchronous serial mode (in TX the chip reads GDO0, which the RMT drives).
- * PATABLE[1] is the band's power - 0xC0, +10 dBm at 433, and the 0xCB the
- * 868 band is capped at - and PATABLE[0] is off. Both values, and the leg
- * each band leaves by (fck_bsp.h: 433 the middle one, 868 the bottom one),
- * are the module's. Nothing reaches
- * here for a frequency outside the two transmit bands: the facade and
- * fck_drv_subghz_scan_may_transmit() keep it there. */
+ * PATABLE[1] is the leg's power - 0xC0 on the top and middle legs (the
+ * datasheet's +10 dBm row at 433; at 315 it gives about that), and 0xCB, a
+ * lower step, on the bottom one, 868 and 915's, as the module has always sent
+ * there - and PATABLE[0] is off. Any frequency the
+ * chip tunes is sent on (fck_drv_subghz_scan_may_transmit()), each through
+ * its own leg (fck_bsp.h). */
 
 #define RMT_HZ        1000000U   /* one RMT tick is a microsecond */
 #define RMT_MAX_TICKS 32767U     /* 15 bits of one symbol half */
 #define RMT_MEM_SYMS  48U        /* one channel's memory block on the P4, streamed into */
 #define PA_OFF        0x00U
-#define PA_433        0xC0U      /* the datasheet's +10 dBm row at 433 */
-#define PA_868        0xCBU      /* under the +10 dBm row: the 868 band's cap */
+#define PA_TOP_MID    0xC0U      /* the top and middle legs: the datasheet's +10 dBm row at 433 */
+#define PA_BOTTOM     0xCBU      /* the bottom leg, 868 and 915: a lower step */
 #define MDMCFG4_TX    0x1AU      /* 30 kBaud, so the chip samples GDO0 every
                                   * ~4 us in TX rather than every 33 */
 #define TX_WAIT_US    3000U      /* STX to TX: calibration and settling */
@@ -1091,7 +1091,7 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
 
 static uint8_t pa_of(uint32_t hz)
 {
-    return (hz <= FCK_BSP_TX_433_MAX_HZ) ? PA_433 : PA_868;
+    return (fck_drv_subghz_scan_leg(hz) == FCK_BSP_LEG_BOTTOM) ? PA_BOTTOM : PA_TOP_MID;
 }
 
 /* A run's length in microseconds. Taken in unsigned arithmetic, so even
