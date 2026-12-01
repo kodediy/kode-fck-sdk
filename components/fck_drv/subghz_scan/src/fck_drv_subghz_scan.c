@@ -43,18 +43,11 @@ bool fck_drv_subghz_scan_may_transmit(uint32_t hz)
 
 bool fck_drv_subghz_scan_may_transmit_width(uint32_t hz, uint32_t occupied_hz)
 {
-    uint32_t const width = (occupied_hz / 2U) + (occupied_hz % 2U);
-    if (width > (UINT32_MAX - FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ)) {
-        return false;
-    }
-    uint32_t const half = width + FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ;
-    if ((half > hz) || (half > (UINT32_MAX - hz))) {
-        return false;
-    }
-    uint32_t const lo = hz - half;
-    uint32_t const hi = hz + half;
-    return ((lo >= FCK_BSP_TX_433_MIN_HZ) && (hi <= FCK_BSP_TX_433_MAX_HZ))
-           || ((lo >= FCK_BSP_TX_868_MIN_HZ) && (hi <= FCK_BSP_TX_868_MAX_HZ));
+    uint32_t const half  = (occupied_hz / 2U) + (occupied_hz % 2U);
+    bool const     tunes = ((hz >= FCK_BSP_SUBGHZ_TOP_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_TOP_MAX_HZ))
+                       || ((hz >= FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ))
+                       || ((hz >= FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+    return tunes && (half <= hz) && (half <= (UINT32_MAX - hz));
 }
 
 uint64_t fck_drv_subghz_scan_on_air_us(const int32_t *runs, size_t n, uint8_t repeats)

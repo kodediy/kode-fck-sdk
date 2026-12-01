@@ -25,18 +25,23 @@ TEST_CASE("the remotes' bands each go to their leg of the table", "[legs]")
     TEST_ASSERT_EQUAL(FCK_BSP_LEG_BOTTOM, fck_drv_subghz_scan_leg(928000000U));
 }
 
-TEST_CASE("the two bands the module sends on leave by their own legs", "[legs]")
+TEST_CASE("each band the module sends on leaves by its own leg", "[legs]")
 {
-    /* 433.05-434.79 MHz: the middle leg, (SW1, SW0) = (0, 1). */
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(FCK_BSP_TX_433_MIN_HZ));
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(FCK_BSP_TX_433_MAX_HZ));
+    /* 300-348 MHz: the top leg, (SW1, SW0) = (1, 0). */
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_TOP, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_TOP_MIN_HZ));
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_TOP, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_TOP_MAX_HZ));
+    TEST_ASSERT_TRUE(FCK_BSP_LEG_SW1(fck_drv_subghz_scan_leg(315000000U)));
+    TEST_ASSERT_FALSE(FCK_BSP_LEG_SW0(fck_drv_subghz_scan_leg(315000000U)));
+    /* 387-464 MHz: the middle leg, (0, 1). */
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ));
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ));
     TEST_ASSERT_FALSE(FCK_BSP_LEG_SW1(fck_drv_subghz_scan_leg(433920000U)));
     TEST_ASSERT_TRUE(FCK_BSP_LEG_SW0(fck_drv_subghz_scan_leg(433920000U)));
-    /* 868.0-868.6 MHz: the bottom leg, (1, 1). */
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_BOTTOM, fck_drv_subghz_scan_leg(FCK_BSP_TX_868_MIN_HZ));
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_BOTTOM, fck_drv_subghz_scan_leg(FCK_BSP_TX_868_MAX_HZ));
-    TEST_ASSERT_TRUE(FCK_BSP_LEG_SW1(fck_drv_subghz_scan_leg(868350000U)));
-    TEST_ASSERT_TRUE(FCK_BSP_LEG_SW0(fck_drv_subghz_scan_leg(868350000U)));
+    /* 779-928 MHz: the bottom leg, (1, 1). */
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_BOTTOM, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ));
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_BOTTOM, fck_drv_subghz_scan_leg(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+    TEST_ASSERT_TRUE(FCK_BSP_LEG_SW1(fck_drv_subghz_scan_leg(915000000U)));
+    TEST_ASSERT_TRUE(FCK_BSP_LEG_SW0(fck_drv_subghz_scan_leg(915000000U)));
 }
 
 TEST_CASE("the legs change at 348 and at 600 MHz, both ends inclusive below", "[legs]")

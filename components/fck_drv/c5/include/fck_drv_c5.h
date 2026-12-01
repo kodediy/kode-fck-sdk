@@ -27,20 +27,22 @@
  * fck_drv_link_idle() or reset the C5 and call fck_drv_link_reset().
  *
  * WHAT THE RADIO MAY DO. Of the firmware's commands only `scan` makes the C5
- * transmit: probe requests, on 2.4 GHz only, inside the radio limits the
- * firmware applies itself (firmware/fck-c5, fck_c5_limits.h): with one of
- * them not in force (lim= of its #C5INFO is not "ok") it refuses `scan`
+ * transmit: probe requests, on the channels and at the power of the
+ * firmware's table (firmware/fck-c5, fck_c5_limits.h). From fck-c5 0.3 that
+ * is every channel on both bands, 2.4 GHz 1 to 14 and 5 GHz 36 to 177, at
+ * 20 dBm; 0.2 scanned 2.4 GHz 1 to 13 at 15 dBm and only listened on 5 GHz.
+ * Which channels and power are allowed depends on the country, and keeping
+ * to them is the responsibility of whoever uses the module. With its table
+ * not in force (lim= of its #C5INFO is not "ok") the firmware refuses `scan`
  * itself, rc 1. Everything else only listens: `chan`, `frames` and `ble scan`
  * (passive). fck_drv_c5_command_t.emits marks `scan`, whatever its band and
- * words. The limits are the firmware's to keep, not this file's: it does not
- * read reg= or lim= to decide anything, and a firmware of someone's own that
- * speaks these words (fck_drv_c5_is_compatible()) is asked the same. No
- * command, word or option of this file lifts a limit.
+ * words. This file does not read reg= or lim= to decide anything, and a
+ * firmware of someone's own that speaks these words
+ * (fck_drv_c5_is_compatible()) is asked the same.
  *
  * An official firmware that prints no caps= is asked by its name and
- * version (fck_drv_c5_has()); one that keeps no radio limits itself
- * (fck_drv_c5_is_unlimited()) is sent nothing that transmits, and its
- * `sniff`, `pcap`, `deauth` and `probe` never reach it.
+ * version (fck_drv_c5_has()); its `sniff`, `pcap`, `deauth` and `probe`
+ * never reach it.
  *
  * WHAT RUNS ON THE C5 IS NOT ASSUMED. The module is open: anyone can write
  * their own firmware into the C5 from the Kode. So the first
@@ -138,8 +140,9 @@ extern "C" {
  *  the firmware scans with the legacy PDUs only, and one of those carries 31. */
 #define FCK_DRV_C5_BLE_DATA_MAX   31U
 /** The most channels `chan` lists per band: the firmware's candidates, before
- *  it drops those its country code refuses (2.4 GHz 1 to 13; 5 GHz 36 to
- *  64, 100 to 144 and 149 to 165). */
+ *  it drops those its driver refuses (2.4 GHz 1 to 13; 5 GHz 36 to 64, 100
+ *  to 144 and 149 to 165). `scan` and `frames` take more: 2.4 GHz 14 and
+ *  5 GHz 169 to 177 from fck-c5 0.3. */
 #define FCK_DRV_C5_CHANNEL_2G_MAX    13U
 #define FCK_DRV_C5_CHANNEL_5G_MAX    25U
 /** The RSSI of a channel where nothing was heard, and of an advertiser none
@@ -165,9 +168,7 @@ typedef struct {
                                          *   fck_drv_link_begin().                  */
     uint32_t ms;                        /**< The longest the firmware takes to
                                          *   answer it.                         */
-    bool     emits;                     /**< It may make the C5 transmit: `scan`.
-                                         *   Never for a C5 that
-                                         *   fck_drv_c5_is_unlimited().          */
+    bool     emits;                     /**< It may make the C5 transmit: `scan`. */
 } fck_drv_c5_command_t;
 
 /**
@@ -202,8 +203,8 @@ kode_status_t fck_drv_c5_command_health(fck_drv_c5_command_t *c);
 /**
  * @brief `scan`: the APs in range, one #AP each, then #SCANDONE.
  *
- * 2.4 GHz is scanned actively on channels 1 to 13 and 5 GHz passively on
- * 100 to 140 only: the firmware applies the limits, and this file never lists
+ * The channels, the power and active or passive are the firmware's table
+ * (fck-c5 0.3: every channel of both bands, actively); this file never lists
  * a channel. TRANSMITS: emits is set, whatever the band.
  *
  * @return KODE_DENIED for a band that is not one of the three.
@@ -313,7 +314,7 @@ extern const char *const fck_drv_c5_async[];
  *        fck_drv_c5_info_t.caps. What each promises is the firmware's to say
  *        (firmware/fck-c5, FW_CAPS). */
 /** @{ */
-#define FCK_DRV_C5_CAP_SCAN    (1U << 0)   /**< "scan": `scan`, inside its limits.   */
+#define FCK_DRV_C5_CAP_SCAN    (1U << 0)   /**< "scan": `scan`, on its table.      */
 #define FCK_DRV_C5_CAP_CHAN    (1U << 1)   /**< "chan": `chan`.                      */
 #define FCK_DRV_C5_CAP_BLE     (1U << 2)   /**< "ble": `ble scan`.                   */
 #define FCK_DRV_C5_CAP_GNSS    (1U << 3)   /**< "gnss": `gnss on|off`, and a `gnss
@@ -340,8 +341,8 @@ typedef struct {
     char    chip[12];   /**< "esp32c5".                                      */
     char    rev[8];     /**< The chip's revision, "1.2".                    */
     uint8_t mac[6];     /**< Its base MAC; all zero when absent.            */
-    char    reg[8];     /**< The region the radio limits are for:
-                         *   "EU". "" before 2.0.                           */
+    char    reg[8];     /**< The region its table is for: "ALL" from
+                         *   fck-c5 0.3, "EU" before. "" before 2.0.        */
     char    lim[16];    /**< "ok" once Wi-Fi is up with every limit in
                          *   force. Otherwise what stopped it: the step of
                          *   the bring-up it has not passed ("wifi-loop",
@@ -408,10 +409,13 @@ bool fck_drv_c5_is_official(const char *fw);
 bool fck_drv_c5_is_compatible(const fck_drv_c5_info_t *info);
 
 /**
- * @brief Whether @p info is an official firmware that does not keep the
- *        radio limits itself: no caps=, and older than 2.0 or without reg=EU
- *        and lim=ok. Its `scan` is never sent. false for every firmware that
- *        prints a caps=.
+ * @brief Whether @p info is an official firmware that did not keep the
+ *        old EU limits itself: no caps=, and older than 2.0 or without reg=EU
+ *        and lim=ok. Kept for apps that call it: since v0.2.0 nothing is
+ *        refused for it, what the radio does is the user's to choose. false
+ *        for every firmware that prints a caps=.
+ *
+ * @deprecated Since v0.2.0 the SDK decides nothing by it.
  */
 bool fck_drv_c5_is_unlimited(const fck_drv_c5_info_t *info);
 
@@ -464,8 +468,8 @@ typedef enum {
 
 /**
  * @brief Whether a line an app wrote may reach the C5, by what the C5 said
- *        it runs: the SDK sends nothing that transmits beyond the radio limits,
- *        and what a user writes into the C5 is theirs.
+ *        it runs: the official firmware is sent only its own words, and what
+ *        a user writes into the C5 is theirs.
  *
  *  - The firmware, whatever its version: only its vocabulary - `info`, `scan`,
  *    `chan`, `ble scan`, `gnss`, `wp` and `gtx` - so that `ble raw` does not
@@ -473,9 +477,9 @@ typedef enum {
  *    firmware without caps= may have); and a `gtx` that would move the receiver's baud rate
  *    (POLCFGPRT) does not either, as fck_drv_c5_command_gnss_transmit()
  *    already refuses it. What transmits, `scan`
- *    (fck_drv_c5_command_t.emits), goes out: the firmware keeps the radio
- *    limits itself and refuses it when one is not in force; not to one that
- *    keeps no limits itself (fck_drv_c5_is_unlimited()).
+ *    (fck_drv_c5_command_t.emits), goes out, on the channels and at the power
+ *    of the firmware's table; the firmware refuses it while that table is not
+ *    in force.
  *  - Another firmware, one whose #C5INFO names any fw= but
  *    FCK_DRV_C5_OFFICIAL_FIRMWARE to the letter, the C5 firmware template included: the
  *    line as written, checked for nothing, since its words are its
@@ -716,7 +720,7 @@ bool fck_drv_c5_parse_gnss_transmit_loop(const fck_drv_link_message_t *m, bool *
  *     load:0x4084bba0,len:0xad4
  *     load:0x4084e5a0,len:0x2954
  *     entry 0x4084bba0
- *     #C5INFO fw=fck-c5 ver=2.1 chip=esp32c5 rev=1.2 mac=... reg=EU lim=ok
+ *     #C5INFO fw=fck-c5 ver=0.3 chip=esp32c5 rev=1.2 mac=... reg=ALL lim=ok
  *
  * the firmware's line 0.8 s after the ROM's last, its second-stage bootloader
  * silent. After a write cut short, the ROM's lines came alone, again every

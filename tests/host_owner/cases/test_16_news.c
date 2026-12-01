@@ -318,16 +318,10 @@ TEST_CASE("past the radio limits, and a listening read out of order, are classes
 {
     sim_begin_fck(NULL, NULL);
     sim_cc1101_reset();
-    sim_clock_skip_ms(2U * HOUR_MS);
-    static const int32_t frame[4] = { 350, -1050, 1050, -350 };
-    /* Over the air-time cap of the band: 3 s of carrier for each send, ten sends. */
-    kode_status_t st = KODE_OK;
-    for (unsigned i = 0U; (i < 40U) && (st == KODE_OK); i++) {
-        st = fck_core_subghz_send_raw(HZ_868, frame, 4U, FCK_SUBGHZ_SEND_REPEATS_MAX);
-    }
-    if (st != KODE_OK) {
-        expect_why(FCK_AOS_WHY_BEYOND_LIMITS, "the duty cap");
-    }
+    /* Over one call's carrier cap: 7 repeats of half a second on are 3.5 s. */
+    static const int32_t second[2] = { 500000, -500000 };
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_send_raw(HZ_868, second, 2U, 7U));
+    expect_why(FCK_AOS_WHY_BEYOND_LIMITS, "the carrier cap");
     int32_t            us[8];
     size_t             n = 0U;
     fck_subghz_heard_t heard;

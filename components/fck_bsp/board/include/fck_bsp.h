@@ -121,6 +121,19 @@ extern "C" {
  */
 #define FCK_BSP_EXPANDER_CANARY_BIT  (1U << FCK_BSP_EXPANDER_CANARY)
 
+/* ---- What the CC1101 tunes ---------------------------------------------------
+ *
+ * The chip's three bands, the datasheet's, one for each leg. The module
+ * listens and transmits on any frequency inside them, and nowhere else:
+ * which of them may be used where, at what power and for how long, is up to
+ * whoever uses the module, not to the SDK. */
+#define FCK_BSP_SUBGHZ_TOP_MIN_HZ     300000000U   /**< The top leg's band: 300-348 MHz.    */
+#define FCK_BSP_SUBGHZ_TOP_MAX_HZ     348000000U
+#define FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ  387000000U   /**< The middle leg's band: 387-464 MHz. */
+#define FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ  464000000U
+#define FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ  779000000U   /**< The bottom leg's band: 779-928 MHz. */
+#define FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ  928000000U
+
 /* ---- The sub-GHz antenna path ----------------------------------------------
  *
  * Two switches pick one of three legs. SW1 is the CC1101's GDO2 held at a
@@ -144,7 +157,7 @@ typedef enum {
 #define FCK_BSP_LEG_SW0(leg)       ((leg) != FCK_BSP_LEG_TOP)
 
 /** Up to here the top leg, 315's; above it the middle or the bottom one. */
-#define FCK_BSP_LEG_TOP_MAX_HZ     348000000U
+#define FCK_BSP_LEG_TOP_MAX_HZ     FCK_BSP_SUBGHZ_TOP_MAX_HZ
 /** Up to here the middle leg, 433's; above it the bottom one. No band the
  *  module is used on lies between 464 and 779 MHz, so the exact boundary is
  *  this SDK's choice, not the board's. */
@@ -162,21 +175,6 @@ typedef enum {
 
 #define FCK_BSP_CC1101_IOCFG2_HIGH  0x6FU   /**< GDO2 static high: SW1 = 1.          */
 #define FCK_BSP_CC1101_IOCFG2_LOW   0x2FU   /**< GDO2 static low:  SW1 = 0.          */
-
-/* ---- Where the module may transmit -----------------------------------------
- *
- * The module listens on any frequency the CC1101 tunes, and sends only in
- * two bands: 433.05-434.79 MHz through the middle leg and 868.0-868.6 MHz
- * through the bottom one. 315 MHz and 915 MHz are received, never sent.
- * These are the bands' edges, not the board's: a transmission must also
- * keep clear of them, by its own half width plus 20 kHz
- * (fck_drv_subghz_scan_may_transmit(): 45 kHz for an OOK signal, so
- * 433.095-434.745 and 868.045-868.555 MHz), and the facade refuses the
- * rest. */
-#define FCK_BSP_TX_433_MIN_HZ   433050000U
-#define FCK_BSP_TX_433_MAX_HZ   434790000U
-#define FCK_BSP_TX_868_MIN_HZ   868000000U
-#define FCK_BSP_TX_868_MAX_HZ   868600000U
 
 /* ---- The ESP32-C5 ----------------------------------------------------------- */
 #define FCK_BSP_C5_BAUD         115200U  /**< Its firmware, and its ROM at reset.   */

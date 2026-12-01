@@ -10,7 +10,7 @@
  * header stays plain C.
  *
  * Arguments, in order: name, version, chip revision (major, minor), the six
- * bytes of the base MAC, region ("EU"), limits ("ok", or the first one the
+ * bytes of the base MAC, region ("ALL"), settings ("ok", or the first one the
  * Wi-Fi driver refused).
  */
 #ifndef FCK_C5_HELLO_H_

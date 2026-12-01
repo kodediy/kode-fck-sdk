@@ -302,8 +302,10 @@ static uint32_t ms_short(void)
 
 static uint32_t hz_arg(arg_t k)
 {
-    static const uint32_t good[] = { 433920000U, 868300000U, 433050000U, 434790000U, 868000000U, 868600000U };
-    static const uint32_t bad[]  = { 0U, 315000000U, 433049999U, 434790001U, 867999999U, 868600001U, 920000000U, 0xFFFFFFFFU };
+    static const uint32_t good[] = { 433920000U, 868300000U, 300000000U, 315000000U, 348000000U, 387000000U,
+                                     464000000U, 779000000U, 915000000U, 928000000U };
+    static const uint32_t bad[]  = { 0U, 299999999U, 348000001U, 386999999U, 464000001U, 600000000U,
+                                     778999999U, 928000001U, 0xFFFFFFFFU };
     return (k == A_BAD) ? PICK(bad) : PICK(good);
 }
 
@@ -758,15 +760,15 @@ static kode_status_t c_gnss_end(void)
 
 static uint16_t mhz_arg(arg_t k)
 {
-    static const uint16_t good[] = { 2402U, 2440U, 2480U };
-    static const uint16_t bad[]  = { 0U, 2399U, 2401U, 2481U, 2501U, 5000U, 65535U };
+    static const uint16_t good[] = { 2400U, 2401U, 2402U, 2440U, 2480U, 2481U, 2500U };
+    static const uint16_t bad[]  = { 0U, 2399U, 2501U, 5000U, 65535U };
     return (k == A_BAD) ? PICK(bad) : PICK(good);
 }
 
 static int8_t dbm_arg(arg_t k)
 {
-    static const int8_t good[] = { -20, -10, 0, 4, 6 };
-    static const int8_t bad[]  = { 7, 20, 127, -47, -128 };
+    static const int8_t good[] = { -20, -10, 0, 4, 6, 7, 8 };
+    static const int8_t bad[]  = { 9, 20, 127, -47, -128 };
     return (k == A_BAD) ? PICK(bad) : PICK(good);
 }
 

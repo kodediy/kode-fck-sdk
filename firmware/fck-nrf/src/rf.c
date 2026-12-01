@@ -2,10 +2,9 @@
 /*
  * fck-nrf - 2.4 GHz commands on the nRF54L15 RADIO, driven directly (no BT/MPSL/802.15.4).
  *
- * The module's radio limits are kept by this firmware itself and cannot be lifted
- * from outside: it transmits only inside its transmit band, never above its highest power, and
- * never an unmodulated carrier. Every one of those numbers is in fck_nrf_limits.h and nowhere
- * else; this file reads them from there. A channel, `ch`, is always MHz - 2400.
+ * The radio's limits are one table, fck_nrf_limits.h, and this file reads every number from
+ * there: 2400 to 2500 MHz, up to the nRF54L15's highest power, and never an unmodulated
+ * carrier. A channel, `ch`, is always MHz - 2400.
  *
  *   rf spec [ch_first=0] [ch_last=83] [dwell_us=200] [sweeps=1]
  *       per sweep: #SPEC24 f0=<MHz> step=1 n=<N> sweep=<i> v=<dBm,dBm,...>

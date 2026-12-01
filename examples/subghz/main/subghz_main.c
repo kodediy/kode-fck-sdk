@@ -45,16 +45,13 @@
  *                     to 5 times within 3 s of carrier (fck_subghz_send_raw()),
  *                     or the code read off it as 5 frames
  *                     (fck_subghz_send_code()). Refused with nothing heard
- *                     yet, with no code read for emulate, outside
- *                     433.05-434.79 and 868.0-868.6 MHz (45 kHz clear of
- *                     the edges), for a rolling code, and past the hour's
- *                     air time (fck_subghz_air_time_left()). packet
+ *                     yet, with no code read for emulate, on a frequency
+ *                     the CC1101 does not tune, and for a rolling code. packet
  *                     sends nothing that was heard: one 8-byte packet, 3
  *                     times, at 433.92 MHz with the same settings
  *                     (fck_subghz_packet_send()) - the ones fck_sg_packets
  *                     receives with, so a second Kode Dot
- *                     listening there hears it. Any send is refused over the
- *                     band's air time for the hour (fck_subghz_air_time_left()).
+ *                     listening there hears it.
  *
  * A function answers `>ok` when its request is taken; one typed while
  * another waits is refused, on the log.
@@ -112,7 +109,7 @@ KODE_APP_MANIFEST("F*CK subghz", "example");
 /** One wait for the module; refused, it is asked again. */
 #define SUBGHZ_WAIT_MS        5000U
 
-/** The remotes' frequency, and the band around it: 433.05 to 434.79 MHz. */
+/** The remotes' frequency, and the spectrum around it: 433.05 to 434.80 MHz. */
 #define SUBGHZ_REMOTE_HZ      433920000U
 #define SUBGHZ_FIRST_HZ       433050000U
 #define SUBGHZ_STEP_HZ        50000U
@@ -452,7 +449,7 @@ static char const *serve(Subghz * const me)
     else if ( REQUEST_SEND == me->kind )
     {
         /* On the frequency the remote kept was heard, its runs (clone) or the code read off it
-         * (emulate); outside a transmit band, send refuses. A packet is the example's own. */
+         * (emulate); on a frequency the CC1101 does not tune, send refuses. A packet is the example's own. */
         kept_t const * const k = &me->kept;
         if ( 2 == me->arg )
         {

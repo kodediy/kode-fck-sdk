@@ -26,13 +26,12 @@
 
 /* `caps=` in #NRFINFO: what this firmware does, for a host to decide by instead of by version.
  *   spec off power echo ping sniff scfg saddr   the `rf` sub-commands it has
- *   eu        it keeps the module's radio limits itself (fck_nrf_limits.h); nothing lifts them
  *   done      every command line ends with #DONE, whatever it held (see fck_done below)
  *   wdt       a watchdog resets a firmware that stops serving commands (reset= then says so)
  *   echoidle  the echo responder stops by itself when no ping reaches it for a while
  *   smp       firmware update by mcumgr SMP on this same UART
  * A new ability gets a new word; a word is never taken to mean something else. */
-#define FCK_NRF_CAPS "spec,off,power,echo,ping,sniff,scfg,saddr,eu,done,wdt,echoidle,smp"
+#define FCK_NRF_CAPS "spec,off,power,echo,ping,sniff,scfg,saddr,done,wdt,echoidle,smp"
 
 /* The link map tag: 12 bytes in .rodata that say where this image was linked to run, so that a
  * tool can tell it from a .signed.bin without running it.

@@ -171,7 +171,7 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
  *        of fck_drv_cc1101_record(), for cloning a captured remote or
  *        emulating a decoded one. The CC1101 keys its carrier in asynchronous
  *        serial mode to the waveform the P4's RMT clocks onto GDO0;
- *        PATABLE is the band's power (fck_drv_cc1101.c). The chip is
+ *        PATABLE is the leg's power (fck_drv_cc1101.c). The chip is
  *        opened, sends, and is put back to sleep, as in every call here.
  * @param runs    @p n of them, none 0, each at most
  *                FCK_DRV_CC1101_SEND_RUN_US_MAX us.
@@ -288,8 +288,8 @@ kode_status_t fck_drv_cc1101_packets(const fck_drv_pins_t *hw, fck_drv_tca6408a_
  * @param length @p modem's length, which is 1 to FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX.
  * @param repeats 1 to FCK_DRV_CC1101_SEND_REPEATS_MAX, a few milliseconds apart.
  * @return KODE_OK; KODE_DENIED when the module may not transmit on @p hz
- *         (fck_drv_subghz_scan_may_transmit()) or the packet's occupied
- *         bandwidth leaves the sub-band (fck_drv_subghz_modem_may_transmit()),
+ *         (fck_drv_subghz_scan_may_transmit()) or the packet's settings
+ *         refuse it there (fck_drv_subghz_modem_may_transmit()),
  *         the packets' air time times @p repeats is more than one call may
  *         keep the carrier on (FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX), the leg
  *         cannot be had, @p modem cannot be set, or an argument is

@@ -22,10 +22,10 @@
  * the lap under way finishes, the receiver goes back to reset and the example returns to kodeOS;
  * holding the button goes home as in every app.
  *
- * THIS EXAMPLE TRANSMITS. fck_wifi_scan() on 2.4 GHz sends probe requests on channels 1 to 13,
- * inside the radio limits the module's firmware keeps (one that keeps none itself is refused by the
- * SDK, and the example goes on with what only listens). 5 GHz is only listened to, and so is
- * Bluetooth. Nothing is sent before there is a position to write a row with.
+ * THIS EXAMPLE TRANSMITS. fck_wifi_scan() sends probe requests on the channels and at the power of
+ * the module's firmware (fck-c5 0.3: every channel, 2.4 and 5 GHz). Which are allowed depends on
+ * the country, and keeping to them is the responsibility of whoever runs it. Bluetooth is only
+ * listened to. Nothing is sent before there is a position to write a row with.
  *
  * WHAT IT WRITES IS OTHER PEOPLE'S: the names and addresses of the networks and devices around,
  * each with where it was heard. That is what a wardriving file is, and why none of it reaches
@@ -185,7 +185,7 @@ static bool read_place(wardriving_lap_t * const lap, fck_gnss_fix_t * const fix)
 /**
  * @brief One band's networks, each a row at the fix read when the scan answers.
  * @param lap  The lap's counts.
- * @param band FCK_BAND_2G (the C5 sends probe requests) or FCK_BAND_5G (it only listens).
+ * @param band FCK_BAND_2G or FCK_BAND_5G: the C5 sends probe requests on both (fck-c5 0.3).
  * @return How long the scan took, in ms; 0 when it was refused or failed.
  */
 static uint32_t scan_wifi(wardriving_lap_t * const lap, fck_band_t band)
@@ -342,8 +342,8 @@ void app_main(void)
         KLOG_E(TAG, "the SDK did not start: %s", fck_error());
         return;
     }
-    KLOG_I(TAG, "up; looking for the F*CK on J3. Press the top button to start: the 2.4 GHz scan TRANSMITS probe "
-                "requests. The bottom button leaves");
+    KLOG_I(TAG, "up; looking for the F*CK on J3. Press the top button to start: the Wi-Fi scan TRANSMITS probe "
+                "requests on 2.4 and 5 GHz. The bottom button leaves");
 
     /* The press counts are shared and start at boot: the first ask clears any press made before. */
     (void)kode_button_was_pressed("top");

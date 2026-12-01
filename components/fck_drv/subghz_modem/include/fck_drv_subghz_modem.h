@@ -103,8 +103,8 @@ bool fck_drv_subghz_modem_air_time_us(const fck_drv_subghz_modem_t *s, uint32_t 
  *  @return false as fck_drv_subghz_modem_registers() refuses @p s. */
 bool fck_drv_subghz_modem_occupied_hz(const fck_drv_subghz_modem_t *s, uint32_t *hz);
 
-/** @brief Whether a packet of @p s may be sent centred on @p hz: all of its
- *         occupied bandwidth inside one of the two sub-bands
+/** @brief Whether a packet of @p s may be sent centred on @p hz: a frequency
+ *         the CC1101 tunes, with its occupied bandwidth
  *         (fck_drv_subghz_scan_may_transmit_width()). */
 bool fck_drv_subghz_modem_may_transmit(const fck_drv_subghz_modem_t *s, uint32_t hz);
 

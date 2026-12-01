@@ -2,7 +2,7 @@
 
 The F\*CK module's own firmware, which this SDK talks to: `fck-c5` for the ESP32-C5 (U501) and `fck-nrf` for the nRF54L15 (U701), with the nRF's bootloader. An app on the Kode writes them into the module with `fck_flash()`.
 
-`fck-c5` is at **0.2.0** and `fck-nrf` at **0.1.0**. Everything public starts at 0.x and becomes 1.0.0 when production is frozen.
+`fck-c5` is at **0.3.0** and `fck-nrf` at **0.2.0**. Everything public starts at 0.x and becomes 1.0.0 when production is frozen.
 
 Known gaps:
 
@@ -13,7 +13,7 @@ Known gaps:
 
 ## What both keep
 
-- **The radio limits, in one table per chip**: `fck-c5/main/fck_c5_limits.h` and `fck-nrf/src/fck_nrf_limits.h`. No command, option or build flag lifts them.
+- **The radio settings, in one table per chip**: `fck-c5/main/fck_c5_limits.h` and `fck-nrf/src/fck_nrf_limits.h`. They are open: every channel and the chip's full power, for every country. **Which of them may be used where the module is depends on the country, and keeping to it is the responsibility of whoever uses the module.**
 - **A version from one place** (`PROJECT_VER` in `fck-c5/CMakeLists.txt`, `fck-nrf/VERSION`), which says which build runs and nothing about what it does.
 - **What they do, in `caps=`** of their info line: a word per command or ability. The SDK asks a firmware only for what it lists (`fck_drv_c5_has()`, `fck_drv_nrf_has()`), never by its version. A new ability is a new word; a word never changes its meaning.
 - **A watchdog** that restarts a firmware whose command loop hangs, and the cause of the last start in the info line (`rst=`, `reset=`).
@@ -21,14 +21,14 @@ Known gaps:
 
 | | `fck-c5` | `fck-nrf` |
 |---|---|---|
-| Info line | `#C5INFO fw=fck-c5 ver=0.2 chip= rev= mac= reg=EU lim= caps= uptime_ms= rst=` | `#NRFINFO fw=fck-nrf ver=0.1.0 devid= reset= uptime_ms= map= caps=` |
-| It keeps the limits | `reg=EU` and `lim=ok`. `lim=` is anything else while Wi-Fi is not up inside them (`wifi-loop`, `wifi-init`, `wifi-mode`, `wifi-start`) or names the limit the driver refused, and `scan` then refuses | the word `eu` in `caps=` |
-| `caps=` | `scan,chan,ble,bleadv,frames,gnss,wp,gtx,health` (0.1.0: without `bleadv` and `frames`) | `spec,off,power,echo,ping,sniff,scfg,saddr,eu,done,wdt,echoidle,smp` |
-| What transmits | `scan`, 2.4 GHz only, channels 1 to 13 at 15 dBm; 5 GHz is only listened to | `rf ping` and `rf echo on`, 2402 to 2480 MHz at 6 dBm at most; a packet the radio does not end is cut 0.3 ms after it; the responder stops after 60 s with no ping |
+| Info line | `#C5INFO fw=fck-c5 ver=0.3 chip= rev= mac= reg=ALL lim= caps= uptime_ms= rst=` | `#NRFINFO fw=fck-nrf ver=0.2.0 devid= reset= uptime_ms= map= caps=` |
+| Its table is in force | `lim=ok`. `lim=` is anything else while Wi-Fi is not up with it (`wifi-loop`, `wifi-init`, `wifi-mode`, `wifi-start`) or names the setting the driver refused, and `scan` then refuses | always |
+| `caps=` | `scan,chan,ble,bleadv,frames,gnss,wp,gtx,health` (0.1.0: without `bleadv` and `frames`) | `spec,off,power,echo,ping,sniff,scfg,saddr,done,wdt,echoidle,smp` (0.1.0: `eu` too) |
+| What transmits | `scan`, actively on every channel: 2.4 GHz 1 to 14 and 5 GHz 36 to 177, at 20 dBm (0.2.0: 2.4 GHz 1 to 13 at 15 dBm, 5 GHz only listened to). `chan` surveys 2.4 GHz 1 to 13 and 25 channels of 5 GHz, as before, so that apps already built read it; `frames` takes every channel | `rf ping` and `rf echo on`, 2400 to 2500 MHz at up to 8 dBm (0.1.0: 2402 to 2480 MHz, 6 dBm); a packet the radio does not end is cut 0.3 ms after it; the responder stops after 60 s with no ping |
 
 Within a start the info line says the same but for `uptime_ms=`, which is how the SDK tells a restart. What moves while the C5 runs is in `health` (`#C5HEALTH uptime_ms= rst= heap= heap_min=`).
 
-The SDK also takes them as `c5_fck_agent` and `nrf_fck_agent`. A firmware of those names that prints no `caps=` is asked by its name and version; one that keeps no radio limits itself is sent nothing that transmits.
+The SDK also takes them as `c5_fck_agent` and `nrf_fck_agent`. A firmware of those names that prints no `caps=` is asked by its name and version.
 
 ## A firmware of your own
 
@@ -36,7 +36,7 @@ The module is open: either chip takes a firmware of yours (`fck_flash()`), and t
 
 - **Compatible** is a `caps=` in the info line, whatever the `fw=`: `#C5INFO fw=<its name> caps=<words>` or `#NRFINFO fw=<its name> caps=<words>`, printed at boot and for `info`, every command ended with `#DONE <command> rc=<n>`. The typed calls are sent for the words it lists, and expect the answers of the firmware here. With no `caps=` only `fck_command()` reaches it, the line as written.
 - **The nRF has to say a line in the 9 s after it starts**, its `#NRFINFO` for one: `fck_flash()` listens for it to call the write good.
-- **The limits are the firmware's.** The SDK reads none of `reg=`, `lim=` or `eu` to decide what it sends: the firmware here keeps its limits itself, and a firmware of yours keeps its own.
+- **The radio is the firmware's.** The SDK reads none of `reg=`, `lim=` or `eu` to decide what it sends: what a firmware of yours transmits, and where, is yours, and so is the responsibility for it.
 
 ## fck-c5
 

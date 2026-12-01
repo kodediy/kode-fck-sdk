@@ -277,15 +277,12 @@ TEST_CASE("a scan keeps the strongest when the caller's list is shorter than the
     TEST_ASSERT_EQUAL_STRING("C", (const char *)list[1].ssid);
 }
 
-TEST_CASE("a scan is refused for a firmware without the radio limits, and for bad arguments", "[facade]")
+TEST_CASE("a scan is refused for bad arguments", "[facade]")
 {
     fake_fck_aos_reset();
     fck_wifi_network_t list[4];
     size_t             n = 0U;
 
-    fake_fck_aos_firmware(FCK_AOS_C5, C5_15);
-    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED, fck_core_wifi_scan(FCK_BAND_ALL, list, 4U, &n),
-                              "a 1.x firmware would probe on both bands with no limit");
     fake_fck_aos_firmware(FCK_AOS_C5, C5_20);
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_wifi_scan(FCK_BAND_ALL, NULL, 4U, &n));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_wifi_scan(FCK_BAND_ALL, list, 0U, &n));

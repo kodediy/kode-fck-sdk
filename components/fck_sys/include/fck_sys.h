@@ -114,10 +114,11 @@
  *
  * Nothing transmits or records by itself: no call here emits unless an Active Object asks it
  * to, and the module coming back or the board waking restores only what listens (the GNSS
- * receiver, the sub-GHz listening). The radio limits (the hour's air time, the bands) and the
- * console's `fck_arm` stay as they are. fck_sys_command() is a GATEWAY: it hands a line to the
- * chip's firmware as written, and the SDK checks it against the radio limits and nothing else (see
- * fck_command() in fck.h).
+ * receiver, the sub-GHz listening). The console's `fck_arm` stays as it is. fck_sys_command()
+ * is a GATEWAY: it hands a line to the chip's firmware as written, and the SDK checks it against
+ * what the chip's firmware takes and nothing else (see fck_command() in fck.h). What an app
+ * transmits, where and how, is the responsibility of whoever uses it: the SDK does not limit
+ * the radio to any country.
  *
  * Sleep. With CONFIG_KODE_LOWPOWER the owner puts the module down when the board is going to
  * rest (a round with target ASLEEP or OFF: what is on the air is cut, a send in flight is
@@ -230,7 +231,7 @@ typedef enum {
     FCK_WHY_CHIP_HELD,      /**< The chip is held in reset or kept by a flash.                       */
     FCK_WHY_CHIP_NOT_READY, /**< It has not said what it runs; the GNSS holds the bus.               */
     FCK_WHY_BAD_ARGUMENT,   /**< NULL, 0 or a value out of the range the call states.                */
-    FCK_WHY_BEYOND_LIMITS,  /**< A band, power, carrier length or hour's air time the module does not allow; a rolling code; a line the gate refuses. */
+    FCK_WHY_BEYOND_LIMITS,  /**< A frequency, power or carrier length the chip does not do; a rolling code; a line the gate refuses. */
     FCK_WHY_FIRMWARE_TOO_OLD, /**< The firmware lacks the command.                                      */
     FCK_WHY_WRONG_ORDER,    /**< A read before its start, a stop with nothing running.               */
     FCK_WHY_CANCELLED,      /**< fck_sys_cancel(), or a send cut by the way home, a rest or the end. */
@@ -523,8 +524,8 @@ kode_status_t fck_sys_subghz_packet_receive(QActive *me, uint32_t hz,
                                             fck_subghz_packet_t *packets, size_t cap);
 
 /**
- * @brief Request, door SEND. TRANSMITS raw OOK runs: see fck_subghz_send_raw(), its limits and the
- *        hour's air time. Ask it only on a person's press.
+ * @brief Request, door SEND. TRANSMITS raw OOK runs: see fck_subghz_send_raw() and its limits.
+ *        Ask it only on a person's press.
  * @param us LENT. The @p n runs, valid until the answer.
  * @return Answered on FCK_SUBGHZ_SEND_RAW_RSP_SIG: rc KODE_OK when it was sent; a send cut by
  *         fck_sys_cancel(), the way home, a rest or fck_sys_end() is answered rc KODE_DENIED (or KODE_IO_ERROR
@@ -595,10 +596,10 @@ bool fck_sys_subghz_may_transmit(uint32_t hz);
 bool fck_sys_subghz_is_rolling(const int32_t *us, size_t n);
 
 /**
- * @brief Immediate. How long the module may still be on air in @p hz's band within the last hour:
- *        see fck_subghz_air_time_left(). It reads a copy of the account.
+ * @brief Immediate. Kept for apps written against v0.1.0: UINT32_MAX, no limit on the time on air
+ *        (see fck_subghz_air_time_left()).
  * @return KODE_OK; KODE_DENIED for a @p hz fck_subghz_may_transmit() refuses, a NULL @p ms, before fck_sys_begin() or
- *         with no module; KODE_NO_RESOURCES if the account was being written (ask again).
+ *         with no module.
  */
 kode_status_t fck_sys_subghz_air_time_left(uint32_t hz, uint32_t *ms);
 
