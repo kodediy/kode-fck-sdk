@@ -73,13 +73,12 @@ report "3. The module is described in one place" \
 # tests/host; so are what the CC1101 hears: fck_drv_ook turns GDO0's edges into
 # runs and codes, fck_drv_subghz_scan finds where a remote sends,
 # fck_drv_subghz_file writes and reads both as a Kode .ksub file,
-# fck_drv_subghz_modem gives the packet receiver's registers and
-# fck_drv_subghz_duty keeps the hour's air time. An ESP-IDF or FreeRTOS include
+# and fck_drv_subghz_modem gives the packet receiver's registers. An ESP-IDF or FreeRTOS include
 # there would take them off the host.
 report "4. The rules are plain C" \
-  "fck_plan, fck_drv_link, _nrf, _c5, _nmea, _smp, _ook, _subghz_scan, _subghz_file, _subghz_modem and _subghz_duty include neither ESP-IDF nor FreeRTOS: they compute from the bytes, lines, edges and text they are given; the UART, the radio and the waiting belong to their caller." \
+  "fck_plan, fck_drv_link, _nrf, _c5, _nmea, _smp, _ook, _subghz_scan, _subghz_file and _subghz_modem include neither ESP-IDF nor FreeRTOS: they compute from the bytes, lines, edges and text they are given; the UART, the radio and the waiting belong to their caller." \
   "$(scan '#include "\(esp_\|driver/\|soc/\|hal/\|freertos/\)' \
-     | grep -E 'components/fck_(drv|aos)/[a-z0-9_]+/(include|src)/fck_(plan|drv_(link|nrf|c5|nmea|smp|ook|subghz_scan|subghz_file|subghz_modem|subghz_duty))\.[ch]:')"
+     | grep -E 'components/fck_(drv|aos)/[a-z0-9_]+/(include|src)/fck_(plan|drv_(link|nrf|c5|nmea|smp|ook|subghz_scan|subghz_file|subghz_modem))\.[ch]:')"
 
 # ---- 5. kode-sdk through its facade ---------------------------------------
 # kode.h, kode_sys.h, kode_defs.h and kode_log.h are

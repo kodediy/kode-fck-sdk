@@ -431,7 +431,7 @@ kode_status_t fck_core_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms,
     fck_drv_nrf_command_t pg;
     if (stats == NULL || fck_drv_nrf_command_power(&pw, dbm) != KODE_OK
         || fck_drv_nrf_command_ping(&pg, count, mhz, gap_ms) != KODE_OK) {
-        return fck_fail(KODE_DENIED, "stats is NULL, or dbm, count, mhz or gap_ms is out of range or outside the EU transmit band");
+        return fck_fail(KODE_DENIED, "stats is NULL, or dbm, count, mhz or gap_ms is out of range or outside the module's 2.4 GHz transmit band");
     }
     uint32_t       seq  = 0U;
     uint32_t const mark = fck_aos_cancel_mark();
@@ -513,7 +513,7 @@ kode_status_t fck_core_radio_echo_start(uint16_t mhz, int8_t dbm)
     fck_drv_nrf_command_t off;
     if (fck_drv_nrf_command_power(&pw, dbm) != KODE_OK || fck_drv_nrf_command_echo(&on, true, mhz) != KODE_OK
         || fck_drv_nrf_command_off(&off) != KODE_OK) {
-        return fck_fail(KODE_DENIED, "dbm or mhz is out of range or outside the EU transmit band");
+        return fck_fail(KODE_DENIED, "dbm or mhz is out of range or outside the module's 2.4 GHz transmit band");
     }
     uint32_t      seq = 0U;
     kode_status_t st  = take(pw.ms + on.ms + off.ms, FCK_DRV_NRF_ECHO, &seq);

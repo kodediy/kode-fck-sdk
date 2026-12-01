@@ -187,11 +187,13 @@ TEST_CASE("send_code keys a fixed code of any protocol, once, as encode writes i
     sim_cc1101_reset();
     TEST_ASSERT_EQUAL(KODE_OK, fck_core_subghz_send_code(HZ, &fast, FCK_SUBGHZ_FRAMES_MAX));
     TEST_ASSERT_EQUAL_UINT32(1, sim_cc1101.sends);
-    /* Out of the bands the module may transmit on, nothing is keyed. */
+    /* 315 MHz is keyed like any band the CC1101 tunes; off the chip's bands, nothing is. */
     fck_subghz_code_t const c = code_of(&SPECS[2]);
     sim_cc1101_reset();
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_send_code(315000000U, &c, 2U));
-    TEST_ASSERT_EQUAL_UINT32(0, sim_cc1101.sends);
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_subghz_send_code(315000000U, &c, 2U));
+    TEST_ASSERT_EQUAL_UINT32(1, sim_cc1101.sends);
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_send_code(600000000U, &c, 2U));
+    TEST_ASSERT_EQUAL_UINT32(1, sim_cc1101.sends);
 }
 
 TEST_CASE("every fixed code as a .ksub code file and back through the facade", "[subghz]")

@@ -39,7 +39,6 @@ idf_component_register(
                  "${SDK_DIR}/components/fck_drv/c5/include"
                  "${SDK_DIR}/components/fck_drv/cc1101/include"
                  "${SDK_DIR}/components/fck_drv/ook/include"
-                 "${SDK_DIR}/components/fck_drv/subghz_duty/include"
                  "${SDK_DIR}/components/fck_drv/subghz_modem/include"
                  "${SDK_DIR}/components/fck_drv/subghz_scan/include"
                  "${SDK_DIR}/components/fck_drv/link/include"

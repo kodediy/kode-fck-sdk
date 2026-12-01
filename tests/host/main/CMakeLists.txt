@@ -18,7 +18,6 @@ set(SOURCES_UNDER_TEST
     "${SDK_DIR}/components/fck_drv/subghz_scan/src/fck_drv_subghz_scan.c"
     "${SDK_DIR}/components/fck_drv/subghz_file/src/fck_drv_subghz_file.c"
     "${SDK_DIR}/components/fck_drv/subghz_modem/src/fck_drv_subghz_modem.c"
-    "${SDK_DIR}/components/fck_drv/subghz_duty/src/fck_drv_subghz_duty.c"
     # An example's own rule, and plain C like the rest: the rows of a WiGLE file.
     "${SDK_DIR}/examples/wardriving/main/wardriving_wigle.c"
 )
@@ -49,7 +48,6 @@ idf_component_register(
                  "${SDK_DIR}/components/fck_drv/nrf/include"
                  "${SDK_DIR}/components/fck_drv/ook/include"
                  "${SDK_DIR}/components/fck_drv/smp/include"
-                 "${SDK_DIR}/components/fck_drv/subghz_duty/include"
                  "${SDK_DIR}/components/fck_drv/subghz_file/include"
                  "${SDK_DIR}/components/fck_drv/subghz_modem/include"
                  "${SDK_DIR}/components/fck_drv/subghz_scan/include"

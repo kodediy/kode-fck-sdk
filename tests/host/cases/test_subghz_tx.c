@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /**
  * @file test_subghz_tx.c
- * @brief Where the module may transmit: the two European SRD bands it sends
- *        in, and nowhere else.
+ * @brief Where the module may transmit: every frequency the CC1101 tunes,
+ *        and nowhere else.
  *
- * Receiving is legal on any frequency the CC1101 tunes; this gate is the one
- * thing that keeps the SDK from sending outside 433.05-434.79 and
- * 868.0-868.6 MHz (fck_bsp.h). A change to it has to fail here first.
+ * The SDK closes no band inside the chip's three (fck_bsp.h): which of them
+ * may be used where is the app's and its user's. This gate only keeps a
+ * send off what the chip cannot tune. A change to it has to fail here first.
  */
 #include "unity.h"
 
@@ -14,77 +14,65 @@
 #include "fck_drv_ook.h"
 #include "fck_drv_subghz_scan.h"
 
-/* An OOK remote's signal: its own half width and the guard, from each edge. */
-#define CLEAR (FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ / 2U + FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ)
-#define GUARD FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ
-
-TEST_CASE("the 433 and 868 SRD bands may transmit, 45 kHz clear of each edge", "[tx]")
+TEST_CASE("every band the CC1101 tunes may transmit, 315, 433, 868 and 915 too", "[tx]")
 {
-    TEST_ASSERT_EQUAL_UINT32(45000U, CLEAR);
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(433920000U));  /* the common one */
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(315000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(310000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(318000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(390000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(433920000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(868350000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MIN_HZ + CLEAR));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MAX_HZ - CLEAR));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MIN_HZ + CLEAR));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MAX_HZ - CLEAR));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(915000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(925000000U));
 }
 
-TEST_CASE("other regions' bands are received, never transmitted", "[tx]")
+TEST_CASE("each band's two ends transmit, the next hertz out does not", "[tx]")
 {
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(315000000U));  /* US/Asia */
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(310000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(318000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(390000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(915000000U));  /* bottom leg, but not a transmit band */
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_TOP_MIN_HZ));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_TOP_MAX_HZ));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_TOP_MIN_HZ - 1U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_TOP_MAX_HZ + 1U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ - 1U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ + 1U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ - 1U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ + 1U));
+}
+
+TEST_CASE("what the chip does not tune is never transmitted", "[tx]")
+{
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(0U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(150000000U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(370000000U));   /* between top and middle */
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(600000000U));   /* between middle and bottom */
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(2440000000U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(UINT32_MAX));
 }
 
-TEST_CASE("closer to an edge than that, on it, or outside, is refused", "[tx]")
+TEST_CASE("the gate is the CC1101's own: may_transmit is tunes, hertz for hertz", "[tx]")
 {
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MIN_HZ + CLEAR - 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MAX_HZ - CLEAR + 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MIN_HZ + CLEAR - 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MAX_HZ - CLEAR + 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MIN_HZ));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MAX_HZ));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_433_MIN_HZ - 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(FCK_BSP_TX_868_MAX_HZ + 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(600000000U));  /* the gap between bands */
+    /* A walk over 290-940 MHz in 250 kHz steps, against the three bands as fck_bsp.h gives them. */
+    for (uint32_t hz = 290000000U; hz <= 940000000U; hz += 250000U) {
+        bool const in = ((hz >= FCK_BSP_SUBGHZ_TOP_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_TOP_MAX_HZ))
+                        || ((hz >= FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ))
+                        || ((hz >= FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+        TEST_ASSERT_EQUAL(in, fck_drv_subghz_scan_may_transmit(hz));
+    }
 }
 
-TEST_CASE("a transmission's width and the guard must lie whole inside one sub-band", "[tx]")
+TEST_CASE("a transmission's width does not hold it to a band, it only must not wrap", "[tx]")
 {
-    /* 0 wide is the carrier alone, still the guard from each edge. */
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MIN_HZ + GUARD, 0U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MIN_HZ + GUARD - 1U, 0U));
-    /* 100 kHz wide: 50 kHz either side of the centre, and the guard. */
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MIN_HZ + 50000U + GUARD, 100000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MIN_HZ + 49999U + GUARD, 100000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MAX_HZ - 50000U - GUARD, 100000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_433_MAX_HZ - 49999U - GUARD, 100000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MIN_HZ + 50000U + GUARD, 100000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MIN_HZ + 49999U + GUARD, 100000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MAX_HZ - 50000U - GUARD, 100000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MAX_HZ - 49999U - GUARD, 100000U));
-}
-
-TEST_CASE("an odd width rounds its half up: the safe side", "[tx]")
-{
-    /* 99 999 Hz wide takes 50 000 either side, not 49 999. */
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MIN_HZ + 50000U + GUARD, 99999U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_TX_868_MIN_HZ + 49999U + GUARD, 99999U));
-}
-
-TEST_CASE("a transmission never straddles the two sub-bands, nor a band's gap", "[tx]")
-{
-    /* A width that would span 434.79 to 868.0 (433 MHz wide) from a centre in the middle. */
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(651000000U, 433000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(433920000U, 2000000U));   /* wider than the band */
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(868300000U, 600000U));    /* the band, and no guard */
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(868300000U, 600000U - 2U * GUARD));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(868300000U, 600000U - 2U * GUARD + 1U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(315000000U, 1000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(915000000U, 1000U));
+    /* A carrier on the band's edge sends its skirts past it, as the chip does. */
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ, 1000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_TOP_MIN_HZ, 1000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(868300000U, 2000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(433920000U, 0U));
+    /* The centre still has to be tuned. */
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(600000000U, 1000U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ + 1U, 0U));
 }
 
 TEST_CASE("no width wraps around the frequency's range", "[tx]")
@@ -94,6 +82,9 @@ TEST_CASE("no width wraps around the frequency's range", "[tx]")
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(0U, 0U));
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(433920000U, UINT32_MAX));
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(433920000U, UINT32_MAX - 1U));
+    /* Half of it, rounded up, is the most either side: 2 * 433.92 MHz + 1 wraps below 0 Hz. */
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(433920000U, 2U * 433920000U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit_width(433920000U, 2U * 433920000U + 1U));
 }
 
 /* ---- What one call may keep the carrier on for ---------------------------------------- */

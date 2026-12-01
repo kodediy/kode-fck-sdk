@@ -230,24 +230,24 @@ TEST_CASE("occupied bandwidth is Carson's: twice the deviation plus the baud rat
     TEST_ASSERT_UINT32_WITHIN(500U, 2U * 5160U + 4800U, hz);
 }
 
-TEST_CASE("a packet that does not fit its sub-band is not sent", "[modem][tx]")
+TEST_CASE("a packet goes out on any frequency the chip tunes, and nowhere else", "[modem][tx]")
 {
     fck_drv_subghz_modem_t s = fckit_fast();   /* 79 641 Hz */
+    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 315000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 433920000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 868350000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 315000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 915000000U));
-    /* The centre in the band but not its skirts and the guard: 868.6 is the edge. */
-    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 868600000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 868600000U - 39821U - FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ));
-    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 868600000U - 39820U - FCK_DRV_SUBGHZ_SCAN_TX_GUARD_HZ));
-    /* 250 kbaud with 380 kHz of deviation, a megahertz wide, goes in 433's
-     * 1.74 MHz and not in 868's 600 kHz. */
+    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 915000000U));
+    /* On a band's edge too: its skirts are not held to the band. */
+    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 868600000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 928000000U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 928000001U));
+    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 600000000U));
+    /* 250 kbaud with 380 kHz of deviation, a megahertz wide, goes on 433 and on 868. */
     s.baud         = FCK_DRV_SUBGHZ_MODEM_BAUD_MAX;
     s.deviation_hz = FCK_DRV_SUBGHZ_MODEM_DEVIATION_MAX;
     s.filter_hz    = FCK_DRV_SUBGHZ_MODEM_FILTER_MAX;
     TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 433920000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_modem_may_transmit(&s, 868300000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_modem_may_transmit(&s, 868300000U));
 }
 
 TEST_CASE("the transmitter's numbers refuse what the receiver's refuse", "[modem][tx]")

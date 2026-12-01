@@ -42,8 +42,8 @@
  *   | Chip held                 | fck_power(chip, false) or its reset is in force        |
  *   | Chip not ready            | it has not said what it runs; the GNSS holds the bus   |
  *   | Bad argument              | NULL, 0 or a value out of the range the call states    |
- *   | Beyond the limits         | a band, power, carrier length or hour's air time the   |
- *   |                           | module does not allow; a rolling code; a gate's refusal|
+ *   | Beyond the limits         | a band, power or carrier length the module does not    |
+ *   |                           | allow; a rolling code; a gate's refusal                |
  *   | Firmware too old          | the firmware lacks the command: caps= does not list it |
  *   | Wrong order               | a read before its start, a stop with nothing running   |
  *   | Cancelled                 | fck_cancel(); a send cut by the way home, a rest or    |
@@ -1422,10 +1422,9 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
 
 /* ---- Sub-GHz: the CC1101 -------------------------------------------------------
  *
- * The CC1101 hangs from the P4 itself. It listens on what the chip tunes:
- * 300-348, 387-464 and 779-928 MHz; it transmits only inside 433.05-434.79
- * and 868.0-868.6 MHz, clear of their edges (fck_subghz_may_transmit()), and only
- * from fck_subghz_send_raw(), fck_subghz_send_code() and
+ * The CC1101 hangs from the P4 itself. It listens and transmits on what the
+ * chip tunes: 300-348, 387-464 and 779-928 MHz (fck_subghz_may_transmit()),
+ * and it transmits only from fck_subghz_send_raw(), fck_subghz_send_code() and
  * fck_subghz_packet_send(). Each call but the listening's has the whole module for its length,
  * so a command to the C5 or the nRF waits for it to end, while what they say
  * goes on being read: a GNSS fix keeps coming. A call waits in turn for what
@@ -1434,17 +1433,12 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
  * scan or a channel survey holds the C5 longer. The CC1101 sleeps
  * between calls.
  *
- * The module's time on air is limited: at most
- * 10 % of any hour in 433.05-434.79 MHz (360 s) and 1 % in 868.0-868.6 MHz
- * (36 s). The SDK keeps the account of the last hour per band, from the
- * first transmission since the app started - nothing survives a restart -
- * and refuses with false a send that would go over;
- * fck_subghz_air_time_left() says what is left. A send counts whole, from
- * the moment it is asked for: the air time is the signal's full length, off
- * runs included, times its repeats (a packet's, preamble to CRC), and it
- * stays in the account for the next 60 to 61 minutes.
+ * The SDK does not choose where or how much the module transmits: no band
+ * inside the chip's is closed, and no account of air time is kept. Which
+ * frequency, power and air time are allowed depends on where the module is
+ * used, and keeping to them is the app's and its user's.
  *
- * One call may also keep the carrier on for FCK_SUBGHZ_SEND_MS_MAX at most
+ * One call may keep the carrier on for FCK_SUBGHZ_SEND_MS_MAX at most
  * (3 s): the positive runs of an OOK signal, or a packet's whole air time,
  * times the repeats, worked out before the PA is keyed. A call over it is
  * refused with false and nothing is transmitted; 16 EV1527 frames at
@@ -1832,13 +1826,11 @@ bool fck_subghz_decode_rolling(const int32_t *us, size_t n, fck_subghz_rolling_t
  *  time of fck_subghz_packet_send()'s packets. Checked before the PA is keyed. */
 #define FCK_SUBGHZ_SEND_MS_MAX       3000U
 
-/** @brief Returns at once. Whether the module may transmit on @p hz: the 50 kHz an OOK
- *         signal is taken to occupy, centred on @p hz, with 20 kHz more on each side,
- *         lies inside 433.05-434.79 or 868.0-868.6 MHz, the two bands the module sends
- *         in. So from 433.095 to 434.745 MHz and from 868.045 to 868.555 MHz, both ends
- *         included. The module listens wherever fck_subghz_level() reads, and sends
- *         only here. For an app to grey out what it may not send.
- * @return true inside either range; false anywhere else, 0 included. */
+/** @brief Returns at once. Whether the module can transmit on @p hz: whether the CC1101
+ *         tunes it, 300-348, 387-464 or 779-928 MHz, both ends included. The module
+ *         sends wherever fck_subghz_level() reads. Whether @p hz may be used where the
+ *         module is, is for the app and its user to know.
+ * @return true inside any of the three; false anywhere else, 0 included. */
 bool fck_subghz_may_transmit(uint32_t hz);
 
 /**
@@ -1852,25 +1844,15 @@ bool fck_subghz_may_transmit(uint32_t hz);
 bool fck_subghz_is_rolling(const int32_t *us, size_t n);
 
 /**
- * @brief Returns at once. How long the module may still be on air in @p hz's band, in
- *        milliseconds, within the last hour's limit: 360 000 ms in
- *        433.05-434.79 MHz and 36 000 ms in 868.0-868.6 MHz, less what the
- *        sends of the last hour have used. Every send checks it again: the
- *        figure is for an app to show, not to reserve.
+ * @brief Returns at once. Kept for apps written against v0.1.0, which limited
+ *        the time on air per hour: the SDK keeps no such limit any more, and
+ *        this gives UINT32_MAX, no limit, for any frequency the module
+ *        transmits on. An app that wants a budget keeps its own.
  *
- * The account is kept in RAM, in the SDK's own statics: it starts empty each time the app
- * starts (an app closed and opened again, or the P4 restarting, begins with a whole hour
- * to spend), and it survives fck_end() and fck_begin() within one run. The limit is the
- * module's, and the module does not remember it either: an app that keeps the hour across runs
- * keeps its own record. It reads a copy of the account and waits for nothing, so an Active Object
- * may ask it (fck_sys_subghz_air_time_left()).
- *
- * @param ms Written on true.
- * @return true; false for a @p hz the module may not transmit on
- *         (fck_subghz_may_transmit()), a null @p ms, as fck_subghz_level()
- *         with no module, and when a send was writing the account at that
- *         moment ("the air time's account was being written: ask again" in
- *         fck_error()): it does not wait, so ask again.
+ * @param ms Written on true: UINT32_MAX.
+ * @return true; false for a @p hz the module cannot transmit on
+ *         (fck_subghz_may_transmit()), a null @p ms, and as fck_subghz_level()
+ *         with no module.
  */
 bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
 
@@ -1879,9 +1861,9 @@ bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
  *        microseconds) on @p hz, @p repeats times: cloning a remote just as
  *        it was heard. The carrier is keyed in asynchronous serial mode,
  *        each band at its power and through its antenna leg (fck_bsp.h):
- *        433 at the CC1101's +10 dBm setting
- *        through the middle leg, with its ladder filter, and 868 at a lower
- *        one through the bottom leg. One transmission at a time, a job of
+ *        315 and 433 at the CC1101's +10 dBm setting, through the top leg
+ *        and the middle one, with its ladder filter, and 868 and 915 at a
+ *        lower one through the bottom leg. One transmission at a time, a job of
  *        the owner's.
  *
  * Refused when the capture reads as a rolling code: a KeeLoq-like preamble
@@ -1903,9 +1885,7 @@ bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
  *         long, a capture that reads as a rolling code (KeeLoq, Somfy and
  *         anything shaped like one, above) - refused, nothing transmitted -, the
  *         leg cannot be had, when the carrier would be on for more
- *         than FCK_SUBGHZ_SEND_MS_MAX (the positive runs times @p repeats),
- *         or when the signal's whole length times @p repeats is more than
- *         fck_subghz_air_time_left() says;
+ *         than FCK_SUBGHZ_SEND_MS_MAX (the positive runs times @p repeats);
  *         false (no memory) without internal RAM;
  *         false/false (a timeout)/false (an I/O failure) as the chip answers.
  *
@@ -2002,24 +1982,19 @@ bool fck_subghz_packet_receive(uint32_t hz, const fck_subghz_packet_settings_t *
  *        owner's. It is for an app's own packets, not for sending again what
  *        fck_subghz_packet_receive() heard from another device.
  *
- * The packet must stay inside the sub-band: by Carson's rule it occupies
- * twice @p settings' deviation plus its baud rate, both as the chip gets
- * them, and that width centred on @p hz, with a guard of 20 kHz more on each
- * side, must lie inside 433.05-434.79 or 868.0-868.6 MHz, edges included;
- * @p hz must also pass fck_subghz_may_transmit(). The settings of
- * examples/subghz occupy about 80 kHz, so their @p hz may sit no nearer than
- * about 60 kHz to an edge.
+ * @p hz must pass fck_subghz_may_transmit(). By Carson's rule the packet
+ * occupies twice @p settings' deviation plus its baud rate, both as the chip
+ * gets them, centred on @p hz: about 80 kHz with the settings of
+ * examples/subghz.
  *
  * @param bytes   @p length of them.
  * @param length  @p settings' length: 1 to FCK_SUBGHZ_PACKET_MAX.
  * @param repeats 1 to FCK_SUBGHZ_SEND_REPEATS_MAX.
  * @return true; false when the module may not transmit on @p hz
- *         (fck_subghz_may_transmit()), when the packet's occupied bandwidth
- *         leaves the sub-band, for settings the CC1101 cannot be set to, a
- *         bad argument or a @p length that is not @p settings', the leg
- *         cannot be had, the packets' air time times @p repeats is more than
- *         FCK_SUBGHZ_SEND_MS_MAX, or the same is more than
- *         fck_subghz_air_time_left() says; false/false (a timeout)/
+ *         (fck_subghz_may_transmit()), for settings the CC1101 cannot be set
+ *         to, a bad argument or a @p length that is not @p settings', the leg
+ *         cannot be had, or the packets' air time times @p repeats is more
+ *         than FCK_SUBGHZ_SEND_MS_MAX; false/false (a timeout)/
  *         false (an I/O failure) as the chip answers (a packet that did not end in
  *         the time it needs is a false (a timeout)).
  *

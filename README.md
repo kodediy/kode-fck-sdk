@@ -24,7 +24,7 @@ The F\*CK (KDFCK001) is a radio module for the **Kode Dot**. It plugs into the e
 
 - **One owner for the module.** One Active Object finds the module, sets it up and holds it; your code asks it and never touches a chip. The module can be plugged in or pulled out at any time.
 - **Two layers, as in kode-sdk.** `fck.h` has calls that wait, for `app_main()` and your tasks: each answers `true` or `false`, and `fck_error()` says why. `fck_sys.h` has calls that never wait, for an Active Object of your own.
-- **Nothing transmits by itself.** A call that transmits says TRANSMITS in its header comment, and stays inside the module's radio limits: the sub-GHz bands, power and air time in the SDK, and the C5's and the nRF's in their firmwares. No call and no option lifts them.
+- **Nothing transmits by itself.** A call that transmits says TRANSMITS in its header comment, and stays inside the module's radio limits: on sub-GHz, the frequencies the CC1101 tunes, at the power the SDK sets, and the C5's and the nRF's in their firmwares. Which of them may be used where you are is yours to keep to.
 
 ```c
 #include "kode.h"

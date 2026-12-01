@@ -7,8 +7,7 @@
 # the GNSS receiver's sentences, fck_drv_smp.c, mcumgr's SMP the nRF is flashed
 # with, fck_drv_ook.c and fck_drv_subghz_scan.c, what the CC1101 hears read back, and
 # fck_drv_subghz_file.c, that as a Kode .ksub file, and fck_drv_subghz_modem.c, the
-# packet receiver's registers in numbers, and fck_drv_subghz_duty.c, the air time
-# of the last hour, are plain C for the second reason alone. fck_drv_nrf_dfu.c is fck_drv_smp on the nRF's
+# packet receiver's registers in numbers, are plain C for the second reason alone. fck_drv_nrf_dfu.c is fck_drv_smp on the nRF's
 # UART, with its waits. The rest is ESP-IDF's GPIO, I2C master, UART and SPI
 # master, and esp-serial-flasher for the C5's ROM loader (fck_drv_c5_rom.c), which
 # idf_component.yml brings in as a private requirement.
@@ -27,7 +26,6 @@ idf_component_register(
          "subghz_scan/src/fck_drv_subghz_scan.c"
          "subghz_file/src/fck_drv_subghz_file.c"
          "subghz_modem/src/fck_drv_subghz_modem.c"
-         "subghz_duty/src/fck_drv_subghz_duty.c"
          "pins/src/fck_drv_pins.c"
          "tca6408a/src/fck_drv_tca6408a.c"
          "uart/src/fck_drv_uart.c"
@@ -44,7 +42,6 @@ idf_component_register(
                  "ook/include"
                  "pins/include"
                  "smp/include"
-                 "subghz_duty/include"
                  "subghz_file/include"
                  "subghz_modem/include"
                  "subghz_scan/include"

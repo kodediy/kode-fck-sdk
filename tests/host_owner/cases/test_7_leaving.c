@@ -29,7 +29,7 @@
 #define GRACE_MS      200U      /* kodeOS's, from HOME_SIG to the reset      */
 #define PARK_WAIT_MS  250U      /* the restart hook's patience (fck_aos.c)   */
 
-/* A frame of 2.8 ms, repeated: the duty account is charged 28 ms. */
+/* A frame of 2.8 ms, repeated. */
 static const int32_t k_frame[4] = { 350, -1050, 1050, -350 };
 
 static volatile kode_status_t s_rc;
