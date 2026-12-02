@@ -5,7 +5,7 @@
  *        owner.
  *
  * Compiling and linking for the esp32p4 is the whole check. Every call of both layers is named in
- * ALL so that each one, and everything below it - the core, the owner, the drivers, the C5's ROM
+ * fck_target_all so that each one, and everything below it - the core, the owner, the drivers, the C5's ROM
  * loader and the nRF's DFU - is linked here rather than first in somebody's app. Flashed on a Dot,
  * it also starts looking for the module (through the standard layer, on this task) and says what it
  * found. Nothing transmits: the one call it makes on a module listens.
@@ -16,7 +16,11 @@
 
 #define TAG "fck_target"
 
-__attribute__((used)) static const void *const ALL[] = {
+/* Global, and named to the linker with -u (CMakeLists.txt): --gc-sections keeps
+ * what a kept symbol reaches, and an array nothing reads is not kept, however
+ * it is marked. tools/check_target_links.sh checks that every call is in the
+ * image. */
+const void *const fck_target_all[] = {
     /* fck.h, the standard layer */
     (const void *)fck_firmware,
     (const void *)fck_begin,
@@ -129,7 +133,7 @@ void app_main(void)
         KLOG_E(TAG, "the owner did not start: %s", fck_error());
         return;
     }
-    KLOG_I(TAG, "%u calls linked; looking for an F*CK on J3", (unsigned)(sizeof(ALL) / sizeof(ALL[0])));
+    KLOG_I(TAG, "%u calls linked; looking for an F*CK on J3", (unsigned)(sizeof(fck_target_all) / sizeof(fck_target_all[0])));
     if (!fck_wait_present(15000U)) {   /* J3 may be switched off and on first (overview.md) */
         KLOG_W(TAG, "no F*CK on J3");
         return;
