@@ -13,7 +13,7 @@ Open an issue before a large change; the templates in `.github/ISSUE_TEMPLATE` c
 - Give the pull request a title in the commit format, `type(scope): Summary`, with the component as the scope (`fix(fck_drv): Stop the carrier when the job is cut`).
 - The SDK's maintainer ([@vmlorenzorod](https://github.com/vmlorenzorod), the code owner) reviews and approves every pull request, into `develop` and into `main`.
 - Commit by path, not with `git add -A`.
-- A release: `tools/set_version.sh X.Y.Z` in a pull request to `develop` ("chore(release): Set the SDK's version to X.Y.Z"), then a pull request from `develop` into `main` ("chore(release): kode-fck-sdk X.Y.Z"), then the annotated tag `vX.Y.Z` on `main`, with the message "kode-fck-sdk vX.Y.Z". The release workflow runs the checks again and publishes it.
+- A release: `tools/set_version.sh X.Y.Z` in a pull request to `develop` ("chore(release): Set the SDK's version to X.Y.Z"), then a pull request from `develop` into `main` ("chore(release): kode-fck-sdk X.Y.Z"), then the annotated tag `vX.Y.Z` on `main`, with the message "kode-fck-sdk vX.Y.Z". The release workflow runs the checks again and publishes it. Then, from the tag's checkout, `tools/release_firmware.sh vX.Y.Z <dir> --upload` attaches the module's firmware images and their `SHA256SUMS`: it takes only the bytes `firmware/README.md` lists.
 - Fill in the pull request template. Say what was **measured** on hardware and what was only **read in the code**, and on which board.
 - Anything that touches hardware is not done until it has run on a board. Nothing transmits without the permission of the person running the test: sub-GHz tests use a fixed test signal, never somebody's real remote.
 

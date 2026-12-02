@@ -54,6 +54,14 @@ jobs:
           set -e
           bash tools/test_check_ram.sh
           bash tools/test_check_misra.sh
+          bash tools/test_check_firmware.sh
+
+      # The module's firmware stays writable by the Kode: nothing in fck-c5's
+      # or the template's configuration burns an eFuse, the nRF's MCUboot keeps
+      # its serial recovery, and every version is said once. The sources, here;
+      # what they build to, in firmware-build.yml.
+      - name: The module's firmware stays writable
+        run: tools/check_firmware.sh || exit 1
 
       # An example and the target build each compile against the
       # kode-sdk their own manifest pins, and the README shows an app which one
