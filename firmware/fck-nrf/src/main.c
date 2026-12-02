@@ -222,10 +222,11 @@ SHELL_CMD_ARG_REGISTER(rf, NULL, "2.4 GHz radio (nRF54L15 RADIO)", cmd_rf, 1, SH
  * The watchdog must not be running when the firmware resets itself, as mcumgr does after an
  * upload. On the nRF54L15 a soft reset does not reset the WDT (datasheet, "Reset behavior":
  * only pin reset, the watchdog's own reset, power-on, brownout and the like do), and MCUboot as
- * NCS builds it for this SoC does not feed it (CONFIG_BOOT_WATCHDOG_FEED=n in its
+ * NCS builds it for this SoC by default does not feed it (CONFIG_BOOT_WATCHDOG_FEED=n in its
  * socs/nrf54l15_cpuapp.conf): it would bite inside MCUboot's 3 s wait for serial recovery, or in
- * the middle of an image swap. So sys_arch_reboot() is wrapped (CMakeLists.txt) and stops it
- * first. A CPU lockup is the one reset left that keeps it running: MCUboot may then be reset by
+ * the middle of an image swap. The module's own MCUboot feeds it (sysbuild/mcuboot.conf sets it
+ * =y), but the first modules carry one built otherwise. So sys_arch_reboot() is wrapped
+ * (CMakeLists.txt) and stops it first, whichever MCUboot is there. A CPU lockup is the one reset left that keeps it running: MCUboot may then be reset by
  * it once, and after a watchdog reset it starts with the watchdog stopped.
  */
 #define WDT_NODE            DT_NODELABEL(wdt31)

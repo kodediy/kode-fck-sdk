@@ -262,7 +262,10 @@ static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_repor
             note_set(rep, "written, and it said nothing once started");
             fck_aos_error_set("the nRF's new image was written and said nothing once started: MCUboot will not boot it, it hangs, or it never prints");
         } else if (j.dfu.before[0] != '\0') {
-            (void)snprintf(rep->note, sizeof(rep->note), "the slot held %s", j.dfu.before);
+            /* Same: nothing was written, and the slot holds what it held. */
+            (void)snprintf(rep->note, sizeof(rep->note),
+                           j.dfu.same ? "the slot holds %s already: nothing written" : "the slot held %s",
+                           j.dfu.before);
         }
         if (!j.dfu.has_map && !j.dfu.holds_start) {
             /* A warning, not a refusal: see fck_drv_smp_image_holds(). */

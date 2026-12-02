@@ -69,8 +69,10 @@ idf_component_register(
 )
 
 # The bounds of a caller's wait, short enough for a case to reach them: the owner's
-# longest job (a send of 800 ms among them) and the grace for its step.
+# longest job (a send of 800 ms among them) and the grace for its step; and how long J3's
+# supply is waited for.
 target_compile_definitions(${COMPONENT_LIB} PRIVATE FCK_AOS_JOB_MS_MAX=1500U FCK_AOS_ANSWER_GRACE_MS=200U
+                           FCK_AOS_J3_ANSWER_MS=3000U
                            FCK_CORE_ALLOWED FCK_AOS_ALLOWED)
 
 # The host port has one core, and the owner asks for core 1.

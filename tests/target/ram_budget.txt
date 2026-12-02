@@ -37,7 +37,7 @@ l_stack                fck_ao.c             8192
 # The owner's state: both links' line buffers, each chip's banner, the GNSS
 # fix and the posted lines that wait for each chip. Internal: ESP-IDF's
 # restart hook reads it while the P4 goes down.
-s                      fck_aos.c            2792
+s                      fck_aos.c            2808
 
 # A sub-GHz spectrum's half-dB readings (FCK_SUBGHZ_POINTS_MAX of int16_t),
 # filled and read inside its job alone. This target's link drops it, but an
