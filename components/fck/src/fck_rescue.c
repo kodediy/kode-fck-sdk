@@ -40,7 +40,7 @@ typedef struct
 /* The ROM loader on the C5's lines answered as another chip. */
 static bool not_a_c5(kode_status_t st, const fck_drv_c5_rom_report_t *rom)
 {
-    return (st == KODE_DENIED) && rom->connected && !rom->secure_boot && !rom->flash_encryption;
+    return (KODE_DENIED == st) && rom->connected && !rom->secure_boot && !rom->flash_encryption;
 }
 
 static kode_status_t rescue_job(void *arg, const fck_aos_job_context_t *job)
@@ -48,7 +48,7 @@ static kode_status_t rescue_job(void *arg, const fck_aos_job_context_t *job)
     /* cppcheck-suppress misra-c2012-11.5 ; a job's argument comes back as fck_aos_run_job() was given it: this file's rescue_job_t */
     rescue_job_t *const j = arg;
     j->ran                = true;
-    if ( j->chip == FCK_NRF )
+    if ( FCK_NRF == j->chip )
     {
         const fck_drv_nrf_dfu_io_t io = { .uart = job->uart[FCK_AOS_NRF], .tca = job->tca };
         kode_status_t const        st = fck_drv_nrf_dfu_probe(&io, &j->probe);
@@ -69,7 +69,7 @@ static kode_status_t rescue_job(void *arg, const fck_aos_job_context_t *job)
     }
     kode_status_t const st = fck_drv_c5_rom_listen(job->hw, job->uart[FCK_AOS_C5],
                                                    FCK_DRV_C5_ROM_LISTEN_MS, &j->boot, &j->boot_ms);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         job->chip_on[FCK_AOS_C5] = true;
     }
@@ -82,7 +82,7 @@ static fck_rescue_state_t nrf_state(const fck_drv_nrf_dfu_probe_t *p, const fck_
     {
         return FCK_RESCUE_OFFICIAL;
     }
-    if ( (p->line[0] != '\0') || p->banner || p->late || p->running )
+    if ( ('\0' != p->line[0]) || p->banner || p->late || p->running )
     {
         return FCK_RESCUE_FIRMWARE;
     }
@@ -100,15 +100,15 @@ static fck_rescue_state_t c5_state(const rescue_job_t *j, const fck_firmware_t *
     {
         return FCK_RESCUE_OFFICIAL;
     }
-    if ( fck_drv_c5_boot_line(&j->boot)[0] != '\0' )
+    if ( '\0' != fck_drv_c5_boot_line(&j->boot)[0] )
     {
         return FCK_RESCUE_FIRMWARE;
     }
-    if ( (j->boot.restarts >= FCK_DRV_C5_BOOT_LOOP) || (j->boot.no_image >= FCK_DRV_C5_BOOT_LOOP) )
+    if ( (FCK_DRV_C5_BOOT_LOOP <= j->boot.restarts) || (FCK_DRV_C5_BOOT_LOOP <= j->boot.no_image) )
     {
         return FCK_RESCUE_BOOTLOADER;
     }
-    return (j->rom.connected || (j->boot.restarts > 0U)) ? FCK_RESCUE_QUIET : FCK_RESCUE_NOTHING;
+    return (j->rom.connected || (0U < j->boot.restarts)) ? FCK_RESCUE_QUIET : FCK_RESCUE_NOTHING;
 }
 
 static kode_status_t nrf_report(const rescue_job_t *j, kode_status_t st, fck_rescue_report_t *out)
@@ -126,11 +126,11 @@ static kode_status_t nrf_report(const rescue_job_t *j, kode_status_t st, fck_res
     (void)memcpy(out->hash, p->hash, sizeof(out->hash));
     _Static_assert(sizeof(out->line) == sizeof(p->line), "fck_rescue_report_t.line holds the probe's");
     (void)memcpy(out->line, p->line, sizeof(out->line));
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
-    if ( p->late || p->running || (strncmp(p->line, BANNER, sizeof(BANNER) - 1U) == 0) )
+    if ( p->late || p->running || (0 == strncmp(p->line, BANNER, sizeof(BANNER) - 1U)) )
     {
         fck_aos_firmware_t a = { 0 };
         (void)fck_aos_firmware(FCK_AOS_NRF, FIRMWARE_MS, &a);
@@ -154,16 +154,16 @@ static kode_status_t c5_report(const rescue_job_t *j, kode_status_t st, fck_resc
     _Static_assert(sizeof(out->line) == sizeof(j->boot.line), "fck_rescue_report_t.line holds the C5's first line");
     (void)strncpy(out->line, fck_drv_c5_boot_line(&j->boot), sizeof(out->line) - 1U);
     out->line[sizeof(out->line) - 1U] = '\0';
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
-    if ( j->rom_st == KODE_IO_ERROR )
+    if ( KODE_IO_ERROR == j->rom_st )
     {
         /* The loader answered and a question failed, or the UART refused. */
         return KODE_IO_ERROR;
     }
-    if ( strncmp(out->line, BANNER, sizeof(BANNER) - 1U) == 0 )
+    if ( 0 == strncmp(out->line, BANNER, sizeof(BANNER) - 1U) )
     {
         fck_aos_firmware_t a = { 0 };
         (void)fck_aos_firmware(FCK_AOS_C5, FIRMWARE_MS, &a);
@@ -176,13 +176,13 @@ static kode_status_t c5_report(const rescue_job_t *j, kode_status_t st, fck_resc
 /* cppcheck-suppress misra-c2012-8.7 ; an app's call, declared in fck.h: the SDK itself never makes it */
 kode_status_t fck_core_rescue_probe(fck_chip_t chip, fck_rescue_report_t *out)
 {
-    if ( out == NULL )
+    if ( NULL == out )
     {
         return fck_fail(KODE_DENIED, "out is NULL");
     }
     (void)memset(out, 0, sizeof(*out));
     out->state = FCK_RESCUE_NOTHING;
-    if ( (chip != FCK_NRF) && (chip != FCK_C5) )
+    if ( (FCK_NRF != chip) && (FCK_C5 != chip) )
     {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF");
     }
@@ -192,7 +192,7 @@ kode_status_t fck_core_rescue_probe(fck_chip_t chip, fck_rescue_report_t *out)
     if ( !j.ran )
     {
         /* No module, or the chips stayed busy: nothing was touched. */
-        return (st == KODE_TIMEOUT) ? fck_fail(st, "the chips stayed busy: another task holds the module") : st;
+        return (KODE_TIMEOUT == st) ? fck_fail(st, "the chips stayed busy: another task holds the module") : st;
     }
-    return (chip == FCK_NRF) ? nrf_report(&j, st, out) : c5_report(&j, st, out);
+    return (FCK_NRF == chip) ? nrf_report(&j, st, out) : c5_report(&j, st, out);
 }

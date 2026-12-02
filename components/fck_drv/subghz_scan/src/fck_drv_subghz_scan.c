@@ -54,17 +54,17 @@ static const uint32_t REMOTES[] = {
 
 fck_bsp_leg_t fck_drv_subghz_scan_leg(uint32_t hz)
 {
-    if ( hz <= FCK_BSP_LEG_TOP_MAX_HZ )
+    if ( FCK_BSP_LEG_TOP_MAX_HZ >= hz )
     {
         return FCK_BSP_LEG_TOP;
     }
-    return (hz <= FCK_BSP_LEG_MIDDLE_MAX_HZ) ? FCK_BSP_LEG_MIDDLE : FCK_BSP_LEG_BOTTOM;
+    return (FCK_BSP_LEG_MIDDLE_MAX_HZ >= hz) ? FCK_BSP_LEG_MIDDLE : FCK_BSP_LEG_BOTTOM;
 }
 
 bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander)
 {
     unsigned const sw0 = FCK_BSP_LEG_SW0(fck_drv_subghz_scan_leg(hz)) ? 1U : 0U;
-    return expander || (sw0 == FCK_BSP_LEG_SW0_REST);
+    return expander || (FCK_BSP_LEG_SW0_REST == sw0);
 }
 
 bool fck_drv_subghz_scan_may_transmit(uint32_t hz)
@@ -75,30 +75,30 @@ bool fck_drv_subghz_scan_may_transmit(uint32_t hz)
 bool fck_drv_subghz_scan_may_transmit_width(uint32_t hz, uint32_t occupied_hz)
 {
     uint32_t const half  = (occupied_hz / 2U) + (occupied_hz % 2U);
-    bool const     tunes = ((hz >= FCK_BSP_SUBGHZ_TOP_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_TOP_MAX_HZ)) || ((hz >= FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ)) || ((hz >= FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ) && (hz <= FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ));
+    bool const     tunes = ((FCK_BSP_SUBGHZ_TOP_MIN_HZ <= hz) && (FCK_BSP_SUBGHZ_TOP_MAX_HZ >= hz)) || ((FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ <= hz) && (FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ >= hz)) || ((FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ <= hz) && (FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ >= hz));
     return tunes && (half <= hz) && (half <= (UINT32_MAX - hz));
 }
 
 uint64_t fck_drv_subghz_scan_on_air_us(const int32_t *runs, size_t n, uint8_t repeats)
 {
-    if ( runs == NULL )
+    if ( NULL == runs )
     {
         return UINT64_MAX;
     }
     uint64_t on = 0U;
     for ( size_t i = 0U; i < n; i++ )
     {
-        if ( runs[i] > 0 )
+        if ( 0 < runs[i] )
         {
             on += (uint64_t)(uint32_t)runs[i];
         }
     }
-    return (on > (UINT64_MAX / 255U)) ? UINT64_MAX : (on * repeats);
+    return ((UINT64_MAX / 255U) < on) ? UINT64_MAX : (on * repeats);
 }
 
 bool fck_drv_subghz_scan_send_fits(uint64_t on_air_us)
 {
-    return on_air_us <= ((uint64_t)FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX * 1000U);
+    return ((uint64_t)FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX * 1000U) >= on_air_us;
 }
 
 /* The list and its count in the header, kept the same. */
@@ -106,7 +106,7 @@ _Static_assert(sizeof(REMOTES) / sizeof(REMOTES[0]) == FCK_DRV_SUBGHZ_SCAN_REMOT
 
 const uint32_t *fck_drv_subghz_scan_remotes(size_t *n)
 {
-    if ( n != NULL )
+    if ( NULL != n )
     {
         *n = sizeof(REMOTES) / sizeof(REMOTES[0]);
     }
@@ -123,7 +123,7 @@ const uint32_t *fck_drv_subghz_scan_hops(size_t *n)
         318000000U,
         390000000U,
     };
-    if ( n != NULL )
+    if ( NULL != n )
     {
         *n = FCK_DRV_SUBGHZ_SCAN_HOPS;
     }
@@ -133,27 +133,27 @@ const uint32_t *fck_drv_subghz_scan_hops(size_t *n)
 bool fck_drv_subghz_scan_neighbours(uint32_t a, uint32_t b)
 {
     uint32_t const d = (a > b) ? a - b : b - a;
-    return d != 0U && d <= FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_HZ && fck_drv_subghz_scan_leg(a) == fck_drv_subghz_scan_leg(b);
+    return 0U != d && FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_HZ >= d && fck_drv_subghz_scan_leg(a) == fck_drv_subghz_scan_leg(b);
 }
 
 bool fck_drv_subghz_scan_louder(int16_t half, int16_t best_half)
 {
-    return half != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE && (int32_t)half >= (int32_t)best_half + FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_OVER_HALF;
+    return FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != half && (int32_t)half >= (int32_t)best_half + FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_OVER_HALF;
 }
 
 bool fck_drv_subghz_scan_worth(size_t runs, bool decoded)
 {
-    return decoded || runs >= FCK_DRV_SUBGHZ_SCAN_WORTH_RUNS;
+    return decoded || FCK_DRV_SUBGHZ_SCAN_WORTH_RUNS <= runs;
 }
 
 fck_drv_subghz_scan_hold_t fck_drv_subghz_scan_hold_start(uint32_t hz)
 {
-    return (fck_drv_subghz_scan_hold_t){ .hz = hz, .hops = (hz == 0U), .until_us = 0 };
+    return (fck_drv_subghz_scan_hold_t){ .hz = hz, .hops = (0U == hz), .until_us = 0 };
 }
 
 void fck_drv_subghz_scan_hold_check(fck_drv_subghz_scan_hold_t *hold, int64_t now_us, bool expander)
 {
-    if ( (hold != NULL) && hold->hops && (hold->hz != 0U) && ((now_us >= hold->until_us) || !fck_drv_subghz_scan_leg_open(hold->hz, expander)) )
+    if ( (NULL != hold) && hold->hops && (0U != hold->hz) && ((now_us >= hold->until_us) || !fck_drv_subghz_scan_leg_open(hold->hz, expander)) )
     {
         hold->hz = 0U;
     }
@@ -161,14 +161,14 @@ void fck_drv_subghz_scan_hold_check(fck_drv_subghz_scan_hold_t *hold, int64_t no
 
 int64_t fck_drv_subghz_scan_hold_end(const fck_drv_subghz_scan_hold_t *hold, int64_t end_us)
 {
-    bool const sooner = (hold != NULL) && hold->hops && (hold->until_us < end_us);
+    bool const sooner = (NULL != hold) && hold->hops && (hold->until_us < end_us);
     return sooner ? hold->until_us : end_us;
 }
 
 void fck_drv_subghz_scan_hold_heard(fck_drv_subghz_scan_hold_t *hold, uint32_t hz, bool decoded,
                                     int64_t now_us)
 {
-    if ( (hold != NULL) && hold->hops && decoded && (hz != 0U) )
+    if ( (NULL != hold) && hold->hops && decoded && (0U != hz) )
     {
         hold->hz       = hz;
         hold->until_us = now_us + ((int64_t)FCK_DRV_SUBGHZ_SCAN_STAY_MS * 1000);
@@ -177,11 +177,11 @@ void fck_drv_subghz_scan_hold_heard(fck_drv_subghz_scan_hold_t *hold, uint32_t h
 
 int16_t fck_drv_subghz_scan_rise(int16_t *noise, int16_t half)
 {
-    if ( noise == NULL || half == FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE )
+    if ( NULL == noise || FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE == half )
     {
         return 0;
     }
-    if ( *noise == FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE )
+    if ( FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE == *noise )
     {
         *noise = half;
         return 0;
@@ -201,7 +201,7 @@ int16_t fck_drv_subghz_scan_rise(int16_t *noise, int16_t half)
 bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, uint32_t step_hz,
                               uint32_t *hz, int16_t *peak_half)
 {
-    if ( half == NULL || hz == NULL || peak_half == NULL || n < 2U * EDGE_POINTS + 1U || n > POINTS_MAX )
+    if ( NULL == half || NULL == hz || NULL == peak_half || 2U * EDGE_POINTS + 1U > n || POINTS_MAX < n )
     {
         return false;
     }
@@ -210,7 +210,7 @@ bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, 
     int16_t sorted[POINTS_MAX];
     for ( size_t k = 0U; k < n; k++ )
     {
-        if ( half[k] == FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE )
+        if ( FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE == half[k] )
         {
             continue;
         }
@@ -220,7 +220,7 @@ bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, 
             km = k;
         }
     }
-    if ( m == 0U )
+    if ( 0U == m )
     {
         return false;
     }
@@ -228,14 +228,14 @@ bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, 
     {
         int16_t const v = sorted[i];
         size_t        j = i;
-        while ( j > 0U && sorted[j - 1U] > v )
+        while ( 0U < j && sorted[j - 1U] > v )
         {
             sorted[j] = sorted[j - 1U];
             j--;
         }
         sorted[j] = v;
     }
-    if ( half[km] - sorted[m / 2U] < FCK_DRV_SUBGHZ_SCAN_FINE_OVER_HALF || km < EDGE_POINTS || km > n - 1U - EDGE_POINTS )
+    if ( FCK_DRV_SUBGHZ_SCAN_FINE_OVER_HALF > half[km] - sorted[m / 2U] || EDGE_POINTS > km || km > n - 1U - EDGE_POINTS )
     {
         return false;
     }
@@ -245,7 +245,7 @@ bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, 
     int32_t const c   = half[km + 1U];
     int32_t const den = a - 2 * b + c;
     int64_t       off = 0;
-    if ( den != 0 && a != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE && c != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE )
+    if ( 0 != den && FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != a && FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != c )
     {
         off = ((int64_t)(a - c) * (int64_t)step_hz) / (2 * (int64_t)den);
     }
@@ -261,12 +261,12 @@ bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, 
 bool fck_drv_subghz_scan_lock(fck_drv_subghz_scan_lock_t *lock, uint32_t hz, bool narrowed, int16_t rise,
                               int64_t t_us)
 {
-    if ( lock == NULL )
+    if ( NULL == lock )
     {
         return false;
     }
     uint32_t const d = (hz > lock->hz) ? hz - lock->hz : lock->hz - hz;
-    if ( lock->hits == 0U || d > FCK_DRV_SUBGHZ_SCAN_SAME_HZ || t_us - lock->t_us > (int64_t)FCK_DRV_SUBGHZ_SCAN_SAME_US )
+    if ( 0U == lock->hits || FCK_DRV_SUBGHZ_SCAN_SAME_HZ < d || (int64_t)FCK_DRV_SUBGHZ_SCAN_SAME_US < t_us - lock->t_us )
     {
         *lock = (fck_drv_subghz_scan_lock_t){ 0 };
     }
@@ -276,17 +276,17 @@ bool fck_drv_subghz_scan_lock(fck_drv_subghz_scan_lock_t *lock, uint32_t hz, boo
         lock->sum += hz;
         lock->fines++;
     }
-    lock->hz   = (lock->fines > 0U) ? (uint32_t)(lock->sum / lock->fines) : hz;
+    lock->hz   = (0U < lock->fines) ? (uint32_t)(lock->sum / lock->fines) : hz;
     lock->t_us = t_us;
-    return lock->fines > 0U && (lock->hits >= 2U || rise >= FCK_DRV_SUBGHZ_SCAN_STRONG_HALF);
+    return 0U < lock->fines && (2U <= lock->hits || FCK_DRV_SUBGHZ_SCAN_STRONG_HALF <= rise);
 }
 
 uint32_t fck_drv_subghz_scan_snap(uint32_t hz)
 {
-    for ( size_t i = 0U; i < sizeof(REMOTES) / sizeof(REMOTES[0]); i++ )
+    for ( size_t i = 0U; sizeof(REMOTES) / sizeof(REMOTES[0]) > i; i++ )
     {
         uint32_t const d = (hz > REMOTES[i]) ? hz - REMOTES[i] : REMOTES[i] - hz;
-        if ( d <= FCK_DRV_SUBGHZ_SCAN_SNAP_HZ )
+        if ( FCK_DRV_SUBGHZ_SCAN_SNAP_HZ >= d )
         {
             return REMOTES[i];
         }

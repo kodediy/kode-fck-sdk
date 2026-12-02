@@ -390,7 +390,7 @@ static TickType_t ms_ticks(uint32_t ms)
 
 static bool reached(TickType_t when)
 {
-    return (int32_t)(xTaskGetTickCount() - when) >= 0;
+    return 0 <= (int32_t)(xTaskGetTickCount() - when);
 }
 
 /* ---- Why a call failed (fck_error()) ----------------------------------------------- */
@@ -413,7 +413,7 @@ static uint8_t s_error_next;
 static bool has(const char *text, const char *word)
 {
     /* cppcheck-suppress misra-c2012-21.14 ; strstr() on the SDK's own literals, both terminated */
-    return (text != NULL) && (strstr(text, word) != NULL);
+    return (NULL != text) && (NULL != strstr(text, word));
 }
 
 /* The class of a failure, from its status and, for a refusal, from what its text says. The text
@@ -488,7 +488,7 @@ static void error_put(const char *why, fck_aos_why_t cls)
     TaskHandle_t const me = xTaskGetCurrentTaskHandle();
     taskENTER_CRITICAL(&s_mux);
     unsigned slot = ERROR_TASKS;
-    for ( unsigned i = 0U; i < ERROR_TASKS; i++ )
+    for ( unsigned i = 0U; ERROR_TASKS > i; i++ )
     {
         if ( s_error[i].task == me )
         {
@@ -496,17 +496,17 @@ static void error_put(const char *why, fck_aos_why_t cls)
             break;
         }
     }
-    for ( unsigned i = 0U; slot == ERROR_TASKS && i < ERROR_TASKS; i++ )
+    for ( unsigned i = 0U; ERROR_TASKS == slot && ERROR_TASKS > i; i++ )
     {
-        slot = (s_error[i].task == NULL) ? i : ERROR_TASKS;
+        slot = (NULL == s_error[i].task) ? i : ERROR_TASKS;
     }
-    if ( slot == ERROR_TASKS )
+    if ( ERROR_TASKS == slot )
     {
         slot         = s_error_next;
         s_error_next = (uint8_t)((s_error_next + 1U) % ERROR_TASKS);
     }
     s_error[slot].task = me;
-    s_error[slot].why  = (why != NULL) ? why : "";
+    s_error[slot].why  = (NULL != why) ? why : "";
     s_error[slot].cls  = cls;
     taskEXIT_CRITICAL(&s_mux);
 }
@@ -528,11 +528,11 @@ static void error_put_ao(const char *call_name, const char *ao_name)
     char text[FCK_AOS_ERROR_TEXT];
     (void)snprintf(text, sizeof(text),
                    "%s was called from an Active Object (%s); fck.h calls block - call fck_sys_*() instead",
-                   (call_name != NULL) ? call_name : "an fck_*() call", (ao_name != NULL) ? ao_name : "?");
+                   (NULL != call_name) ? call_name : "an fck_*() call", (NULL != ao_name) ? ao_name : "?");
     error_put("", FCK_AOS_WHY_AO_CALLER);
     TaskHandle_t const me = xTaskGetCurrentTaskHandle();
     taskENTER_CRITICAL(&s_mux);
-    for ( unsigned i = 0U; i < ERROR_TASKS; i++ )
+    for ( unsigned i = 0U; ERROR_TASKS > i; i++ )
     {
         if ( s_error[i].task == me )
         {
@@ -553,7 +553,7 @@ fck_aos_why_t fck_aos_error_why(void)
     TaskHandle_t const me  = xTaskGetCurrentTaskHandle();
     fck_aos_why_t      cls = FCK_AOS_WHY_NONE;
     taskENTER_CRITICAL(&s_mux);
-    for ( unsigned i = 0U; i < ERROR_TASKS; i++ )
+    for ( unsigned i = 0U; ERROR_TASKS > i; i++ )
     {
         if ( s_error[i].task == me )
         {
@@ -569,7 +569,7 @@ const char *fck_aos_error(void)
     TaskHandle_t const me  = xTaskGetCurrentTaskHandle();
     const char        *why = "";
     taskENTER_CRITICAL(&s_mux);
-    for ( unsigned i = 0U; i < ERROR_TASKS; i++ )
+    for ( unsigned i = 0U; ERROR_TASKS > i; i++ )
     {
         if ( s_error[i].task == me )
         {
@@ -674,7 +674,7 @@ static uint32_t        s_sink_dropped[FCK_AOS_SINKS];
 
 void fck_aos_sink_set(fck_aos_sink_t which, fck_aos_sink_fn fn, void *ctx)
 {
-    if ( (unsigned)which >= (unsigned)FCK_AOS_SINKS )
+    if ( (unsigned)FCK_AOS_SINKS <= (unsigned)which )
     {
         return;
     }
@@ -688,13 +688,13 @@ void fck_aos_sink_set(fck_aos_sink_t which, fck_aos_sink_fn fn, void *ctx)
  * queues the event or posts it to an Active Object, and says false when it had no room. */
 void fck_aos_news(fck_aos_event_t ev, uint32_t arg)
 {
-    for ( unsigned w = 0U; w < (unsigned)FCK_AOS_SINKS; w++ )
+    for ( unsigned w = 0U; (unsigned)FCK_AOS_SINKS > w; w++ )
     {
         taskENTER_CRITICAL(&s_mux);
         fck_aos_sink_fn const fn  = s_sink_fn[w];
         void *const           ctx = s_sink_ctx[w];
         taskEXIT_CRITICAL(&s_mux);
-        if ( fn == NULL )
+        if ( NULL == fn )
         {
             continue;
         }
@@ -708,7 +708,7 @@ void fck_aos_news(fck_aos_event_t ev, uint32_t arg)
             taskEXIT_CRITICAL(&s_mux);
         }
         /* The task that told it waits for the sink: it only queues or posts. */
-        if ( (took > EV_SLOW_MS) && ((s_ev_slow++ % 100U) == 0U) )
+        if ( (EV_SLOW_MS < took) && (0U == (s_ev_slow++ % 100U)) )
         {
             KLOG_W(TAG, "the event sink %u took %u ms (event %u): it must only queue or post",
                    w, (unsigned)took, (unsigned)ev);
@@ -718,7 +718,7 @@ void fck_aos_news(fck_aos_event_t ev, uint32_t arg)
 
 void fck_aos_dropped_add(fck_aos_sink_t which, uint32_t n)
 {
-    if ( (unsigned)which >= (unsigned)FCK_AOS_SINKS )
+    if ( (unsigned)FCK_AOS_SINKS <= (unsigned)which )
     {
         return;
     }
@@ -757,27 +757,27 @@ static void reader_gate(void *ctx, const fck_drv_link_message_t *m)
 static void finish(fck_aos_request_t *r, kode_status_t st)
 {
     r->st = st;
-    if ( r->why == NULL )
+    if ( NULL == r->why )
     {
         r->why = s_why;
     }
     s_why = NULL;
-    if ( r->internal && !r->relay_cmd && r->kind == REQUEST_COMMAND )
+    if ( r->internal && !r->relay_cmd && REQUEST_COMMAND == r->kind )
     {
         /* Posted and not waited for: the log is the only place its end is told. */
-        if ( st != KODE_OK )
+        if ( KODE_OK != st )
         {
-            KLOG_W(TAG, "a posted `%s` failed: %s", r->verb, (r->why != NULL) ? r->why : "no reason noted");
+            KLOG_W(TAG, "a posted `%s` failed: %s", r->verb, (NULL != r->why) ? r->why : "no reason noted");
         }
-        if ( (st == KODE_OK) && (r->rc != 0) )
+        if ( (KODE_OK == st) && (0 != r->rc) )
         {
             KLOG_W(TAG, "a posted `%s` ended with rc=%d", r->verb, (int)r->rc);
         }
     }
-    if ( r->internal && r->relay_cmd && r->kind == REQUEST_COMMAND )
+    if ( r->internal && r->relay_cmd && REQUEST_COMMAND == r->kind )
     {
         /* The GNSS relay's `gnss on`: the owner notes how it went at its next step. */
-        s.relay = (st == KODE_OK && fck_drv_c5_status(r->rc) == KODE_OK) ? RELAY_OK : RELAY_FAIL;
+        s.relay = (KODE_OK == st && KODE_OK == fck_drv_c5_status(r->rc)) ? RELAY_OK : RELAY_FAIL;
     }
     taskENTER_CRITICAL(&s_mux);
     r->finished         = true;
@@ -820,7 +820,7 @@ static void finish_firmware(fck_aos_request_t *r)
     }
     taskEXIT_CRITICAL(&s_mux);
     finish_why(r, known ? KODE_OK : KODE_TIMEOUT,
-               (r->chip == FCK_AOS_NRF)
+               (FCK_AOS_NRF == r->chip)
                    ? "the nRF has not said what it runs: an image that never prints, or MCUboot left in "
                      "recovery by a write that was cut (fck_rescue_probe() says which; fck_flash() writes it again)"
                    : "the chip has not said what it runs");
@@ -829,7 +829,7 @@ static void finish_firmware(fck_aos_request_t *r)
 /* A command that ended as commands do: its #DONE, or `info`'s banner. */
 static void finish_done(fck_aos_request_t *r)
 {
-    if ( r->kind == REQUEST_FIRMWARE )
+    if ( REQUEST_FIRMWARE == r->kind )
     {
         finish_firmware(r);
     }
@@ -847,7 +847,7 @@ static bool expander_usable(void)
 static void chip_on_set(fck_aos_chip_t chip, bool on)
 {
     taskENTER_CRITICAL(&s_mux);
-    s.state.chip_on[chip] = on && (s.uart[chip] >= 0);
+    s.state.chip_on[chip] = on && (0 <= s.uart[chip]);
     taskEXIT_CRITICAL(&s_mux);
 }
 
@@ -904,7 +904,7 @@ static void on_async(void *ctx, const fck_drv_link_message_t *m)
     /* Read first, and handed on after: whoever listens gets the line too. A
      * receiver the owner did not start is not read, and a late sentence of
      * one it has stopped is dropped. */
-    if ( chip == FCK_AOS_C5 && s.state.gnss_running && strcmp(m->tag, GNSS_TAG) == 0 )
+    if ( FCK_AOS_C5 == chip && s.state.gnss_running && 0 == strcmp(m->tag, GNSS_TAG) )
     {
         fix_feed(m->body);
     }
@@ -912,7 +912,7 @@ static void on_async(void *ctx, const fck_drv_link_message_t *m)
     fck_drv_link_message_fn const fn  = s.listen_fn[chip];
     void *const                   arg = s.listen_ctx[chip];
     taskEXIT_CRITICAL(&s_mux);
-    if ( fn != NULL )
+    if ( NULL != fn )
     {
         fn(arg, m);
     }
@@ -929,7 +929,7 @@ static void on_banner(void *ctx, const fck_drv_link_message_t *m)
     fck_aos_chip_t const chip   = (fck_aos_chip_t)(uintptr_t)ctx;
     size_t const         n      = strlen(m->body);
     flight_t *const      f      = &s.flight[chip];
-    bool const           answer = f->req != NULL && f->started && strcmp(f->req->verb, INFO_VERB) == 0;
+    bool const           answer = NULL != f->req && f->started && 0 == strcmp(f->req->verb, INFO_VERB);
     bool const           same   = answer && s.firmware[chip].known && n < sizeof(s.firmware[chip].body) && fck_drv_link_same_banner(s.firmware[chip].body, m->body);
     taskENTER_CRITICAL(&s_mux);
     fck_aos_firmware_t *const a = &s.firmware[chip];
@@ -947,7 +947,7 @@ static void on_banner(void *ctx, const fck_drv_link_message_t *m)
         a->body[0] = '\0';     /* not kept half: nothing is read from it */
     }
     taskEXIT_CRITICAL(&s_mux);
-    if ( f->req != NULL && f->started && !f->heard )
+    if ( NULL != f->req && f->started && !f->heard )
     {
         f->heard    = true;
         f->heard_at = xTaskGetTickCount();
@@ -965,11 +965,11 @@ static void firmware_forget(fck_aos_chip_t chip)
 
 static void links_init(void)
 {
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         void *const                 ctx = (void *)(uintptr_t)chip;
         const fck_drv_link_config_t cfg = {
-            .async       = (chip == FCK_AOS_C5) ? C5_ASYNC : NULL,
+            .async       = (FCK_AOS_C5 == chip) ? C5_ASYNC : NULL,
             .on_async    = on_async,
             .async_ctx   = ctx,
             .banner      = BANNER[chip],
@@ -990,7 +990,7 @@ static void link_drop(fck_aos_chip_t chip)
     s.flight[chip].aborted = false;
     fck_drv_uart_flush(s.uart[chip]);
     firmware_forget(chip);
-    if ( chip == FCK_AOS_C5 )
+    if ( FCK_AOS_C5 == chip )
     {
         /* Its relay was off from the reset, so no fix will follow the last. */
         fix_reset();
@@ -1001,7 +1001,7 @@ static void pump_chip(fck_aos_chip_t chip)
 {
     uint8_t buf[128];
     size_t  n;
-    while ( (n = fck_drv_uart_read(s.uart[chip], buf, sizeof(buf))) > 0U )
+    while ( 0U < (n = fck_drv_uart_read(s.uart[chip], buf, sizeof(buf))) )
     {
         fck_drv_link_feed(&s.link[chip], buf, n);
     }
@@ -1009,7 +1009,7 @@ static void pump_chip(fck_aos_chip_t chip)
 
 static void pump(void)
 {
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         pump_chip((fck_aos_chip_t)chip);
     }
@@ -1041,7 +1041,7 @@ static TickType_t accept_deadline(fck_aos_chip_t chip, uint32_t ms)
 static void try_start(fck_aos_chip_t chip)
 {
     flight_t *const f = &s.flight[chip];
-    if ( f->req == NULL || f->started )
+    if ( NULL == f->req || f->started )
     {
         return;
     }
@@ -1057,7 +1057,7 @@ static void try_start(fck_aos_chip_t chip)
     if ( !idle && f->aborted && reached(f->aborted_until) )
     {
         KLOG_W(TAG, "the %s never closed a command that ran out: no longer waited for",
-               (chip == FCK_AOS_C5) ? "C5" : "nRF");
+               (FCK_AOS_C5 == chip) ? "C5" : "nRF");
         fck_drv_link_forget(&s.link[chip]);
         idle = true;
     }
@@ -1070,7 +1070,7 @@ static void try_start(fck_aos_chip_t chip)
         /* What arrived before the command is not its answer. */
         pump_chip(chip);
     }
-    if ( r->kind == REQUEST_FIRMWARE && a->known )
+    if ( REQUEST_FIRMWARE == r->kind && a->known )
     {
         f->req = NULL;     /* it said by itself: nothing to ask */
         finish_firmware(r);
@@ -1087,7 +1087,7 @@ static void try_start(fck_aos_chip_t chip)
         finish_why(r, KODE_DENIED, "the chip no longer runs the firmware the line was judged by");
         return;
     }
-    if ( fck_drv_link_begin(&s.link[chip], r->verb, r->on_reply, r->ctx) != KODE_OK )
+    if ( KODE_OK != fck_drv_link_begin(&s.link[chip], r->verb, r->on_reply, r->ctx) )
     {
         f->req = NULL;
         finish_why(r, KODE_DENIED, "the chip's link was busy with an earlier command");
@@ -1098,8 +1098,8 @@ static void try_start(fck_aos_chip_t chip)
      * command. Both firmwares say nothing to an empty line.
      * fck_drv_c5's builders end their lines already; a caller's own may not. */
     size_t const n     = strlen(r->line);
-    bool const   ended = (n > 0U) && (r->line[n - 1U] == '\n');
-    if ( fck_drv_uart_write(s.uart[chip], "\n", 1U) != KODE_OK || fck_drv_uart_write(s.uart[chip], r->line, n) != KODE_OK || (!ended && fck_drv_uart_write(s.uart[chip], "\r\n", 2U) != KODE_OK) )
+    bool const   ended = (0U < n) && ('\n' == r->line[n - 1U]);
+    if ( KODE_OK != fck_drv_uart_write(s.uart[chip], "\n", 1U) || KODE_OK != fck_drv_uart_write(s.uart[chip], r->line, n) || (!ended && KODE_OK != fck_drv_uart_write(s.uart[chip], "\r\n", 2U)) )
     {
         /* Never sent, so no #DONE of it will come to wait for. */
         fck_drv_link_reset(&s.link[chip]);
@@ -1120,14 +1120,14 @@ static void drop_abandoned(fck_aos_chip_t chip)
 {
     flight_t *const          f = &s.flight[chip];
     fck_aos_request_t *const r = f->req;
-    if ( r == NULL || !r->abandoned )
+    if ( NULL == r || !r->abandoned )
     {
         return;
     }
     fck_drv_link_t *const link = &s.link[chip];
     if ( f->started )
     {
-        if ( strcmp(r->verb, INFO_VERB) == 0 )
+        if ( 0 == strcmp(r->verb, INFO_VERB) )
         {
             fck_drv_link_forget(link);
         }
@@ -1148,7 +1148,7 @@ static void handle(fck_aos_request_t *r);
  * caller waits for does not: it is told the chip is busy. */
 static bool posted_wait(fck_aos_request_t *r)
 {
-    if ( !r->internal || r->relay_cmd || s.posted_n[r->chip] >= FCK_AOS_POSTED_MAX )
+    if ( !r->internal || r->relay_cmd || FCK_AOS_POSTED_MAX <= s.posted_n[r->chip] )
     {
         return false;
     }
@@ -1161,7 +1161,7 @@ static bool posted_wait(fck_aos_request_t *r)
  * chip may be off since, or the app leaving - and sent. */
 static void posted_next(fck_aos_chip_t chip)
 {
-    if ( s.flight[chip].req != NULL || s.posted_n[chip] == 0U )
+    if ( NULL != s.flight[chip].req || 0U == s.posted_n[chip] )
     {
         return;
     }
@@ -1176,16 +1176,16 @@ static void posted_next(fck_aos_chip_t chip)
  * while the chip was starting is never heard, and its #DONE never comes. */
 static void flights(void)
 {
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         flight_t *const f = &s.flight[chip];
         posted_next((fck_aos_chip_t)chip);
-        if ( f->req == NULL )
+        if ( NULL == f->req )
         {
             continue;
         }
         try_start((fck_aos_chip_t)chip);
-        if ( f->req == NULL )
+        if ( NULL == f->req )
         {
             continue;
         }
@@ -1196,7 +1196,7 @@ static void flights(void)
             drop_abandoned((fck_aos_chip_t)chip);
             continue;
         }
-        bool const info = (strcmp(r->verb, INFO_VERB) == 0);
+        bool const info = (0 == strcmp(r->verb, INFO_VERB));
         int32_t    rc   = -1;
         if ( f->started && fck_drv_link_done(link, &rc) )
         {
@@ -1204,7 +1204,7 @@ static void flights(void)
             if ( fck_drv_link_restarted(link) )
             {
                 KLOG_W(TAG, "the %s restarted in the middle of `%s`",
-                       (chip == FCK_AOS_C5) ? "C5" : "nRF", r->verb);
+                       (FCK_AOS_C5 == chip) ? "C5" : "nRF", r->verb);
                 finish_why(r, KODE_IO_ERROR, "the chip restarted in the middle of the command");
             }
             else
@@ -1235,7 +1235,7 @@ static void flights(void)
                 f->aborted_until = xTaskGetTickCount() + ms_ticks(r->ms);
             }
             f->req = NULL;
-            if ( r->kind == REQUEST_FIRMWARE )
+            if ( REQUEST_FIRMWARE == r->kind )
             {
                 finish_firmware(r);
             }
@@ -1249,15 +1249,15 @@ static void flights(void)
 
 static void flights_fail(kode_status_t st)
 {
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
-        if ( s.flight[chip].req != NULL )
+        if ( NULL != s.flight[chip].req )
         {
             fck_aos_request_t *const r = s.flight[chip].req;
             s.flight[chip].req         = NULL;
             finish_why(r, st, "the module left J3 or lost power on the way");
         }
-        while ( s.posted_n[chip] > 0U )
+        while ( 0U < s.posted_n[chip] )
         {
             s.posted_n[chip]--;
             finish_why(s.posted[chip][s.posted_n[chip]], st, "the module left J3 or lost power on the way");
@@ -1281,7 +1281,7 @@ static bool cycle_may(void)
     taskENTER_CRITICAL(&s_mux);
     uint8_t const j3 = s.state.j3_supply;
     taskEXIT_CRITICAL(&s_mux);
-    return (s.cycle == (uint8_t)CYCLE_NONE) && (j3 == FCK_AOS_J3_ON);
+    return ((uint8_t)CYCLE_NONE == s.cycle) && (FCK_AOS_J3_ON == j3);
 }
 
 /* J3's supply was asked on and has not answered yet (FCK_AOS_J3_ANSWER_MS at most): the module
@@ -1291,7 +1291,7 @@ static bool power_awaited(void)
     taskENTER_CRITICAL(&s_mux);
     uint8_t const j3 = s.state.j3_supply;
     taskEXIT_CRITICAL(&s_mux);
-    return ((j3 == FCK_AOS_J3_UNKNOWN) || (j3 == FCK_AOS_J3_ASKED)) && !reached(s.power_wait_at);
+    return ((FCK_AOS_J3_UNKNOWN == j3) || (FCK_AOS_J3_ASKED == j3)) && !reached(s.power_wait_at);
 }
 
 static void state_set_present(bool present)
@@ -1321,8 +1321,8 @@ static void state_set_present(bool present)
 static int uart_open(fck_aos_chip_t chip, uint8_t chip_rx, uint8_t chip_tx, uint32_t baud)
 {
     int const port = s.uart_port[chip];
-    return (fck_drv_uart_open(port, fck_drv_pins_gpio(&s.hw, chip_rx),
-                              fck_drv_pins_gpio(&s.hw, chip_tx), baud) == KODE_OK)
+    return (KODE_OK == fck_drv_uart_open(port, fck_drv_pins_gpio(&s.hw, chip_rx),
+                                         fck_drv_pins_gpio(&s.hw, chip_tx), baud))
                ? port
                : -1;
 }
@@ -1331,7 +1331,7 @@ static int uart_open(fck_aos_chip_t chip, uint8_t chip_rx, uint8_t chip_tx, uint
  * taken SDA and the expander cannot be reached. */
 static kode_status_t gnss_hold(void)
 {
-    if ( fck_drv_tca6408a_is_open(&s.tca) && fck_drv_tca6408a_mask(&s.tca, P2_MASK, true, false) == KODE_OK )
+    if ( fck_drv_tca6408a_is_open(&s.tca) && KODE_OK == fck_drv_tca6408a_mask(&s.tca, P2_MASK, true, false) )
     {
         return KODE_OK;
     }
@@ -1349,7 +1349,7 @@ static kode_status_t gnss_hold(void)
 static ident_t identify(void)
 {
     uint8_t v = 0U;
-    if ( fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &v) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &v) )
     {
         return ID_UNSURE;
     }
@@ -1364,7 +1364,7 @@ static ident_t mark_canary(void)
 {
     uint8_t const mark = (uint8_t)FCK_BSP_EXPANDER_CANARY_BIT;
     uint8_t       v    = 0U;
-    if ( fck_drv_tca6408a_write(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, mark) != KODE_OK || fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, &v) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_write(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, mark) || KODE_OK != fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, &v) )
     {
         return ID_UNSURE;
     }
@@ -1380,13 +1380,13 @@ static kode_status_t sw0_rest(bool patient, uint8_t *input, bool *at_rest)
     kode_status_t st   = patient
                              ? fck_drv_tca6408a_mask_patient(&s.tca, &s.hw, mask, true, SW0_REST, PATIENT_MS)
                              : fck_drv_tca6408a_mask(&s.tca, mask, true, SW0_REST);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         st = fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_INPUT, input);
     }
     uint8_t const got  = *input & mask;
     uint8_t const want = SW0_REST ? mask : 0U;
-    *at_rest           = (st == KODE_OK) && (got == want);
+    *at_rest           = (KODE_OK == st) && (got == want);
     return st;
 }
 
@@ -1394,13 +1394,13 @@ static kode_status_t sw0_rest(bool patient, uint8_t *input, bool *at_rest)
  * in the order fck_aos.h gives. */
 static void setup(void)
 {
-    if ( gnss_hold() != KODE_OK )
+    if ( KODE_OK != gnss_hold() )
     {
         KLOG_W(TAG, "the GNSS receiver's reset (P2) was not confirmed: it may be running");
     }
     uint8_t input   = 0U;
     bool    at_rest = false;
-    if ( (sw0_rest(true, &input, &at_rest) != KODE_OK) || !at_rest )
+    if ( (KODE_OK != sw0_rest(true, &input, &at_rest)) || !at_rest )
     {
         KLOG_W(TAG, "the antenna switch's control pin (P3) does not read at rest "
                     "(input 0x%02X): it may float",
@@ -1408,13 +1408,13 @@ static void setup(void)
     }
     /* This SDK writes SW0 to P3 alone, and P4, the nRF's wake line, goes
      * back to R703. */
-    if ( fck_drv_tca6408a_mask(&s.tca, P4_MASK, false, true) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_mask(&s.tca, P4_MASK, false, true) )
     {
         KLOG_W(TAG, "the nRF's wake line (P4) could not be let go");
     }
     /* A firmware before this one may have left the nRF held in reset, and
      * the expander kept it through every restart since: let it run. */
-    if ( fck_drv_tca6408a_mask(&s.tca, P6_MASK, false, true) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_mask(&s.tca, P6_MASK, false, true) )
     {
         KLOG_W(TAG, "the nRF's reset (P6) could not be let go");
     }
@@ -1424,7 +1424,7 @@ static void setup(void)
     uint8_t             part = 0xFFU;
     uint8_t             ver  = 0xFFU;
     kode_status_t const cc   = fck_drv_cc1101_sleep(&s.hw, &part, &ver);
-    if ( cc == KODE_OK )
+    if ( KODE_OK == cc )
     {
         KLOG_I(TAG, "CC1101 found (PARTNUM 0x%02X, VERSION 0x%02X), reset and powered down",
                (unsigned)part, (unsigned)ver);
@@ -1439,18 +1439,18 @@ static void setup(void)
                                     FCK_BSP_C5_BAUD);
     s.uart[FCK_AOS_NRF] = uart_open(FCK_AOS_NRF, FCK_BSP_POSITION_NRF_RX, FCK_BSP_POSITION_NRF_TX,
                                     FCK_BSP_NRF_BAUD);
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
-        if ( s.uart[chip] < 0 )
+        if ( 0 > s.uart[chip] )
         {
             KLOG_E(TAG, "the %s's UART%d could not be opened: it cannot be reached",
-                   (chip == FCK_AOS_C5) ? "C5" : "nRF", s.uart_port[chip]);
+                   (FCK_AOS_C5 == chip) ? "C5" : "nRF", s.uart_port[chip]);
         }
     }
     links_init();
 
     taskENTER_CRITICAL(&s_mux);
-    s.state.cc1101_ok      = (cc == KODE_OK);
+    s.state.cc1101_ok      = (KODE_OK == cc);
     s.state.cc1101_part    = part;
     s.state.cc1101_version = ver;
     taskEXIT_CRITICAL(&s_mux);
@@ -1474,7 +1474,7 @@ static void release_module(void)
 {
     flights_fail(KODE_IO_ERROR);
     s.relay = RELAY_NONE;
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         fck_drv_uart_close(s.uart[chip]);
         s.uart[chip] = -1;
@@ -1535,7 +1535,7 @@ static void settings_lose(void)
     taskENTER_CRITICAL(&s_mux);
     s.want_gnss     = s.want_gnss || s.state.gnss_running;
     s.listen_active = false;
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         s.power_off[chip] = false;
     }
@@ -1549,7 +1549,7 @@ static void leave(const char *why)
     settings_lose();
     release_module();
     emit(FCK_AOS_EVENT_GONE, 0U);
-    if ( lost != 0U )
+    if ( 0U != lost )
     {
         emit(FCK_AOS_EVENT_SETTING_LOST, lost);
     }
@@ -1564,7 +1564,7 @@ static void settings_restore(void)
     if ( s.want_gnss )
     {
         s.want_gnss = false;
-        if ( gnss_start() == KODE_OK )
+        if ( KODE_OK == gnss_start() )
         {
             /* The receiver runs; the C5 relays it once it has said what it runs, and the app
              * is told then (relay_tick()). */
@@ -1580,7 +1580,7 @@ static void settings_restore(void)
         restored |= FCK_AOS_SETTING_LISTEN;
     }
     taskEXIT_CRITICAL(&s_mux);
-    if ( restored != 0U )
+    if ( 0U != restored )
     {
         emit(FCK_AOS_EVENT_SETTING_RESTORED, restored);
     }
@@ -1623,12 +1623,12 @@ static bool listen_take(uint32_t after, int32_t *us, size_t cap, size_t *n, fck_
                         uint32_t *seq)
 {
     bool took = false;
-    if ( (s.lst_lock != NULL) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
+    if ( (NULL != s.lst_lock) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
     {
-        if ( (s.lst_last != NULL) && (s.lst_last->seq != 0U) && (s.lst_last->seq > after) )
+        if ( (NULL != s.lst_last) && (0U != s.lst_last->seq) && (s.lst_last->seq > after) )
         {
             size_t const k = (s.lst_last->n < cap) ? s.lst_last->n : cap;
-            if ( k > 0U )
+            if ( 0U < k )
             {
                 memcpy(us, s.lst_last->us, k * sizeof(us[0]));
             }
@@ -1645,7 +1645,7 @@ static bool listen_take(uint32_t after, int32_t *us, size_t cap, size_t *n, fck_
 kode_status_t fck_aos_listen_last(uint32_t after, uint32_t ms, int32_t *us, size_t cap, size_t *n,
                                   fck_drv_cc1101_heard_t *heard, uint32_t *seq)
 {
-    if ( n == NULL || heard == NULL || seq == NULL || (us == NULL && cap > 0U) )
+    if ( NULL == n || NULL == heard || NULL == seq || (NULL == us && 0U < cap) )
     {
         return fail(KODE_DENIED, "n, heard or seq is NULL, or us is NULL with cap above 0");
     }
@@ -1653,20 +1653,20 @@ kode_status_t fck_aos_listen_last(uint32_t after, uint32_t ms, int32_t *us, size
     {
         return fail(KODE_DENIED, "fck_begin() has not run, or fck_end() was called");
     }
-    if ( ms > CALL_MS_MAX )
+    if ( CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "ms is above FCK_AOS_CALL_MS_MAX");
     }
-    if ( ms > 0U && refuse_ao("fck_subghz_listen_read()") )
+    if ( 0U < ms && refuse_ao("fck_subghz_listen_read()") )
     {
         return KODE_DENIED;
     }
-    if ( ms > 0U && fck_ao_is_worker_task() )
+    if ( 0U < ms && fck_ao_is_worker_task() )
     {
         return fail(KODE_DENIED, "called from a job of the owner's worker: it would wait for itself");
     }
     TickType_t const until = xTaskGetTickCount() + ms_ticks(ms);
-    TickType_t const poll  = (ms_ticks(FIX_POLL_MS) > 0U) ? ms_ticks(FIX_POLL_MS) : 1U;
+    TickType_t const poll  = (0U < ms_ticks(FIX_POLL_MS)) ? ms_ticks(FIX_POLL_MS) : 1U;
     uint32_t const   mark  = fck_aos_cancel_mark();
     for ( ;; )
     {
@@ -1678,7 +1678,7 @@ kode_status_t fck_aos_listen_last(uint32_t after, uint32_t ms, int32_t *us, size
         {
             return KODE_OK;
         }
-        if ( ms == 0U || reached(until) )
+        if ( 0U == ms || reached(until) )
         {
             return fail(KODE_TIMEOUT, "no remote was heard in the time given");
         }
@@ -1696,11 +1696,11 @@ bool fck_aos_setting_listening(uint32_t *hz, uint32_t *generation)
     bool const on = s.listen_active && s.state.present;
     if ( on )
     {
-        if ( hz != NULL )
+        if ( NULL != hz )
         {
             *hz = s.listen_hz;
         }
-        if ( generation != NULL )
+        if ( NULL != generation )
         {
             *generation = s.listen_gen;
         }
@@ -1711,7 +1711,7 @@ bool fck_aos_setting_listening(uint32_t *hz, uint32_t *generation)
 
 static void look(void)
 {
-    if ( (s.cycle == (uint8_t)CYCLE_WANTED) || (s.cycle == (uint8_t)CYCLE_OFF_ASKED) || (s.cycle == (uint8_t)CYCLE_OFF) || (s.cycle == (uint8_t)CYCLE_ON_ASKED) )
+    if ( ((uint8_t)CYCLE_WANTED == s.cycle) || ((uint8_t)CYCLE_OFF_ASKED == s.cycle) || ((uint8_t)CYCLE_OFF == s.cycle) || ((uint8_t)CYCLE_ON_ASKED == s.cycle) )
     {
         /* J3 is being switched off and on: what the header reads meanwhile says nothing of
          * the module (seen on a Kode, 02-12: a look with J3 off read a NAK at 0x21 and the
@@ -1728,7 +1728,7 @@ static void look(void)
         s.said     = false;
         s.troubled = false;
         s.known    = false;
-        if ( s.cycle == (uint8_t)CYCLE_DONE )
+        if ( (uint8_t)CYCLE_DONE == s.cycle )
         {
             s.cycle = (uint8_t)CYCLE_NONE;    /* the next module plugged in gets its own */
         }
@@ -1754,7 +1754,7 @@ static void look(void)
     uint32_t nacked = 0U;
     uint32_t failed = 0U;
     fck_drv_tca6408a_forget(&s.tca);
-    if ( fck_drv_tca6408a_open(&s.tca, &s.hw) == KODE_OK && fck_drv_tca6408a_probe(&s.tca, 1U, &nacked, &failed) )
+    if ( KODE_OK == fck_drv_tca6408a_open(&s.tca, &s.hw) && fck_drv_tca6408a_probe(&s.tca, 1U, &nacked, &failed) )
     {
         id = identify();
     }
@@ -1766,7 +1766,7 @@ static void look(void)
      * receiver goes to reset by hand, and the bus is asked for up to a second,
      * since it takes up to 500 ms to come back. A clean NAK, or a chip that
      * is not the expander, is never driven. */
-    if ( id == ID_UNSURE && s.known && fck_drv_tca6408a_is_open(&s.tca) && nacked == 0U )
+    if ( ID_UNSURE == id && s.known && fck_drv_tca6408a_is_open(&s.tca) && 0U == nacked )
     {
         TickType_t const until = xTaskGetTickCount() + ms_ticks(FIND_MS);
         do
@@ -1776,21 +1776,21 @@ static void look(void)
             {
                 id = identify();
             }
-            if ( id == ID_UNSURE )
+            if ( ID_UNSURE == id )
             {
                 vTaskDelay(ms_ticks(FIND_GAP_MS));
             }
-        } while ( id == ID_UNSURE && !reached(until) && !s.park_asked );
+        } while ( ID_UNSURE == id && !reached(until) && !s.park_asked );
     }
 
-    if ( id == ID_FCK )
+    if ( ID_FCK == id )
     {
         /* It read like the expander. The first register it is written is the
          * power-loss mark, and a chip that does not keep it is not one; if
          * the write fails, nothing else is written either. */
         id = mark_canary();
     }
-    if ( id == ID_FCK )
+    if ( ID_FCK == id )
     {
         s.agreed      = 0U;
         s.said        = false;
@@ -1803,7 +1803,7 @@ static void look(void)
     bool const open = fck_drv_tca6408a_is_open(&s.tca);
     (void)fck_drv_tca6408a_close(&s.tca);
     fck_drv_pins_rest(&s.hw);
-    if ( open && (id == ID_UNSURE) && !s.known && cycle_may() )
+    if ( open && (ID_UNSURE == id) && !s.known && cycle_may() )
     {
         /* The pair is held and nothing answers at the expander's address: an
          * F*CK whose GNSS receiver took SDA before this first look (J3 was
@@ -1813,14 +1813,14 @@ static void look(void)
         s.cycle = (uint8_t)CYCLE_WANTED;
         return;
     }
-    if ( open && (id == ID_UNSURE) && !s.known && power_awaited() )
+    if ( open && (ID_UNSURE == id) && !s.known && power_awaited() )
     {
         /* J3's supply has not answered: the switch above needs it on, and nothing is ruled
          * out before it. Looked at again at the next look. */
         s.reask = 0U;
         return;
     }
-    if ( s.cycle_grace && (id == ID_UNSURE) && !reached(s.cycle_grace_at) )
+    if ( s.cycle_grace && (ID_UNSURE == id) && !reached(s.cycle_grace_at) )
     {
         /* J3 is on again a moment ago: seen on a Kode, the first looks find the pair held and
          * a NAK at 0x21 while the module's rail and its expander come up. Looked at again at
@@ -1829,11 +1829,11 @@ static void look(void)
         return;
     }
     s.cycle_grace = false;
-    if ( id == ID_OTHER )
+    if ( ID_OTHER == id )
     {
         s.known = false;
     }
-    if ( !open || (id == ID_UNSURE && nacked == 0U) )
+    if ( !open || (ID_UNSURE == id && 0U == nacked) )
     {
         /* The pair is held and the bus misbehaves - a module still powering
          * up looks like this - or there was no bus to ask with. Nothing is
@@ -1868,8 +1868,8 @@ static void look(void)
     if ( fck_plan_ruled_out(s.agreed) && !s.said )
     {
         s.said     = true;
-        s.ev_wrong = (id == ID_OTHER) ? FCK_AOS_SEEN_OTHER_CHIP : FCK_AOS_SEEN_HOLDS_PAIR;
-        if ( id == ID_OTHER )
+        s.ev_wrong = (ID_OTHER == id) ? FCK_AOS_SEEN_OTHER_CHIP : FCK_AOS_SEEN_HOLDS_PAIR;
+        if ( ID_OTHER == id )
         {
             KLOG_I(TAG, "a chip answers at 0x%02X but is not the F*CK's expander",
                    (unsigned)FCK_BSP_EXPANDER_ADDRESS);
@@ -1893,9 +1893,9 @@ static void alive(void)
     else
     {
         uint8_t input = 0U;
-        ok            = (fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &input) == KODE_OK);
+        ok            = (KODE_OK == fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &input));
         uint8_t pol   = 0U;
-        if ( ok && s.canary && fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, &pol) == KODE_OK && fck_plan_power_lost(pol) )
+        if ( ok && s.canary && KODE_OK == fck_drv_tca6408a_read(&s.tca, FCK_BSP_EXPANDER_REGISTER_POLARITY, &pol) && fck_plan_power_lost(pol) )
         {
             /* Everything on the module restarted: it is set up again where it
              * stands, as if it had just been plugged in. */
@@ -1938,7 +1938,7 @@ static kode_status_t gnss_start(void)
      * receiver, which does not use it, runs all the same. */
     uint8_t input   = 0U;
     bool    at_rest = false;
-    if ( sw0_rest(false, &input, &at_rest) != KODE_OK )
+    if ( KODE_OK != sw0_rest(false, &input, &at_rest) )
     {
         return KODE_IO_ERROR;
     }
@@ -1949,7 +1949,7 @@ static kode_status_t gnss_start(void)
                (unsigned)input);
     }
     kode_status_t const st = fck_drv_tca6408a_mask(&s.tca, P2_MASK, true, true);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -2013,7 +2013,7 @@ static void leave_the_air(void)
  * (below); the P4's restart is what a way home lets the C5 go with. */
 static void park_module(void)
 {
-    if ( s.state.gnss_running && (!expander_usable() || fck_drv_tca6408a_mask(&s.tca, P2_MASK, true, false) != KODE_OK) )
+    if ( s.state.gnss_running && (!expander_usable() || KODE_OK != fck_drv_tca6408a_mask(&s.tca, P2_MASK, true, false)) )
     {
         fck_drv_tca6408a_blind_gnss_reset(&s.tca, &s.hw);
     }
@@ -2021,12 +2021,12 @@ static void park_module(void)
     {
         (void)fck_drv_cc1101_sleep(&s.hw, NULL, NULL);
     }
-    if ( expander_usable() && fck_drv_tca6408a_mask(&s.tca, P6_MASK, true, false) == KODE_OK )
+    if ( expander_usable() && KODE_OK == fck_drv_tca6408a_mask(&s.tca, P6_MASK, true, false) )
     {
         vTaskDelay(ms_ticks(NRF_RESET_MS));
         (void)fck_drv_tca6408a_mask(&s.tca, P6_MASK, false, true);
     }
-    else if ( s.uart[FCK_AOS_NRF] >= 0 )
+    else if ( 0 <= s.uart[FCK_AOS_NRF] )
     {
         (void)fck_drv_uart_write(s.uart[FCK_AOS_NRF], "\nrf off\n", 8U);
     }
@@ -2131,7 +2131,7 @@ static void stop_module(void)
 static kode_status_t chip_power(fck_aos_chip_t chip, bool on)
 {
     kode_status_t st = KODE_OK;
-    if ( chip == FCK_AOS_C5 )
+    if ( FCK_AOS_C5 == chip )
     {
         if ( on )
         {
@@ -2153,7 +2153,7 @@ static kode_status_t chip_power(fck_aos_chip_t chip, bool on)
         st = on ? fck_drv_tca6408a_mask(&s.tca, P6_MASK, false, true)
                 : fck_drv_tca6408a_mask(&s.tca, P6_MASK, true, false);
     }
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         link_drop(chip);
         chip_on_set(chip, on);
@@ -2165,7 +2165,7 @@ static kode_status_t chip_power(fck_aos_chip_t chip, bool on)
 static kode_status_t chip_reset(fck_aos_chip_t chip)
 {
     kode_status_t st = KODE_OK;
-    if ( chip == FCK_AOS_C5 )
+    if ( FCK_AOS_C5 == chip )
     {
         fck_drv_pins_c5_reset(&s.hw, false, false);
     }
@@ -2179,13 +2179,13 @@ static kode_status_t chip_reset(fck_aos_chip_t chip)
         st = fck_drv_tca6408a_mask(&s.tca, P6_MASK, true, false);
         vTaskDelay(ms_ticks(NRF_RESET_MS));
         kode_status_t const up = fck_drv_tca6408a_mask(&s.tca, P6_MASK, false, true);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             st = up;
         }
     }
     link_drop(chip);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         chip_on_set(chip, true);
     }
@@ -2246,11 +2246,11 @@ static void job_start(job_kind_t kind, fck_ao_job_t fn, fck_aos_request_t *r)
 {
     s.job         = kind;
     s.job_request = r;
-    if ( fck_ao_submit_work(fn, r, &s.job_seq) != KODE_OK )
+    if ( KODE_OK != fck_ao_submit_work(fn, r, &s.job_seq) )
     {
         s.job         = JOB_NONE;
         s.job_request = NULL;
-        if ( r != NULL )
+        if ( NULL != r )
         {
             finish_why(r, KODE_NO_RESOURCES, "the owner's worker could not take the job");
         }
@@ -2264,7 +2264,7 @@ static void handle(fck_aos_request_t *r)
         finish_why(r, KODE_TIMEOUT, "the caller gave up");
         return;
     }
-    if ( r->kind == REQUEST_LISTEN )
+    if ( REQUEST_LISTEN == r->kind )
     {
         /* Here, between two callbacks: once it returns, the old one is
          * never called again, and its ctx may go. */
@@ -2275,10 +2275,10 @@ static void handle(fck_aos_request_t *r)
         finish(r, KODE_OK);
         return;
     }
-    if ( s.job != JOB_NONE )
+    if ( JOB_NONE != s.job )
     {
         /* The module is the job's: this waits for its end, in its turn. */
-        if ( s.deferred_n < DEFERRED_MAX )
+        if ( DEFERRED_MAX > s.deferred_n )
         {
             s.deferred[s.deferred_n++] = r;
         }
@@ -2288,13 +2288,13 @@ static void handle(fck_aos_request_t *r)
         }
         return;
     }
-    if ( r->kind == REQUEST_STOP )
+    if ( REQUEST_STOP == r->kind )
     {
         stop_module();
         finish(r, KODE_OK);
         return;
     }
-    if ( r->kind == REQUEST_GNSS && !r->flag )
+    if ( REQUEST_GNSS == r->kind && !r->flag )
     {
         s.want_gnss = false;     /* stopped while the module is gone: nothing to set again */
     }
@@ -2311,11 +2311,11 @@ static void handle(fck_aos_request_t *r)
         case REQUEST_COMMAND:
         case REQUEST_FIRMWARE:
             drop_abandoned(r->chip);     /* a call that was let go of does not hold the line */
-            if ( s.state.chip_on[r->chip] && s.flight[r->chip].req != NULL && posted_wait(r) )
+            if ( s.state.chip_on[r->chip] && NULL != s.flight[r->chip].req && posted_wait(r) )
             {
                 return;
             }
-            if ( !s.state.chip_on[r->chip] || s.flight[r->chip].req != NULL )
+            if ( !s.state.chip_on[r->chip] || NULL != s.flight[r->chip].req )
             {
                 finish_why(r, KODE_DENIED, "the chip is off, or another command is in flight on it");
                 return;
@@ -2381,7 +2381,7 @@ static bool own_command(request_kind_t kind, const char *line, const char *verb,
     size_t const verb_n = strlen(verb) + 1U;
     /* cppcheck-suppress misra-c2012-21.3 ; the owner's own request, freed by finish() */
     fck_aos_request_t *const q = calloc(1U, sizeof(*q) + line_n + verb_n);
-    if ( q == NULL )
+    if ( NULL == q )
     {
         return false;
     }
@@ -2397,7 +2397,7 @@ static bool own_command(request_kind_t kind, const char *line, const char *verb,
     q->rc        = -1;
     q->internal  = true;
     q->done      = xSemaphoreCreateBinary();
-    if ( q->done == NULL )
+    if ( NULL == q->done )
     {
         /* cppcheck-suppress misra-c2012-21.3 ; as above */
         free(q);
@@ -2430,7 +2430,7 @@ static void relay_tick(void)
             {
                 s.relay = RELAY_FAIL;
             }
-            else if ( s.state.chip_on[FCK_AOS_C5] && s.flight[FCK_AOS_C5].req == NULL )
+            else if ( s.state.chip_on[FCK_AOS_C5] && NULL == s.flight[FCK_AOS_C5].req )
             {
                 fck_aos_firmware_t a;
                 firmware_copy(FCK_AOS_C5, &a);
@@ -2442,11 +2442,11 @@ static void relay_tick(void)
                 fck_drv_link_message_t const m = { .tag = "C5INFO", .body = a.body };
                 fck_drv_c5_info_t            info;
                 fck_drv_c5_command_t         c;
-                if ( !fck_drv_c5_parse_info(&m, &info) || !fck_drv_c5_is_compatible(&info) || !fck_drv_c5_has(&info, FCK_DRV_C5_GNSS_REPEAT) || fck_drv_c5_command_gnss(&c, true) != KODE_OK || !own_command(REQUEST_COMMAND, c.line, c.verb, c.ms) )
+                if ( !fck_drv_c5_parse_info(&m, &info) || !fck_drv_c5_is_compatible(&info) || !fck_drv_c5_has(&info, FCK_DRV_C5_GNSS_REPEAT) || KODE_OK != fck_drv_c5_command_gnss(&c, true) || !own_command(REQUEST_COMMAND, c.line, c.verb, c.ms) )
                 {
                     s.relay = RELAY_FAIL;
                 }
-                else if ( s.relay == RELAY_WAIT )
+                else if ( RELAY_WAIT == s.relay )
                 {
                     s.relay = RELAY_SENT;
                 }
@@ -2458,7 +2458,7 @@ static void relay_tick(void)
             break;
         case RELAY_FAIL:
             s.relay = RELAY_NONE;
-            if ( s.state.gnss_running && s.job == JOB_NONE )
+            if ( s.state.gnss_running && JOB_NONE == s.job )
             {
                 job_start(JOB_GNSS_STOP, gnss_stop_job, NULL);
             }
@@ -2510,9 +2510,9 @@ void fck_aos_on_exp_power(bool on, uint8_t rc)
         {
             j3_set(FCK_AOS_J3_OFF);
         }
-        else if ( s.cycle == (uint8_t)CYCLE_OFF_ASKED )
+        else if ( (uint8_t)CYCLE_OFF_ASKED == s.cycle )
         {
-            if ( (kode_status_t)rc == KODE_OK )
+            if ( KODE_OK == (kode_status_t)rc )
             {
                 j3_set(FCK_AOS_J3_OFF);
                 s.cycle    = (uint8_t)CYCLE_OFF;
@@ -2533,15 +2533,15 @@ void fck_aos_on_exp_power(bool on, uint8_t rc)
     {
         return;
     }
-    if ( s.cycle == (uint8_t)CYCLE_ON_ASKED )
+    if ( (uint8_t)CYCLE_ON_ASKED == s.cycle )
     {
         s.cycle = (uint8_t)CYCLE_DONE;
-        if ( ((kode_status_t)rc != KODE_OK) && ((kode_status_t)rc != KODE_DENIED) )
+        if ( (KODE_OK != (kode_status_t)rc) && (KODE_DENIED != (kode_status_t)rc) )
         {
             /* The owner switched J3 off: it is asked on once more, as at the start. */
             s.power_todo = true;
         }
-        if ( (kode_status_t)rc == KODE_OK )
+        if ( KODE_OK == (kode_status_t)rc )
         {
             /* Looked for at the next tick, before the receiver takes SDA again, and at every
              * look of the grace while the module comes up. */
@@ -2576,18 +2576,18 @@ void fck_aos_on_exp_power(bool on, uint8_t rc)
  * is then looked for as before, and found only when it is plugged in again. */
 static void cycle_tick(void)
 {
-    if ( s.job != JOB_NONE )
+    if ( JOB_NONE != s.job )
     {
         return;
     }
-    if ( (s.cycle == (uint8_t)CYCLE_WANTED) && (s.rested || s.leaving) )
+    if ( ((uint8_t)CYCLE_WANTED == s.cycle) && (s.rested || s.leaving) )
     {
         /* A rest or a way home came first: J3 is left as it is, and the switch is still to be
          * tried when the module is looked for again. */
         s.cycle = (uint8_t)CYCLE_NONE;
         return;
     }
-    if ( ((s.cycle == (uint8_t)CYCLE_OFF_ASKED) || (s.cycle == (uint8_t)CYCLE_ON_ASKED)) && reached(s.cycle_at) )
+    if ( (((uint8_t)CYCLE_OFF_ASKED == s.cycle) || ((uint8_t)CYCLE_ON_ASKED == s.cycle)) && reached(s.cycle_at) )
     {
         /* No answer came: the switch is given up, J3 is asked on as at the start, and the
          * module is looked for again. */
@@ -2597,10 +2597,10 @@ static void cycle_tick(void)
                (unsigned)FCK_AOS_J3_ANSWER_MS);
         return;
     }
-    if ( s.cycle == (uint8_t)CYCLE_WANTED )
+    if ( (uint8_t)CYCLE_WANTED == s.cycle )
     {
         kode_status_t const st = kode_sys_exp_power(false);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             s.cycle    = (uint8_t)CYCLE_OFF_ASKED;
             s.cycle_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
@@ -2608,7 +2608,7 @@ static void cycle_tick(void)
                         "off and on once, for an F*CK whose GNSS receiver holds SDA",
                    (unsigned)FCK_BSP_EXPANDER_ADDRESS);
         }
-        else if ( st != KODE_NO_RESOURCES )
+        else if ( KODE_NO_RESOURCES != st )
         {
             s.cycle = (uint8_t)CYCLE_DONE;
         }
@@ -2617,16 +2617,16 @@ static void cycle_tick(void)
             /* the next tick */
         }
     }
-    else if ( (s.cycle == (uint8_t)CYCLE_OFF) && reached(s.cycle_at) )
+    else if ( ((uint8_t)CYCLE_OFF == s.cycle) && reached(s.cycle_at) )
     {
         kode_status_t const st = kode_sys_exp_power(true);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             s.cycle    = (uint8_t)CYCLE_ON_ASKED;
             s.cycle_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
             j3_set(FCK_AOS_J3_ASKED);
         }
-        else if ( st != KODE_NO_RESOURCES )
+        else if ( KODE_NO_RESOURCES != st )
         {
             s.cycle = (uint8_t)CYCLE_DONE;
             j3_set(FCK_AOS_J3_FAILED);
@@ -2666,7 +2666,7 @@ void fck_aos_on_rest(bool off)
         return;
     }
     leave_the_air();
-    if ( s.job != JOB_NONE )
+    if ( JOB_NONE != s.job )
     {
         s.rest_asked = true;     /* when the job ends */
         return;
@@ -2702,9 +2702,9 @@ void fck_aos_on_wake(void)
 /* The capture kept is dropped; the memory stays while the listening is in force. */
 static void listen_forget(void)
 {
-    if ( (s.lst_lock != NULL) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
+    if ( (NULL != s.lst_lock) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
     {
-        if ( s.lst_last != NULL )
+        if ( NULL != s.lst_last )
         {
             s.lst_last->seq = 0U;
             s.lst_last->n   = 0U;
@@ -2715,7 +2715,7 @@ static void listen_forget(void)
 
 static void listen_free(void)
 {
-    if ( s.lst_lock != NULL )
+    if ( NULL != s.lst_lock )
     {
         (void)xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS));
     }
@@ -2725,7 +2725,7 @@ static void listen_free(void)
     /* cppcheck-suppress misra-c2012-21.3 ; as above */
     free(s.lst_buf);
     s.lst_buf = NULL;
-    if ( s.lst_lock != NULL )
+    if ( NULL != s.lst_lock )
     {
         (void)xSemaphoreGive(s.lst_lock);
     }
@@ -2740,7 +2740,7 @@ static kode_status_t listen_job(void *arg, uint32_t *value)
     }
     uint32_t hz  = 0U;
     uint32_t gen = 0U;
-    if ( s.leaving || !fck_aos_setting_listening(&hz, &gen) || (s.lst_buf == NULL) )
+    if ( s.leaving || !fck_aos_setting_listening(&hz, &gen) || (NULL == s.lst_buf) )
     {
         return KODE_DENIED;
     }
@@ -2754,12 +2754,12 @@ static kode_status_t listen_job(void *arg, uint32_t *value)
     fck_drv_cc1101_heard_t h  = { .heard = false };
     kode_status_t const    st = fck_drv_cc1101_listen(s.job_context.hw, s.job_context.tca, &s.lst,
                                                       LISTEN_SLICE_MS, s.lst_buf, LISTEN_RUNS, &n, &h);
-    if ( (st == KODE_OK) && h.heard && (n > 0U) && (s.lst_lock != NULL) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
+    if ( (KODE_OK == st) && h.heard && (0U < n) && (NULL != s.lst_lock) && (xSemaphoreTake(s.lst_lock, ms_ticks(LISTEN_LOCK_MS)) == pdTRUE) )
     {
         uint32_t now_gen = 0U;
         /* Kept only if it is still the listening it was heard for: one stopped or set again
          * meanwhile has forgotten what came before. */
-        if ( (s.lst_last != NULL) && fck_aos_setting_listening(NULL, &now_gen) && (now_gen == gen) )
+        if ( (NULL != s.lst_last) && fck_aos_setting_listening(NULL, &now_gen) && (now_gen == gen) )
         {
             s.lst_last->seq   = ++s.lst_seq;
             s.lst_last->n     = n;
@@ -2778,31 +2778,31 @@ static void listen_tick(void)
     bool const wanted = s.listen_active && s.state.present && s.state.cc1101_ok;
     if ( !wanted || s.leaving || s.rested )
     {
-        if ( !s.want_listen && (s.lst_last != NULL) )
+        if ( !s.want_listen && (NULL != s.lst_last) )
         {
             listen_free();      /* turned off: the memory goes back */
         }
         return;
     }
-    if ( s.job != JOB_NONE || s.deferred_n > 0U || !reached(s.lst_at) )
+    if ( JOB_NONE != s.job || 0U < s.deferred_n || !reached(s.lst_at) )
     {
         return;
     }
-    if ( s.lst_lock == NULL )
+    if ( NULL == s.lst_lock )
     {
         s.lst_lock = xSemaphoreCreateMutex();
     }
-    if ( s.lst_last == NULL )
+    if ( NULL == s.lst_last )
     {
         /* cppcheck-suppress misra-c2012-21.3 ; held while the listening is, freed by listen_free() */
         s.lst_last = calloc(1U, sizeof(*s.lst_last));
     }
-    if ( s.lst_buf == NULL )
+    if ( NULL == s.lst_buf )
     {
         /* cppcheck-suppress misra-c2012-21.3 ; as above */
         s.lst_buf = malloc(LISTEN_RUNS * sizeof(s.lst_buf[0]));
     }
-    if ( (s.lst_lock == NULL) || (s.lst_last == NULL) || (s.lst_buf == NULL) )
+    if ( (NULL == s.lst_lock) || (NULL == s.lst_last) || (NULL == s.lst_buf) )
     {
         s.lst_at = xTaskGetTickCount() + ms_ticks(LISTEN_RETRY_MS);
         KLOG_W(TAG, "no memory for the listening's buffers: tried again in %u ms", (unsigned)LISTEN_RETRY_MS);
@@ -2829,9 +2829,9 @@ void fck_aos_on_tick(void)
     {
         return;
     }
-    if ( s.job != JOB_NONE )
+    if ( JOB_NONE != s.job )
     {
-        if ( (s.job == JOB_RUN_WITHOUT_CHIPS) || (s.job == JOB_LISTEN) )
+        if ( (JOB_RUN_WITHOUT_CHIPS == s.job) || (JOB_LISTEN == s.job) )
         {
             /* The job leaves both chips alone: what they say - the GNSS the
              * C5 relays among it - is read on as it comes. */
@@ -2861,7 +2861,7 @@ void fck_aos_on_tick(void)
         s.alive_at = xTaskGetTickCount();
         alive();
     }
-    if ( s.state.present && (s.job == JOB_NONE) )
+    if ( s.state.present && (JOB_NONE == s.job) )
     {
         listen_tick();
     }
@@ -2869,7 +2869,7 @@ void fck_aos_on_tick(void)
 
 void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
 {
-    if ( s.job == JOB_NONE || seq != s.job_seq )
+    if ( JOB_NONE == s.job || seq != s.job_seq )
     {
         return;
     }
@@ -2881,7 +2881,7 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
     {
         case JOB_GNSS_STOP:
             gnss_stopped();
-            if ( r != NULL )
+            if ( NULL != r )
             {
                 finish(r, status);
             }
@@ -2902,11 +2902,11 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
         case JOB_LISTEN:
             /* A slice: nothing waits for it. A remote heard is told; a slice that could not run
              * waits before the next. */
-            if ( value > 0U )
+            if ( 0U < value )
             {
                 emit(FCK_AOS_EVENT_PACKET_RECEIVED, value);
             }
-            if ( (status != KODE_OK) && (status != KODE_DENIED) )
+            if ( (KODE_OK != status) && (KODE_DENIED != status) )
             {
                 s.lst_at = xTaskGetTickCount() + ms_ticks(LISTEN_RETRY_MS);
             }
@@ -2921,7 +2921,7 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
                 emit(FCK_AOS_EVENT_PRESENT, 0U);
                 settings_restore();
             }
-            if ( s.ev_wrong != 0U )
+            if ( 0U != s.ev_wrong )
             {
                 uint32_t const seen = s.ev_wrong;
                 s.ev_wrong          = 0U;
@@ -2948,14 +2948,14 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
 static void going_away(void)
 {
     leave_the_air();
-    if ( (s.cycle == (uint8_t)CYCLE_OFF_ASKED) || (s.cycle == (uint8_t)CYCLE_OFF) )
+    if ( ((uint8_t)CYCLE_OFF_ASKED == s.cycle) || ((uint8_t)CYCLE_OFF == s.cycle) )
     {
         /* J3 was switched off to find the module: on again, as the app found it. A restart with
          * no way home before it (on_restart()) leaves it off, as fck_end() does. */
         s.cycle = (uint8_t)CYCLE_DONE;
         (void)kode_sys_exp_power(true);
     }
-    if ( s.job != JOB_NONE )
+    if ( JOB_NONE != s.job )
     {
         s.park_asked = true;
         return;
@@ -2983,12 +2983,12 @@ bool fck_aos_refuse_ao(const char *call_name)
         return false;
     }
     error_put_ao(call_name, ao);
-    if ( (s_ao_refused++ % 100U) == 0U )
+    if ( 0U == (s_ao_refused++ % 100U) )
     {
         KLOG_E(TAG, "%s blocks and was called from the Active Object %s: refused (KODE_DENIED). "
                     "Call fck_sys_*() from an Active Object, and the fck_*() calls that block "
                     "from a task of the app's own",
-               call_name, (ao != NULL) ? ao : "?");
+               call_name, (NULL != ao) ? ao : "?");
     }
     return true;
 }
@@ -3005,7 +3005,7 @@ static kode_status_t lock_take(fck_aos_chip_t chip, uint32_t ms, uint32_t mark)
     uint32_t left = ms;
     for ( ;; )
     {
-        uint32_t const step = (left < CANCEL_STEP_MS) ? left : CANCEL_STEP_MS;
+        uint32_t const step = (CANCEL_STEP_MS > left) ? left : CANCEL_STEP_MS;
         if ( xSemaphoreTakeRecursive(s.chip_lock[chip], ms_ticks(step)) == pdTRUE )
         {
             return KODE_OK;
@@ -3042,7 +3042,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
     bool const locks[FCK_AOS_CHIPS] = { lock_c5, lock_nrf };
     bool       held[FCK_AOS_CHIPS]  = { false, false };
     uint32_t   mark                 = fck_aos_cancel_mark();
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
         if ( locks[chip] && (xSemaphoreGetMutexHolder(s.chip_lock[chip]) == xTaskGetCurrentTaskHandle()) )
         {
@@ -3055,39 +3055,39 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
         return fail(KODE_DENIED, "cancelled by fck_cancel()");     /* the operation this call belongs to was cancelled */
     }
     kode_status_t st = KODE_OK;
-    for ( int chip = 0; chip < FCK_AOS_CHIPS && st == KODE_OK; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip && KODE_OK == st; chip++ )
     {
         if ( locks[chip] )
         {
             st         = lock_take((fck_aos_chip_t)chip, lock_ms, mark);
-            held[chip] = (st == KODE_OK);
+            held[chip] = (KODE_OK == st);
         }
     }
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         /* cppcheck-suppress misra-c2012-21.3 ; one request for the call, freed by whoever ends it last */
-        size_t const line_n = (r->line != NULL) ? (strlen(r->line) + 1U) : 0U;
-        size_t const verb_n = (r->verb != NULL) ? (strlen(r->verb) + 1U) : 0U;
+        size_t const line_n = (NULL != r->line) ? (strlen(r->line) + 1U) : 0U;
+        size_t const verb_n = (NULL != r->verb) ? (strlen(r->verb) + 1U) : 0U;
         /* cppcheck-suppress misra-c2012-21.3 ; as above */
         fck_aos_request_t *const q = calloc(1U, sizeof(*q) + line_n + verb_n);
-        if ( q == NULL )
+        if ( NULL == q )
         {
             st = fail(KODE_NO_RESOURCES, "no memory for the request");
         }
         else
         {
             *q = *r;
-            if ( line_n > 0U )
+            if ( 0U < line_n )
             {
                 memcpy(q->data, r->line, line_n);
                 q->line = q->data;
             }
-            if ( verb_n > 0U )
+            if ( 0U < verb_n )
             {
                 memcpy(&q->data[line_n], r->verb, verb_n);
                 q->verb = &q->data[line_n];
             }
-            if ( r->kind != REQUEST_LISTEN && r->on_reply != NULL )
+            if ( REQUEST_LISTEN != r->kind && NULL != r->on_reply )
             {
                 q->user_reply = r->on_reply;
                 q->user_ctx   = r->ctx;
@@ -3100,7 +3100,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
             q->finished    = false;
             q->abandoned   = false;
             q->cancel_mark = mark;
-            if ( q->done == NULL )
+            if ( NULL == q->done )
             {
                 /* cppcheck-suppress misra-c2012-21.3 ; the request allocated above */
                 free(q);
@@ -3109,7 +3109,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
             else
             {
                 st = fck_ao_post(q);
-                if ( st != KODE_OK )
+                if ( KODE_OK != st )
                 {
                     vSemaphoreDelete(q->done);
                     /* cppcheck-suppress misra-c2012-21.3 ; the request allocated above */
@@ -3124,7 +3124,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
                     bool           cut      = false;
                     for ( ;; )
                     {
-                        uint32_t const step = (left < CANCEL_STEP_MS) ? left : CANCEL_STEP_MS;
+                        uint32_t const step = (CANCEL_STEP_MS > left) ? left : CANCEL_STEP_MS;
                         if ( xSemaphoreTake(q->done, ms_ticks(step)) == pdTRUE )
                         {
                             answered = true;
@@ -3133,7 +3133,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
                         /* A job lends the caller's memory to the worker: its caller stays until
                          * the job ends, which the cancel makes soon (run_job()). A command is
                          * let go at once, and the owner drops it. */
-                        if ( fck_aos_cancelled(mark) && (q->kind != REQUEST_RUN) )
+                        if ( fck_aos_cancelled(mark) && (REQUEST_RUN != q->kind) )
                         {
                             cut = true;
                             break;
@@ -3162,7 +3162,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
                         }
                         /* The reader may be running, in the owner's step: it is let finish,
                          * since it writes to this stack. No new one starts. */
-                        for ( unsigned w = 0U; !answered && q->in_reader && w < 200U; w++ )
+                        for ( unsigned w = 0U; !answered && q->in_reader && 200U > w; w++ )
                         {
                             vTaskDelay(1);
                         }
@@ -3171,9 +3171,9 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
                     {
                         st    = q->st;
                         r->rc = q->rc;
-                        if ( st != KODE_OK )
+                        if ( KODE_OK != st )
                         {
-                            fck_aos_error_set_for(st, (q->why != NULL) ? q->why : why_of(st));
+                            fck_aos_error_set_for(st, (NULL != q->why) ? q->why : why_of(st));
                         }
                         vSemaphoreDelete(q->done);
                         /* cppcheck-suppress misra-c2012-21.3 ; the request allocated above */
@@ -3195,7 +3195,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
             }
         }
     }
-    for ( int chip = FCK_AOS_CHIPS - 1; chip >= 0; chip-- )
+    for ( int chip = FCK_AOS_CHIPS - 1; 0 <= chip; chip-- )
     {
         if ( held[chip] )
         {
@@ -3207,7 +3207,7 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
 
 static bool chip_ok(fck_aos_chip_t chip)
 {
-    return (int)chip >= 0 && chip < FCK_AOS_CHIPS;
+    return 0 <= (int)chip && FCK_AOS_CHIPS > chip;
 }
 
 /* The controllers the module's drivers run on, from kode-sdk's books and
@@ -3229,10 +3229,10 @@ static kode_status_t controllers_take(void)
         { KODE_SYS_EXP_UART, "UART" },
     };
     uint8_t id[4] = { 0U, 0U, 0U, 0U };
-    for ( size_t i = 0U; i < 4U; i++ )
+    for ( size_t i = 0U; 4U > i; i++ )
     {
         kode_status_t const st = kode_sys_exp_ctrl(WANTED[i].bus, FCK_BSP_LOAN_TAG, &id[i]);
-        if ( st != KODE_OK )
+        if ( KODE_OK != st )
         {
             s_controller_missing = WANTED[i].name;
             return st;
@@ -3277,37 +3277,37 @@ kode_status_t fck_aos_start(void)
     error_clear();
 
     kode_status_t st = kode_sys_exp_lend(POSITIONS, FCK_BSP_POSITIONS, FCK_BSP_LOAN_TAG, s.hw.gpio);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         KLOG_E(TAG, "J3 is not free for the F*CK (%d): %s", (int)st,
-               (st == KODE_EXISTS) ? "the console took it - `ps` says who"
+               (KODE_EXISTS == st) ? "the console took it - `ps` says who"
                                    : "another loan in this image holds its positions");
         s.starting = false;
-        return fail(st, (st == KODE_EXISTS) ? "J3 is not free: the console took it by hand (`exp`)"
+        return fail(st, (KODE_EXISTS == st) ? "J3 is not free: the console took it by hand (`exp`)"
                                             : "J3 is not free: another loan in this image holds some of its positions");
     }
     st = controllers_take();
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         KLOG_E(TAG, "kode-sdk has no %s controller left for the F*CK (%d)",
                s_controller_missing, (int)st);
         (void)kode_sys_exp_return(FCK_BSP_LOAN_TAG);
         s.starting = false;
-        return fail((st == KODE_EXISTS) ? KODE_EXISTS : KODE_NO_RESOURCES,
+        return fail((KODE_EXISTS == st) ? KODE_EXISTS : KODE_NO_RESOURCES,
                     "kode-sdk has no I2C, SPI or UART controller left for the F*CK");
     }
     /* Made once: a start that failed further down left them for the next. */
-    if ( s.ev == NULL )
+    if ( NULL == s.ev )
     {
         s.ev = xEventGroupCreate();
     }
-    if ( s.parked == NULL )
+    if ( NULL == s.parked )
     {
         s.parked = xSemaphoreCreateBinaryStatic(&s.parked_buf);
     }
-    for ( int chip = 0; chip < FCK_AOS_CHIPS; chip++ )
+    for ( int chip = 0; FCK_AOS_CHIPS > chip; chip++ )
     {
-        if ( s.chip_lock[chip] == NULL )
+        if ( NULL == s.chip_lock[chip] )
         {
             s.chip_lock[chip] = xSemaphoreCreateRecursiveMutex();
         }
@@ -3324,22 +3324,22 @@ kode_status_t fck_aos_start(void)
     s.cycle         = (uint8_t)CYCLE_NONE;
     s.cycle_grace   = false;
     j3_set(FCK_AOS_J3_UNKNOWN);
-    kode_status_t const ao = (s.ev == NULL || s.chip_lock[0] == NULL || s.chip_lock[1] == NULL)
+    kode_status_t const ao = (NULL == s.ev || NULL == s.chip_lock[0] || NULL == s.chip_lock[1])
                                  ? KODE_NO_RESOURCES
                                  : fck_ao_start();
-    if ( ao != KODE_OK )
+    if ( KODE_OK != ao )
     {
         s.power_todo = false;
         (void)kode_sys_exp_return(FCK_BSP_LOAN_TAG);
         s.starting = false;
-        return fail((ao == KODE_EXISTS) ? KODE_EXISTS : KODE_NO_RESOURCES,
-                    (ao == KODE_EXISTS) ? "CONFIG_FCK_AO_PRIORITY is taken by another Active Object"
+        return fail((KODE_EXISTS == ao) ? KODE_EXISTS : KODE_NO_RESOURCES,
+                    (KODE_EXISTS == ao) ? "CONFIG_FCK_AO_PRIORITY is taken by another Active Object"
                                         : "the owner's Active Object or its worker could not start");
     }
     /* Once: ESP-IDF has five places for these, and none gives one back. */
     if ( !s_hook_set )
     {
-        if ( fck_drv_system_on_restart(on_restart) != KODE_OK )
+        if ( KODE_OK != fck_drv_system_on_restart(on_restart) )
         {
             KLOG_W(TAG, "no place left for a restart hook: going home leaves the module "
                         "as it is (GNSS and CC1101 included)");
@@ -3366,15 +3366,15 @@ kode_status_t fck_aos_start(void)
  * KODE_DENIED and J3 stays powered, which the status says. */
 static void j3_power_off(void)
 {
-    for ( unsigned i = 0U; i < 100U; i++ )
+    for ( unsigned i = 0U; 100U > i; i++ )
     {
         kode_status_t const st = kode_sys_exp_power(false);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             j3_set(FCK_AOS_J3_OFF);
             return;
         }
-        if ( st != KODE_NO_RESOURCES )
+        if ( KODE_NO_RESOURCES != st )
         {
             j3_set(FCK_AOS_J3_ALWAYS);
             return;
@@ -3402,7 +3402,7 @@ kode_status_t fck_aos_stop(void)
     fck_drv_cc1101_abort();
     fck_aos_request_t r  = { .kind = REQUEST_STOP };
     kode_status_t     st = call(&r, false, false, 0U);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         if ( !s.leaving )
         {
@@ -3430,11 +3430,11 @@ kode_status_t fck_aos_wait_present(uint32_t ms)
     {
         return fail(KODE_DENIED, "fck_begin() has not run, or fck_end() was called");
     }
-    if ( (ms > 0U) && refuse_ao("fck_wait_present()") )
+    if ( (0U < ms) && refuse_ao("fck_wait_present()") )
     {
         return KODE_DENIED;
     }
-    if ( ms > CALL_MS_MAX )
+    if ( CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "ms is above FCK_AOS_CALL_MS_MAX");
     }
@@ -3442,9 +3442,9 @@ kode_status_t fck_aos_wait_present(uint32_t ms)
     uint32_t       left = ms;
     for ( ;; )
     {
-        uint32_t const    step = (left < CANCEL_STEP_MS) ? left : CANCEL_STEP_MS;
+        uint32_t const    step = (CANCEL_STEP_MS > left) ? left : CANCEL_STEP_MS;
         EventBits_t const bits = xEventGroupWaitBits(s.ev, BIT_PRESENT, pdFALSE, pdTRUE, ms_ticks(step));
-        if ( (bits & BIT_PRESENT) != 0U )
+        if ( 0U != (bits & BIT_PRESENT) )
         {
             return KODE_OK;
         }
@@ -3462,7 +3462,7 @@ kode_status_t fck_aos_wait_present(uint32_t ms)
 
 void fck_aos_status(fck_aos_status_t *out)
 {
-    if ( out == NULL )
+    if ( NULL == out )
     {
         return;
     }
@@ -3480,7 +3480,7 @@ static kode_status_t command(fck_aos_chip_t chip, bool check, uint32_t seq, cons
                              const char *verb, fck_drv_link_message_fn on_reply, void *ctx, uint32_t ms,
                              int32_t *rc)
 {
-    if ( !chip_ok(chip) || line == NULL || !fck_plan_command_line_ok(line) || verb == NULL || ms == 0U || ms > CALL_MS_MAX )
+    if ( !chip_ok(chip) || NULL == line || !fck_plan_command_line_ok(line) || NULL == verb || 0U == ms || CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF, the line is not 1 to 255 printable characters, the verb is NULL, or ms is 0 or above FCK_AOS_CALL_MS_MAX");
     }
@@ -3496,9 +3496,9 @@ static kode_status_t command(fck_aos_chip_t chip, bool check, uint32_t seq, cons
         .seq      = seq,
         .rc       = -1,
     };
-    kode_status_t const st = call(&r, chip == FCK_AOS_C5, chip == FCK_AOS_NRF,
+    kode_status_t const st = call(&r, FCK_AOS_C5 == chip, FCK_AOS_NRF == chip,
                                   ms + LOCK_MARGIN_MS);
-    if ( rc != NULL )
+    if ( NULL != rc )
     {
         *rc = r.rc;
     }
@@ -3521,7 +3521,7 @@ kode_status_t fck_aos_command_if_same_firmware(fck_aos_chip_t chip, uint32_t seq
 
 kode_status_t fck_aos_firmware(fck_aos_chip_t chip, uint32_t ms, fck_aos_firmware_t *out)
 {
-    if ( !chip_ok(chip) || out == NULL || !s.started )
+    if ( !chip_ok(chip) || NULL == out || !s.started )
     {
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF, out is NULL, or fck_begin() has not run");
     }
@@ -3530,13 +3530,13 @@ kode_status_t fck_aos_firmware(fck_aos_chip_t chip, uint32_t ms, fck_aos_firmwar
     {
         return KODE_OK;
     }
-    if ( ms == 0U )
+    if ( 0U == ms )
     {
         fck_aos_status_t st;
         fck_aos_status(&st);
         return (st.present && st.chip_on[chip]) ? KODE_TIMEOUT : KODE_DENIED;
     }
-    if ( ms > CALL_MS_MAX )
+    if ( CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "ms is above FCK_AOS_CALL_MS_MAX");
     }
@@ -3548,7 +3548,7 @@ kode_status_t fck_aos_firmware(fck_aos_chip_t chip, uint32_t ms, fck_aos_firmwar
         .ms       = ms,
         .firmware = out,
     };
-    return call(&r, chip == FCK_AOS_C5, chip == FCK_AOS_NRF, ms + LOCK_MARGIN_MS);
+    return call(&r, FCK_AOS_C5 == chip, FCK_AOS_NRF == chip, ms + LOCK_MARGIN_MS);
 }
 
 kode_status_t fck_aos_hold(fck_aos_chip_t chip, uint32_t ms)
@@ -3569,14 +3569,14 @@ kode_status_t fck_aos_hold(fck_aos_chip_t chip, uint32_t ms)
     {
         return fail(KODE_DENIED, "called from a job of the owner's worker: it would wait for itself");
     }
-    if ( ms > CALL_MS_MAX )
+    if ( CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "ms is above FCK_AOS_CALL_MS_MAX");
     }
     uint32_t const      mark = fck_aos_cancel_mark();
     bool const          mine = (xSemaphoreGetMutexHolder(s.chip_lock[chip]) == xTaskGetCurrentTaskHandle());
     kode_status_t const st   = lock_take(chip, ms, mark);
-    if ( st == KODE_OK && !mine )
+    if ( KODE_OK == st && !mine )
     {
         s_hold_mark[chip] = mark;
     }
@@ -3587,7 +3587,7 @@ kode_status_t fck_aos_release(fck_aos_chip_t chip)
 {
     /* Allowed after fck_aos_stop() too: a task that held the chip while another ended the SDK still
      * gives it back. The locks are made at the first start and kept. */
-    if ( !chip_ok(chip) || s.chip_lock[chip] == NULL )
+    if ( !chip_ok(chip) || NULL == s.chip_lock[chip] )
     {
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF, or fck_begin() has not run");
     }
@@ -3624,7 +3624,7 @@ kode_status_t fck_aos_power(fck_aos_chip_t chip, bool on)
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF");
     }
     fck_aos_request_t r = { .kind = REQUEST_POWER, .chip = chip, .flag = on };
-    return call(&r, chip == FCK_AOS_C5, chip == FCK_AOS_NRF, LOCK_MARGIN_MS);
+    return call(&r, FCK_AOS_C5 == chip, FCK_AOS_NRF == chip, LOCK_MARGIN_MS);
 }
 
 kode_status_t fck_aos_reset(fck_aos_chip_t chip)
@@ -3634,7 +3634,7 @@ kode_status_t fck_aos_reset(fck_aos_chip_t chip)
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF");
     }
     fck_aos_request_t r = { .kind = REQUEST_RESET, .chip = chip };
-    return call(&r, chip == FCK_AOS_C5, chip == FCK_AOS_NRF, LOCK_MARGIN_MS);
+    return call(&r, FCK_AOS_C5 == chip, FCK_AOS_NRF == chip, LOCK_MARGIN_MS);
 }
 
 kode_status_t fck_aos_gnss_power(bool run)
@@ -3659,13 +3659,13 @@ static kode_status_t fix_peek(bool first, bool latest, uint32_t *gen, uint32_t *
     }
     st = fck_plan_fix_verdict(first, latest, s.state.present, s.state.generation == *gen,
                               s.state.gnss_running, s.fix_have, s.fix_n != *since);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         *out = s.fix;
         at   = s.fix_at;
     }
     taskEXIT_CRITICAL(&s_mux);
-    if ( (st == KODE_OK) && (age_ms != NULL) )
+    if ( (KODE_OK == st) && (NULL != age_ms) )
     {
         /* The clock is read after the fix was taken, and the fix was stamped with a reading
          * made before it was stored: this one is never the earlier of the two. */
@@ -3677,29 +3677,29 @@ static kode_status_t fix_peek(bool first, bool latest, uint32_t *gen, uint32_t *
 
 kode_status_t fck_aos_gnss_fix(uint32_t ms, fck_drv_nmea_fix_t *out, uint32_t *age_ms)
 {
-    if ( out == NULL || !s.started )
+    if ( NULL == out || !s.started )
     {
         return fail(KODE_DENIED, "out is NULL, or fck_begin() has not run");
     }
-    if ( ms > 0U && refuse_ao("fck_gnss_read()") )
+    if ( 0U < ms && refuse_ao("fck_gnss_read()") )
     {
         return KODE_DENIED;     /* from an Active Object: it would wait for itself */
     }
-    if ( ms > 0U && fck_ao_is_worker_task() )
+    if ( 0U < ms && fck_ao_is_worker_task() )
     {
         return fail(KODE_DENIED, "called from a job of the owner's worker: it would wait for itself");
     }
-    if ( ms > CALL_MS_MAX )
+    if ( CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "ms is above FCK_AOS_CALL_MS_MAX");
     }
     TickType_t const until = xTaskGetTickCount() + ms_ticks(ms);
-    TickType_t const poll  = (ms_ticks(FIX_POLL_MS) > 0U) ? ms_ticks(FIX_POLL_MS) : 1U;
+    TickType_t const poll  = (0U < ms_ticks(FIX_POLL_MS)) ? ms_ticks(FIX_POLL_MS) : 1U;
     uint32_t         gen   = 0U;
     uint32_t         since = 0U;
     uint32_t const   mark  = fck_aos_cancel_mark();
-    kode_status_t    st    = fix_peek(true, ms == 0U, &gen, &since, out, age_ms);
-    while ( st == KODE_TIMEOUT && ms > 0U && !reached(until) )
+    kode_status_t    st    = fix_peek(true, 0U == ms, &gen, &since, out, age_ms);
+    while ( KODE_TIMEOUT == st && 0U < ms && !reached(until) )
     {
         if ( fck_aos_cancelled(mark) )
         {
@@ -3708,10 +3708,10 @@ kode_status_t fck_aos_gnss_fix(uint32_t ms, fck_drv_nmea_fix_t *out, uint32_t *a
         vTaskDelay(poll);
         st = fix_peek(false, false, &gen, &since, out, age_ms);
     }
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
-        fck_aos_error_set((st == KODE_DENIED)     ? "the receiver is off, or no module is there"
-                          : (st == KODE_IO_ERROR) ? "the module left or lost power while the fix was waited for"
+        fck_aos_error_set((KODE_DENIED == st)     ? "the receiver is off, or no module is there"
+                          : (KODE_IO_ERROR == st) ? "the module left or lost power while the fix was waited for"
                                                   : "no fix in the time given");
     }
     return st;
@@ -3719,7 +3719,7 @@ kode_status_t fck_aos_gnss_fix(uint32_t ms, fck_drv_nmea_fix_t *out, uint32_t *a
 
 static kode_status_t job_request(fck_aos_job_fn fn, void *arg, uint32_t ms, bool without_chips)
 {
-    if ( fn == NULL )
+    if ( NULL == fn )
     {
         return fail(KODE_DENIED, "the job is NULL");
     }
@@ -3739,7 +3739,7 @@ kode_status_t fck_aos_run_job_without_chips(fck_aos_job_fn fn, void *arg, uint32
 
 kode_status_t fck_aos_command_post(fck_aos_chip_t chip, const char *line, const char *verb, uint32_t ms)
 {
-    if ( !chip_ok(chip) || line == NULL || !fck_plan_command_line_ok(line) || verb == NULL || ms == 0U || ms > CALL_MS_MAX )
+    if ( !chip_ok(chip) || NULL == line || !fck_plan_command_line_ok(line) || NULL == verb || 0U == ms || CALL_MS_MAX < ms )
     {
         return fail(KODE_DENIED, "the chip is not FCK_AOS_C5 or FCK_AOS_NRF, the line is not 1 to 255 printable characters, the verb is NULL, or ms is 0 or above FCK_AOS_CALL_MS_MAX");
     }
@@ -3755,7 +3755,7 @@ kode_status_t fck_aos_command_post(fck_aos_chip_t chip, const char *line, const 
     size_t const verb_n = strlen(verb) + 1U;
     /* cppcheck-suppress misra-c2012-21.3 ; the owner's request, freed by finish() */
     fck_aos_request_t *const q = calloc(1U, sizeof(*q) + line_n + verb_n);
-    if ( q == NULL )
+    if ( NULL == q )
     {
         return fail(KODE_NO_RESOURCES, "no memory for the request");
     }
@@ -3771,14 +3771,14 @@ kode_status_t fck_aos_command_post(fck_aos_chip_t chip, const char *line, const 
     q->internal    = true;
     q->cancel_mark = fck_aos_cancel_mark();
     q->done        = xSemaphoreCreateBinary();
-    if ( q->done == NULL )
+    if ( NULL == q->done )
     {
         /* cppcheck-suppress misra-c2012-21.3 ; as above */
         free(q);
         return fail(KODE_NO_RESOURCES, "no memory for the request");
     }
     kode_status_t const st = fck_ao_post(q);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         vSemaphoreDelete(q->done);
         /* cppcheck-suppress misra-c2012-21.3 ; as above */
@@ -3793,7 +3793,7 @@ uint8_t fck_aos_header_position(uint8_t pos)
     /* The module is held upright only: a line sits on its own position, and
      * kode_sys_exp_*() calls it what POSITIONS says. A position outside J3's
      * range is not the module's, present or not. */
-    if ( (pos < 1U) || (pos > (uint8_t)FCK_BSP_POSITIONS) )
+    if ( (1U > pos) || ((uint8_t)FCK_BSP_POSITIONS < pos) )
     {
         return 0U;
     }

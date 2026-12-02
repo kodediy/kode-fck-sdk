@@ -67,7 +67,7 @@ static const char *const s_auth[] = {
     "unknown",
 };
 
-_Static_assert(sizeof(s_auth) / sizeof(s_auth[0]) == (size_t)FCK_DRV_C5_SECURITY_UNKNOWN + 1U,
+_Static_assert((size_t)FCK_DRV_C5_SECURITY_UNKNOWN + 1U == sizeof(s_auth) / sizeof(s_auth[0]),
                "one firmware name per fck_drv_c5_security_t");
 
 /* ---- Commands ---------------------------------------------------------------- */
@@ -78,16 +78,16 @@ static const char *word(const char *s, unsigned n, size_t *len)
 {
     for ( ;; )
     {
-        while ( *s == ' ' )
+        while ( ' ' == *s )
         {
             s++;
         }
-        if ( *s == '\0' )
+        if ( '\0' == *s )
         {
             return NULL;
         }
         size_t l = strcspn(s, " ");
-        if ( n == 0U )
+        if ( 0U == n )
         {
             *len = l;
             return s;
@@ -99,7 +99,7 @@ static const char *word(const char *s, unsigned n, size_t *len)
 
 static bool word_is(const char *w, size_t len, const char *lit)
 {
-    return strlen(lit) == len && memcmp(w, lit, len) == 0;
+    return strlen(lit) == len && 0 == memcmp(w, lit, len);
 }
 
 /* "250", or "dwell_ms=250" when @p key is "dwell_ms": the firmware's own
@@ -109,24 +109,24 @@ static bool word_is(const char *w, size_t len, const char *lit)
 static long num_arg(const char *w, size_t len, const char *key)
 {
     size_t kl = strlen(key);
-    if ( len > kl && memcmp(w, key, kl) == 0 && w[kl] == '=' )
+    if ( len > kl && 0 == memcmp(w, key, kl) && '=' == w[kl] )
     {
         w += kl + 1U;
         len -= kl + 1U;
     }
-    if ( len == 0U )
+    if ( 0U == len )
     {
         return -1;
     }
     long v = 0;
     for ( size_t i = 0U; i < len; i++ )
     {
-        if ( w[i] < '0' || w[i] > '9' )
+        if ( '0' > w[i] || '9' < w[i] )
         {
             return -1;
         }
         v = v * 10 + (w[i] - '0');
-        if ( v > ARG_NUM_MAX )
+        if ( ARG_NUM_MAX < v )
         {
             return -1;
         }
@@ -142,7 +142,7 @@ static uint32_t chan_ms(const char *text)
     uint32_t    dwell = FCK_DRV_C5_DWELL_DEFAULT_MS;
     size_t      len;
     const char *w;
-    for ( unsigned i = 1U; (w = word(text, i, &len)) != NULL; i++ )
+    for ( unsigned i = 1U; NULL != (w = word(text, i, &len)); i++ )
     {
         long v;
         if ( word_is(w, len, "all") )
@@ -157,9 +157,9 @@ static uint32_t chan_ms(const char *text)
         {
             tried = CHAN_TRIED_5G;
         }
-        else if ( (v = num_arg(w, len, "dwell_ms")) >= 0 )
+        else if ( 0 <= (v = num_arg(w, len, "dwell_ms")) )
         {
-            dwell = (v > (long)FCK_DRV_C5_DWELL_MAX_MS) ? FCK_DRV_C5_DWELL_MAX_MS : (uint32_t)v;
+            dwell = ((long)FCK_DRV_C5_DWELL_MAX_MS < v) ? FCK_DRV_C5_DWELL_MAX_MS : (uint32_t)v;
         }
     }
     return tried * (dwell + FCK_DRV_C5_CHANNEL_HOP_MS) + FCK_DRV_C5_CHANNEL_SLACK_MS;
@@ -172,12 +172,12 @@ static uint32_t frames_ms(const char *text)
     uint32_t    ms = FCK_DRV_C5_FRAMES_MS_DEFAULT;
     size_t      len;
     const char *w;
-    for ( unsigned i = 1U; (w = word(text, i, &len)) != NULL; i++ )
+    for ( unsigned i = 1U; NULL != (w = word(text, i, &len)); i++ )
     {
         long v;
-        if ( len > 3U && memcmp(w, "ms=", 3U) == 0 && (v = num_arg(w, len, "ms")) >= 0 )
+        if ( 3U < len && 0 == memcmp(w, "ms=", 3U) && 0 <= (v = num_arg(w, len, "ms")) )
         {
-            ms = (v > (long)FCK_DRV_C5_FRAMES_MS_MAX) ? FCK_DRV_C5_FRAMES_MS_MAX : (uint32_t)v;
+            ms = ((long)FCK_DRV_C5_FRAMES_MS_MAX < v) ? FCK_DRV_C5_FRAMES_MS_MAX : (uint32_t)v;
         }
     }
     return ms + FCK_DRV_C5_FRAMES_SLACK_MS;
@@ -188,27 +188,27 @@ static uint32_t ble_ms(const char *text)
 {
     size_t      len;
     const char *w = word(text, 1U, &len);
-    if ( w == NULL || !word_is(w, len, "scan") )
+    if ( NULL == w || !word_is(w, len, "scan") )
     {
         return FCK_DRV_C5_COMMAND_MS;
     }
     uint32_t secs = FCK_DRV_C5_BLE_SECONDS_DEFAULT;
     long     v;
-    if ( (w = word(text, 2U, &len)) != NULL && (v = num_arg(w, len, "secs")) >= 0 )
+    if ( NULL != (w = word(text, 2U, &len)) && 0 <= (v = num_arg(w, len, "secs")) )
     {
-        secs = (v > (long)FCK_DRV_C5_BLE_SECONDS_MAX) ? FCK_DRV_C5_BLE_SECONDS_MAX : (uint32_t)v;
+        secs = ((long)FCK_DRV_C5_BLE_SECONDS_MAX < v) ? FCK_DRV_C5_BLE_SECONDS_MAX : (uint32_t)v;
     }
     return secs * 1000U + FCK_DRV_C5_BLE_SLACK_MS;
 }
 
 kode_status_t fck_drv_c5_command(fck_drv_c5_command_t *c, const char *text)
 {
-    if ( c == NULL || text == NULL )
+    if ( NULL == c || NULL == text )
     {
         return KODE_DENIED;
     }
     size_t n = strlen(text);
-    if ( n == 0U || n > FCK_DRV_C5_COMMAND_MAX )
+    if ( 0U == n || FCK_DRV_C5_COMMAND_MAX < n )
     {
         return KODE_DENIED;
     }
@@ -217,14 +217,14 @@ kode_status_t fck_drv_c5_command(fck_drv_c5_command_t *c, const char *text)
     for ( size_t i = 0U; i < n; i++ )
     {
         unsigned char ch = (unsigned char)text[i];
-        if ( ch < 0x20U || ch > 0x7EU )
+        if ( 0x20U > ch || 0x7EU < ch )
         {
             return KODE_DENIED;
         }
     }
     size_t      vlen;
     const char *verb = word(text, 0U, &vlen);
-    if ( verb == NULL || vlen > FCK_DRV_LINK_TAG_MAX )
+    if ( NULL == verb || FCK_DRV_LINK_TAG_MAX < vlen )
     {
         return KODE_DENIED;
     }
@@ -289,7 +289,7 @@ kode_status_t fck_drv_c5_command_scan(fck_drv_c5_command_t *c, fck_drv_c5_band_t
 kode_status_t fck_drv_c5_command_channel(fck_drv_c5_command_t *c, fck_drv_c5_band_t band,
                                          uint16_t dwell_ms)
 {
-    if ( !band_ok(band) || dwell_ms < FCK_DRV_C5_DWELL_MIN_MS || dwell_ms > FCK_DRV_C5_DWELL_MAX_MS )
+    if ( !band_ok(band) || FCK_DRV_C5_DWELL_MIN_MS > dwell_ms || FCK_DRV_C5_DWELL_MAX_MS < dwell_ms )
     {
         return KODE_DENIED;
     }
@@ -300,7 +300,7 @@ kode_status_t fck_drv_c5_command_channel(fck_drv_c5_command_t *c, fck_drv_c5_ban
 
 kode_status_t fck_drv_c5_command_ble_scan(fck_drv_c5_command_t *c, uint8_t secs)
 {
-    if ( secs < FCK_DRV_C5_BLE_SECONDS_MIN || secs > FCK_DRV_C5_BLE_SECONDS_MAX )
+    if ( FCK_DRV_C5_BLE_SECONDS_MIN > secs || FCK_DRV_C5_BLE_SECONDS_MAX < secs )
     {
         return KODE_DENIED;
     }
@@ -311,7 +311,7 @@ kode_status_t fck_drv_c5_command_ble_scan(fck_drv_c5_command_t *c, uint8_t secs)
 
 kode_status_t fck_drv_c5_command_frames(fck_drv_c5_command_t *c, uint8_t channel, uint16_t ms)
 {
-    if ( channel < 1U || channel > FCK_DRV_C5_FRAMES_CHANNEL_MAX || ms < FCK_DRV_C5_FRAMES_MS_MIN || ms > FCK_DRV_C5_FRAMES_MS_MAX )
+    if ( 1U > channel || FCK_DRV_C5_FRAMES_CHANNEL_MAX < channel || FCK_DRV_C5_FRAMES_MS_MIN > ms || FCK_DRV_C5_FRAMES_MS_MAX < ms )
     {
         return KODE_DENIED;
     }
@@ -327,18 +327,18 @@ kode_status_t fck_drv_c5_command_gnss(fck_drv_c5_command_t *c, bool on)
 
 kode_status_t fck_drv_c5_command_gnss_transmit(fck_drv_c5_command_t *c, const char *body)
 {
-    if ( body == NULL )
+    if ( NULL == body )
     {
         return KODE_DENIED;
     }
-    if ( body[0] == '$' )
+    if ( '$' == body[0] )
     {
         body++;
     }
     size_t n = strlen(body);
     /* The firmware refuses the same characters (rc 2); POLCFGPRT it would send,
      * and the receiver would leave the 115200 the firmware listens at. */
-    if ( n == 0U || n > FCK_DRV_C5_GNSS_TRANSMIT_MAX || strpbrk(body, " $*\"\\") != NULL || strncmp(body, "POLCFGPRT", 9U) == 0 )
+    if ( 0U == n || FCK_DRV_C5_GNSS_TRANSMIT_MAX < n || NULL != strpbrk(body, " $*\"\\") || 0 == strncmp(body, "POLCFGPRT", 9U) )
     {
         return KODE_DENIED;
     }
@@ -367,23 +367,23 @@ kode_status_t fck_drv_c5_status(int32_t rc)
 
 static bool is_tag(const fck_drv_link_message_t *m, const char *tag)
 {
-    return m != NULL && m->tag != NULL && m->body != NULL && strcmp(m->tag, tag) == 0;
+    return NULL != m && NULL != m->tag && NULL != m->body && 0 == strcmp(m->tag, tag);
 }
 
 static int8_t dbm(int32_t v)
 {
-    if ( v < INT8_MIN )
+    if ( INT8_MIN > v )
     {
         return INT8_MIN;
     }
-    return (int8_t)((v > INT8_MAX) ? INT8_MAX : v);
+    return (int8_t)((INT8_MAX < v) ? INT8_MAX : v);
 }
 
 /* A count: a whole number, not negative. */
 static bool count(const fck_drv_link_message_t *m, const char *key, uint32_t *out)
 {
     int32_t v;
-    if ( !fck_drv_link_message_integer(m, key, &v) || v < 0 )
+    if ( !fck_drv_link_message_integer(m, key, &v) || 0 > v )
     {
         return false;
     }
@@ -395,11 +395,11 @@ static bool count(const fck_drv_link_message_t *m, const char *key, uint32_t *ou
 static bool flag(const fck_drv_link_message_t *m, const char *key, bool *out)
 {
     int32_t v;
-    if ( !fck_drv_link_message_integer(m, key, &v) || (v != 0 && v != 1) )
+    if ( !fck_drv_link_message_integer(m, key, &v) || (0 != v && 1 != v) )
     {
         return false;
     }
-    *out = (v == 1);
+    *out = (1 == v);
     return true;
 }
 
@@ -409,14 +409,14 @@ static bool uptime_ms(const fck_drv_link_message_t *m, const char *key, int64_t 
 {
     char   s[20];
     size_t n = 0U;
-    if ( !fck_drv_link_message_text(m, key, s, sizeof(s), &n) || n == 0U || n > 18U )
+    if ( !fck_drv_link_message_text(m, key, s, sizeof(s), &n) || 0U == n || 18U < n )
     {
         return false;
     }
     int64_t v = 0;
     for ( size_t i = 0U; i < n; i++ )
     {
-        if ( s[i] < '0' || s[i] > '9' )
+        if ( '0' > s[i] || '9' < s[i] )
         {
             return false;
         }
@@ -431,15 +431,15 @@ static bool channel(const fck_drv_link_message_t *m, uint8_t *ch, fck_drv_c5_ban
 {
     int32_t v;
     char    b[4];
-    if ( !fck_drv_link_message_integer(m, "ch", &v) || v < 1 || v > 255 || !fck_drv_link_message_text(m, "band", b, sizeof(b), NULL) )
+    if ( !fck_drv_link_message_integer(m, "ch", &v) || 1 > v || 255 < v || !fck_drv_link_message_text(m, "band", b, sizeof(b), NULL) )
     {
         return false;
     }
-    if ( strcmp(b, "2g") == 0 )
+    if ( 0 == strcmp(b, "2g") )
     {
         *band = FCK_DRV_C5_BAND_2G;
     }
-    else if ( strcmp(b, "5g") == 0 )
+    else if ( 0 == strcmp(b, "5g") )
     {
         *band = FCK_DRV_C5_BAND_5G;
     }
@@ -460,19 +460,19 @@ static bool version(const char *s, uint8_t out[3])
     bool     digit = false;
     for ( ;; s++ )
     {
-        if ( *s >= '0' && *s <= '9' )
+        if ( '0' <= *s && '9' >= *s )
         {
             acc   = acc * 10U + (unsigned)(*s - '0');
             digit = true;
-            if ( acc > 255U )
+            if ( 255U < acc )
             {
                 return false;
             }
         }
-        else if ( (*s == '.' || *s == '\0') && digit && part < 3U )
+        else if ( ('.' == *s || '\0' == *s) && digit && 3U > part )
         {
             v[part++] = (uint8_t)acc;
-            if ( *s == '\0' )
+            if ( '\0' == *s )
             {
                 break;
             }
@@ -484,7 +484,7 @@ static bool version(const char *s, uint8_t out[3])
             return false;
         }
     }
-    if ( part < 2U )
+    if ( 2U > part )
     {
         return false;
     }
@@ -494,13 +494,13 @@ static bool version(const char *s, uint8_t out[3])
 
 bool fck_drv_c5_parse_info(const fck_drv_link_message_t *m, fck_drv_c5_info_t *out)
 {
-    if ( !is_tag(m, "C5INFO") || out == NULL )
+    if ( !is_tag(m, "C5INFO") || NULL == out )
     {
         return false;
     }
     fck_drv_c5_info_t i;
     memset(&i, 0, sizeof(i));
-    if ( !fck_drv_link_message_text(m, "fw", i.fw, sizeof(i.fw), NULL) || i.fw[0] == '\0' )
+    if ( !fck_drv_link_message_text(m, "fw", i.fw, sizeof(i.fw), NULL) || '\0' == i.fw[0] )
     {
         return false;
     }
@@ -535,7 +535,7 @@ bool fck_drv_c5_parse_info(const fck_drv_link_message_t *m, fck_drv_c5_info_t *o
 
 bool fck_drv_c5_parse_health(const fck_drv_link_message_t *m, fck_drv_c5_health_t *out)
 {
-    if ( !is_tag(m, "C5HEALTH") || out == NULL )
+    if ( !is_tag(m, "C5HEALTH") || NULL == out )
     {
         return false;
     }
@@ -552,24 +552,24 @@ bool fck_drv_c5_parse_health(const fck_drv_link_message_t *m, fck_drv_c5_health_
 
 bool fck_drv_c5_is_official(const char *fw)
 {
-    return fw != NULL && (strcmp(fw, FCK_DRV_C5_OFFICIAL_FIRMWARE) == 0 || strcmp(fw, FCK_DRV_C5_OFFICIAL_FIRMWARE_OLD) == 0);
+    return NULL != fw && (0 == strcmp(fw, FCK_DRV_C5_OFFICIAL_FIRMWARE) || 0 == strcmp(fw, FCK_DRV_C5_OFFICIAL_FIRMWARE_OLD));
 }
 
 bool fck_drv_c5_is_compatible(const fck_drv_c5_info_t *info)
 {
     /* An official firmware that prints no caps= is known by its name. */
-    return info != NULL && (info->has_caps || fck_drv_c5_is_official(info->fw));
+    return NULL != info && (info->has_caps || fck_drv_c5_is_official(info->fw));
 }
 
 /* An official firmware without caps= kept the old EU limits itself from 2.0,
  * and only when it said reg=EU and lim=ok. Only said: nothing is refused for it. */
 bool fck_drv_c5_is_unlimited(const fck_drv_c5_info_t *info)
 {
-    if ( info == NULL || info->has_caps || !fck_drv_c5_is_official(info->fw) )
+    if ( NULL == info || info->has_caps || !fck_drv_c5_is_official(info->fw) )
     {
         return false;
     }
-    return !(info->has_version && VER(info->ver_major, info->ver_minor) >= VER(2, 0) && strcmp(info->reg, "EU") == 0 && strcmp(info->lim, "ok") == 0);
+    return !(info->has_version && VER(2, 0) <= VER(info->ver_major, info->ver_minor) && 0 == strcmp(info->reg, "EU") && 0 == strcmp(info->lim, "ok"));
 }
 
 /* What an official firmware that prints no caps= can be asked, by its
@@ -577,7 +577,7 @@ bool fck_drv_c5_is_unlimited(const fck_drv_c5_info_t *info)
  * version too. */
 static bool has_by_version(const fck_drv_c5_info_t *info, fck_drv_c5_feature_t f)
 {
-    if ( f == FCK_DRV_C5_GNSS_RELAY )
+    if ( FCK_DRV_C5_GNSS_RELAY == f )
     {
         return true;
     }
@@ -589,21 +589,21 @@ static bool has_by_version(const fck_drv_c5_info_t *info, fck_drv_c5_feature_t f
     switch ( f )
     {
         case FCK_DRV_C5_SCAN:
-            return have >= VER(1, 0);
+            return VER(1, 0) <= have;
         case FCK_DRV_C5_CHANNEL:
         case FCK_DRV_C5_BLE_SCAN:
-            return have >= VER(1, 1);
+            return VER(1, 1) <= have;
         case FCK_DRV_C5_WAKE_PIN:
-            return have >= VER(1, 2);
+            return VER(1, 2) <= have;
         case FCK_DRV_C5_GNSS_TRANSMIT:
-            return have >= VER(1, 4);
+            return VER(1, 4) <= have;
         case FCK_DRV_C5_GNSS_REPEAT:
-            return have >= VER(1, 5);
+            return VER(1, 5) <= have;
         case FCK_DRV_C5_BLE_ADVERTISEMENT:
             /* Asked from 2.4, the first version that always prints them. A #BLE is read by its keys
              * whatever this says (fck_drv_c5_parse_ble()). */
         case FCK_DRV_C5_FRAMES:
-            return have >= VER(2, 4);
+            return VER(2, 4) <= have;
         default:
             return false;     /* `health` among them: none without caps= has it */
     }
@@ -622,24 +622,24 @@ bool fck_drv_c5_has(const fck_drv_c5_info_t *info, fck_drv_c5_feature_t f)
     switch ( f )
     {
         case FCK_DRV_C5_SCAN:
-            return (info->caps & FCK_DRV_C5_CAP_SCAN) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_SCAN);
         case FCK_DRV_C5_CHANNEL:
-            return (info->caps & FCK_DRV_C5_CAP_CHAN) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_CHAN);
         case FCK_DRV_C5_BLE_SCAN:
-            return (info->caps & FCK_DRV_C5_CAP_BLE) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_BLE);
         case FCK_DRV_C5_BLE_ADVERTISEMENT:
-            return (info->caps & FCK_DRV_C5_CAP_BLEADV) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_BLEADV);
         case FCK_DRV_C5_FRAMES:
-            return (info->caps & FCK_DRV_C5_CAP_FRAMES) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_FRAMES);
         case FCK_DRV_C5_WAKE_PIN:
-            return (info->caps & FCK_DRV_C5_CAP_WP) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_WP);
         case FCK_DRV_C5_GNSS_TRANSMIT:
-            return (info->caps & FCK_DRV_C5_CAP_GTX) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_GTX);
         case FCK_DRV_C5_GNSS_RELAY:
         case FCK_DRV_C5_GNSS_REPEAT:
-            return (info->caps & FCK_DRV_C5_CAP_GNSS) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_GNSS);
         case FCK_DRV_C5_HEALTH:
-            return (info->caps & FCK_DRV_C5_CAP_HEALTH) != 0U;
+            return 0U != (info->caps & FCK_DRV_C5_CAP_HEALTH);
         default:
             return false;
     }
@@ -653,16 +653,16 @@ static bool gtx_moves_baud(const char *text)
 {
     size_t      len;
     const char *b = word(text, 1U, &len);
-    if ( b != NULL && word_is(b, len, "-n") )
+    if ( NULL != b && word_is(b, len, "-n") )
     {
         b = word(text, 2U, &len);
     }
-    if ( b != NULL && len > 0U && *b == '$' )
+    if ( NULL != b && 0U < len && '$' == *b )
     {
         b++;
         len--;
     }
-    return b != NULL && len >= 9U && memcmp(b, "POLCFGPRT", 9U) == 0;
+    return NULL != b && 9U <= len && 0 == memcmp(b, "POLCFGPRT", 9U);
 }
 
 /* Whether @p text, which fck_drv_c5_command() took, is in the firmware's vocabulary:
@@ -674,14 +674,14 @@ static bool in_vocabulary(const fck_drv_c5_info_t *info, const char *text)
     static const char *const verbs[] = { "info", "scan", "chan", "gnss", "wp" };
     size_t                   len;
     const char              *w = word(text, 0U, &len);
-    if ( w == NULL )
+    if ( NULL == w )
     {
         return false;
     }
     if ( word_is(w, len, "ble") )
     {
         const char *s = word(text, 1U, &len);
-        return s != NULL && word_is(s, len, "scan");
+        return NULL != s && word_is(s, len, "scan");
     }
     if ( word_is(w, len, "gtx") )
     {
@@ -704,16 +704,16 @@ static bool in_vocabulary(const fck_drv_c5_info_t *info, const char *text)
 fck_drv_c5_gate_t fck_drv_c5_gate(const fck_drv_c5_info_t *info, const char *text, const char *verb,
                                   fck_drv_c5_command_t *c)
 {
-    if ( info == NULL || text == NULL || c == NULL )
+    if ( NULL == info || NULL == text || NULL == c )
     {
         return FCK_DRV_C5_GATE_REFUSE;
     }
     if ( !fck_drv_c5_is_official(info->fw) )
     {
-        return (verb != NULL) ? FCK_DRV_C5_GATE_AS_IS : FCK_DRV_C5_GATE_REFUSE;
+        return (NULL != verb) ? FCK_DRV_C5_GATE_AS_IS : FCK_DRV_C5_GATE_REFUSE;
     }
     fck_drv_c5_command_t k;
-    if ( fck_drv_c5_command(&k, text) != KODE_OK || !in_vocabulary(info, text) || (verb != NULL && strcmp(verb, k.verb) != 0) )
+    if ( KODE_OK != fck_drv_c5_command(&k, text) || !in_vocabulary(info, text) || (NULL != verb && 0 != strcmp(verb, k.verb)) )
     {
         return FCK_DRV_C5_GATE_REFUSE;
     }
@@ -731,9 +731,9 @@ static fck_drv_c5_security_t auth_of(const fck_drv_link_message_t *m)
     char a[16];
     if ( fck_drv_link_message_text(m, "auth", a, sizeof(a), NULL) )
     {
-        for ( unsigned i = 0U; i < (unsigned)FCK_DRV_C5_SECURITY_UNKNOWN; i++ )
+        for ( unsigned i = 0U; (unsigned)FCK_DRV_C5_SECURITY_UNKNOWN > i; i++ )
         {
-            if ( strcmp(a, s_auth[i]) == 0 )
+            if ( 0 == strcmp(a, s_auth[i]) )
             {
                 return (fck_drv_c5_security_t)i;
             }
@@ -744,7 +744,7 @@ static fck_drv_c5_security_t auth_of(const fck_drv_link_message_t *m)
 
 bool fck_drv_c5_parse_network(const fck_drv_link_message_t *m, fck_drv_c5_network_t *out)
 {
-    if ( !is_tag(m, "AP") || out == NULL )
+    if ( !is_tag(m, "AP") || NULL == out )
     {
         return false;
     }
@@ -765,7 +765,7 @@ bool fck_drv_c5_parse_network(const fck_drv_link_message_t *m, fck_drv_c5_networ
 
 bool fck_drv_c5_parse_channel(const fck_drv_link_message_t *m, fck_drv_c5_channel_t *out)
 {
-    if ( !is_tag(m, "CHAN") || out == NULL )
+    if ( !is_tag(m, "CHAN") || NULL == out )
     {
         return false;
     }
@@ -780,7 +780,7 @@ bool fck_drv_c5_parse_channel(const fck_drv_link_message_t *m, fck_drv_c5_channe
     }
     c.rssi_max = dbm(max);
     c.rssi_avg = dbm(avg);
-    if ( fck_drv_link_message_integer(m, "dwell_ms", &dwell) && dwell >= 0 && dwell <= (int32_t)UINT16_MAX )
+    if ( fck_drv_link_message_integer(m, "dwell_ms", &dwell) && 0 <= dwell && (int32_t)UINT16_MAX >= dwell )
     {
         c.dwell_ms = (uint16_t)dwell;
     }
@@ -792,15 +792,15 @@ bool fck_drv_c5_parse_channel(const fck_drv_link_message_t *m, fck_drv_c5_channe
 static bool ble_data_digit(char c, uint8_t *value)
 {
     bool ok = true;
-    if ( (c >= '0') && (c <= '9') )
+    if ( ('0' <= c) && ('9' >= c) )
     {
         *value = (uint8_t)((uint8_t)c - (uint8_t)'0');
     }
-    else if ( (c >= 'a') && (c <= 'f') )
+    else if ( ('a' <= c) && ('f' >= c) )
     {
         *value = (uint8_t)(((uint8_t)c - (uint8_t)'a') + 10U);
     }
-    else if ( (c >= 'A') && (c <= 'F') )
+    else if ( ('A' <= c) && ('F' >= c) )
     {
         *value = (uint8_t)(((uint8_t)c - (uint8_t)'A') + 10U);
     }
@@ -819,7 +819,7 @@ static uint8_t ble_data(const fck_drv_link_message_t *m, uint8_t out[FCK_DRV_C5_
 {
     char   text[(2U * FCK_DRV_C5_BLE_DATA_MAX) + 1U];
     size_t len = 0U;
-    if ( (!fck_drv_link_message_text(m, "data", text, sizeof(text), &len)) || ((len % 2U) != 0U) )
+    if ( (!fck_drv_link_message_text(m, "data", text, sizeof(text), &len)) || (0U != (len % 2U)) )
     {
         return 0U;
     }
@@ -841,7 +841,7 @@ static uint8_t ble_data(const fck_drv_link_message_t *m, uint8_t out[FCK_DRV_C5_
 
 bool fck_drv_c5_parse_ble(const fck_drv_link_message_t *m, fck_drv_c5_ble_t *out)
 {
-    if ( !is_tag(m, "BLE") || out == NULL )
+    if ( !is_tag(m, "BLE") || NULL == out )
     {
         return false;
     }
@@ -856,19 +856,19 @@ bool fck_drv_c5_parse_ble(const fck_drv_link_message_t *m, fck_drv_c5_ble_t *out
         return false;
     }
     b.rssi   = dbm(rssi);
-    b.random = fck_drv_link_message_text(m, "type", type, sizeof(type), NULL) && strcmp(type, "rnd") == 0;
+    b.random = fck_drv_link_message_text(m, "type", type, sizeof(type), NULL) && 0 == strcmp(type, "rnd");
     if ( fck_drv_link_message_text(m, "name", b.name, sizeof(b.name), &len) )
     {
         b.name_len = (uint8_t)len;
     }
-    if ( fck_drv_link_message_integer(m, "adv", &adv) && adv >= 0 )
+    if ( fck_drv_link_message_integer(m, "adv", &adv) && 0 <= adv )
     {
-        b.adv = (adv > (int32_t)UINT16_MAX) ? UINT16_MAX : (uint16_t)adv;
+        b.adv = ((int32_t)UINT16_MAX < adv) ? UINT16_MAX : (uint16_t)adv;
     }
     /* What 2.2 added. */
     int32_t evt;
     b.event = FCK_DRV_C5_BLE_EVENT_UNKNOWN;
-    if ( fck_drv_link_message_integer(m, "evt", &evt) && (evt >= 0) && (evt < (int32_t)FCK_DRV_C5_BLE_EVENT_UNKNOWN) )
+    if ( fck_drv_link_message_integer(m, "evt", &evt) && (0 <= evt) && ((int32_t)FCK_DRV_C5_BLE_EVENT_UNKNOWN > evt) )
     {
         b.event = (fck_drv_c5_ble_event_t)evt;
     }
@@ -883,23 +883,23 @@ bool fck_drv_c5_parse_ble(const fck_drv_link_message_t *m, fck_drv_c5_ble_t *out
 static bool base64_digit(char c, uint8_t *value)
 {
     bool ok = true;
-    if ( (c >= 'A') && (c <= 'Z') )
+    if ( ('A' <= c) && ('Z' >= c) )
     {
         *value = (uint8_t)((uint8_t)c - (uint8_t)'A');
     }
-    else if ( (c >= 'a') && (c <= 'z') )
+    else if ( ('a' <= c) && ('z' >= c) )
     {
         *value = (uint8_t)(((uint8_t)c - (uint8_t)'a') + 26U);
     }
-    else if ( (c >= '0') && (c <= '9') )
+    else if ( ('0' <= c) && ('9' >= c) )
     {
         *value = (uint8_t)(((uint8_t)c - (uint8_t)'0') + 52U);
     }
-    else if ( c == '+' )
+    else if ( '+' == c )
     {
         *value = 62U;
     }
-    else if ( c == '/' )
+    else if ( '/' == c )
     {
         *value = 63U;
     }
@@ -916,7 +916,7 @@ static bool base64_digit(char c, uint8_t *value)
  * else, including more bytes than @p cap. */
 static bool base64_decode(const char *text, size_t length, uint8_t *out, size_t cap, size_t *n)
 {
-    if ( (length == 0U) || ((length % 4U) != 0U) )
+    if ( (0U == length) || (0U != (length % 4U)) )
     {
         return false;
     }
@@ -926,14 +926,14 @@ static bool base64_decode(const char *text, size_t length, uint8_t *out, size_t 
         bool const last = (at + 4U == length);
         size_t     pads = 0U;
         uint8_t    v[4] = { 0U, 0U, 0U, 0U };
-        for ( size_t i = 0U; i < 4U; i++ )
+        for ( size_t i = 0U; 4U > i; i++ )
         {
             char const c = text[at + i];
-            if ( (c == '=') && last && (i >= 2U) )
+            if ( ('=' == c) && last && (2U <= i) )
             {
                 pads++;
             }
-            else if ( (pads != 0U) || (!base64_digit(c, &v[i])) )
+            else if ( (0U != pads) || (!base64_digit(c, &v[i])) )
             {
                 return false;       /* a character that is none, or one after the padding */
             }
@@ -945,7 +945,7 @@ static bool base64_decode(const char *text, size_t length, uint8_t *out, size_t 
         }
         uint32_t const bits = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) | v[3];
         /* The bits of the last character(s) that no byte takes. */
-        if ( ((pads == 1U) && ((bits & 0xFFU) != 0U)) || ((pads == 2U) && ((bits & 0xFFFFU) != 0U)) )
+        if ( ((1U == pads) && (0U != (bits & 0xFFU))) || ((2U == pads) && (0U != (bits & 0xFFFFU))) )
         {
             return false;
         }
@@ -960,7 +960,7 @@ static bool base64_decode(const char *text, size_t length, uint8_t *out, size_t 
 
 bool fck_drv_c5_parse_frame(const fck_drv_link_message_t *m, fck_drv_c5_frame_t *out)
 {
-    if ( !is_tag(m, "F") || out == NULL )
+    if ( !is_tag(m, "F") || NULL == out )
     {
         return false;
     }
@@ -968,7 +968,7 @@ bool fck_drv_c5_parse_frame(const fck_drv_link_message_t *m, fck_drv_c5_frame_t 
     size_t const length = strlen(m->body);
     uint8_t      record[72];
     size_t       n = 0U;
-    if ( (length > 96U) || !base64_decode(m->body, length, record, sizeof(record), &n) || (n < FCK_DRV_C5_FRAME_HEADER_LEN) || (n > (FCK_DRV_C5_FRAME_HEADER_LEN + FCK_DRV_C5_FRAME_HEAD_SENT_MAX)) )
+    if ( (96U < length) || !base64_decode(m->body, length, record, sizeof(record), &n) || (FCK_DRV_C5_FRAME_HEADER_LEN > n) || ((FCK_DRV_C5_FRAME_HEADER_LEN + FCK_DRV_C5_FRAME_HEAD_SENT_MAX) < n) )
     {
         return false;
     }
@@ -990,14 +990,14 @@ bool fck_drv_c5_parse_frame(const fck_drv_link_message_t *m, fck_drv_c5_frame_t 
 
 bool fck_drv_c5_parse_frames_summary(const fck_drv_link_message_t *m, fck_drv_c5_frames_summary_t *out)
 {
-    if ( !is_tag(m, "FRAMES") || out == NULL )
+    if ( !is_tag(m, "FRAMES") || NULL == out )
     {
         return false;
     }
     fck_drv_c5_frames_summary_t s;
     (void)memset(&s, 0, sizeof(s));
     int32_t ch;
-    if ( !fck_drv_link_message_integer(m, "ch", &ch) || ch < 1 || ch > 255 || !count(m, "ms", &s.ms) || !count(m, "heard", &s.heard) || !count(m, "mgmt", &s.mgmt) || !count(m, "data", &s.data) || !count(m, "ctrl", &s.ctrl) || !count(m, "beacon", &s.beacon) || !count(m, "probe_req", &s.probe_request) || !count(m, "probe_resp", &s.probe_response) || !count(m, "deauth", &s.deauth) || !count(m, "disassoc", &s.disassoc) || !count(m, "sent", &s.sent) || !count(m, "dropped", &s.dropped) )
+    if ( !fck_drv_link_message_integer(m, "ch", &ch) || 1 > ch || 255 < ch || !count(m, "ms", &s.ms) || !count(m, "heard", &s.heard) || !count(m, "mgmt", &s.mgmt) || !count(m, "data", &s.data) || !count(m, "ctrl", &s.ctrl) || !count(m, "beacon", &s.beacon) || !count(m, "probe_req", &s.probe_request) || !count(m, "probe_resp", &s.probe_response) || !count(m, "deauth", &s.deauth) || !count(m, "disassoc", &s.disassoc) || !count(m, "sent", &s.sent) || !count(m, "dropped", &s.dropped) )
     {
         return false;
     }
@@ -1008,7 +1008,7 @@ bool fck_drv_c5_parse_frames_summary(const fck_drv_link_message_t *m, fck_drv_c5
 
 bool fck_drv_c5_parse_summary(const fck_drv_link_message_t *m, fck_drv_c5_summary_t *out)
 {
-    if ( !(is_tag(m, "SCANDONE") || is_tag(m, "CHANDONE") || is_tag(m, "BLEDONE")) || out == NULL )
+    if ( !(is_tag(m, "SCANDONE") || is_tag(m, "CHANDONE") || is_tag(m, "BLEDONE")) || NULL == out )
     {
         return false;
     }
@@ -1023,7 +1023,7 @@ bool fck_drv_c5_parse_summary(const fck_drv_link_message_t *m, fck_drv_c5_summar
 
 bool fck_drv_c5_parse_wake_pin(const fck_drv_link_message_t *m, fck_drv_c5_wake_pin_t *out)
 {
-    if ( !is_tag(m, "WP") || out == NULL )
+    if ( !is_tag(m, "WP") || NULL == out )
     {
         return false;
     }
@@ -1039,7 +1039,7 @@ bool fck_drv_c5_parse_wake_pin(const fck_drv_link_message_t *m, fck_drv_c5_wake_
 
 bool fck_drv_c5_parse_pps(const fck_drv_link_message_t *m, fck_drv_c5_pps_t *out)
 {
-    if ( !is_tag(m, "PPS") || out == NULL )
+    if ( !is_tag(m, "PPS") || NULL == out )
     {
         return false;
     }
@@ -1057,7 +1057,7 @@ bool fck_drv_c5_parse_gnss_transmit(const fck_drv_link_message_t *m, char *sent,
     /* "$" + the longest body + 1.3's "*CS", and the terminator. */
     char   s[FCK_DRV_C5_GNSS_TRANSMIT_MAX + 8U];
     size_t n = 0U;
-    if ( !is_tag(m, "GTX") || sent == NULL || !fck_drv_link_message_text(m, "sent", s, sizeof(s), &n) || n + 1U > cap )
+    if ( !is_tag(m, "GTX") || NULL == sent || !fck_drv_link_message_text(m, "sent", s, sizeof(s), &n) || n + 1U > cap )
     {
         return false;
     }
@@ -1069,7 +1069,7 @@ bool fck_drv_c5_parse_gnss_transmit_loop(const fck_drv_link_message_t *m, bool *
 {
     bool     k;
     uint32_t g;
-    if ( !is_tag(m, "GTXLOOP") || ok == NULL || got == NULL || !flag(m, "ok", &k) || !count(m, "got", &g) )
+    if ( !is_tag(m, "GTXLOOP") || NULL == ok || NULL == got || !flag(m, "ok", &k) || !count(m, "got", &g) )
     {
         return false;
     }
@@ -1082,19 +1082,19 @@ bool fck_drv_c5_parse_gnss_transmit_loop(const fck_drv_link_message_t *m, bool *
 
 static bool starts_with(const char *s, const char *prefix)
 {
-    return strncmp(s, prefix, strlen(prefix)) == 0;
+    return 0 == strncmp(s, prefix, strlen(prefix));
 }
 
 /* "I (35) boot: ESP-IDF v6.1 2nd stage bootloader", at any of ESP-IDF's five
  * levels: where its tag starts; NULL for a line of another kind. */
 static const char *log_tag(const char *s)
 {
-    if ( (s[0] == '\0') || (strchr("EWIDV", s[0]) == NULL) || (s[1] != ' ') || (s[2] != '(') )
+    if ( ('\0' == s[0]) || (NULL == strchr("EWIDV", s[0])) || (' ' != s[1]) || ('(' != s[2]) )
     {
         return NULL;
     }
     const char *const close = strchr(s, ')');
-    if ( (close == NULL) || (close[1] != ' ') )
+    if ( (NULL == close) || (' ' != close[1]) )
     {
         return NULL;
     }
@@ -1114,7 +1114,7 @@ static bool bootloader_tag(const char *tag)
         "secure_boot:",
     };
 
-    for ( size_t i = 0U; i < (sizeof(BOOTLOADER_TAGS) / sizeof(BOOTLOADER_TAGS[0])); i++ )
+    for ( size_t i = 0U; (sizeof(BOOTLOADER_TAGS) / sizeof(BOOTLOADER_TAGS[0])) > i; i++ )
     {
         if ( starts_with(tag, BOOTLOADER_TAGS[i]) )
         {
@@ -1128,11 +1128,11 @@ static bool bootloader_tag(const char *tag)
 static void keep_line(char *dst, const char *s)
 {
     size_t n = strlen(s);
-    while ( (n > 0U) && (s[n - 1U] == ' ') )
+    while ( (0U < n) && (' ' == s[n - 1U]) )
     {
         n--;
     }
-    if ( n > FCK_DRV_C5_BOOT_LINE_MAX )
+    if ( FCK_DRV_C5_BOOT_LINE_MAX < n )
     {
         n = FCK_DRV_C5_BOOT_LINE_MAX;
     }
@@ -1160,11 +1160,11 @@ static void boot_line(fck_drv_c5_boot_t *b, const char *line)
     };
 
     const char *s = line;
-    while ( *s == ' ' )
+    while ( ' ' == *s )
     {
         s++;
     }
-    if ( *s == '\0' )
+    if ( '\0' == *s )
     {
         return;
     }
@@ -1173,7 +1173,7 @@ static void boot_line(fck_drv_c5_boot_t *b, const char *line)
         b->restarts++;
         return;
     }
-    for ( size_t i = 0U; i < (sizeof(ROM_LINES) / sizeof(ROM_LINES[0])); i++ )
+    for ( size_t i = 0U; (sizeof(ROM_LINES) / sizeof(ROM_LINES[0])) > i; i++ )
     {
         if ( starts_with(s, ROM_LINES[i]) )
         {
@@ -1186,7 +1186,7 @@ static void boot_line(fck_drv_c5_boot_t *b, const char *line)
         }
     }
     const char *const tag = log_tag(s);
-    if ( tag == NULL )
+    if ( NULL == tag )
     {
         keep_line(b->line, s);
     }
@@ -1194,7 +1194,7 @@ static void boot_line(fck_drv_c5_boot_t *b, const char *line)
     {
         b->bootloader = true;
     }
-    else if ( b->log_line[0] == '\0' )
+    else if ( '\0' == b->log_line[0] )
     {
         keep_line(b->log_line, s);
     }
@@ -1206,7 +1206,7 @@ static void boot_line(fck_drv_c5_boot_t *b, const char *line)
 
 void fck_drv_c5_boot_init(fck_drv_c5_boot_t *b)
 {
-    if ( b != NULL )
+    if ( NULL != b )
     {
         (void)memset(b, 0, sizeof(*b));
     }
@@ -1214,21 +1214,21 @@ void fck_drv_c5_boot_init(fck_drv_c5_boot_t *b)
 
 bool fck_drv_c5_boot_done(const fck_drv_c5_boot_t *b)
 {
-    return (b == NULL) || (b->line[0] != '\0') || (b->restarts >= FCK_DRV_C5_BOOT_LOOP) || (b->no_image >= FCK_DRV_C5_BOOT_LOOP);
+    return (NULL == b) || ('\0' != b->line[0]) || (FCK_DRV_C5_BOOT_LOOP <= b->restarts) || (FCK_DRV_C5_BOOT_LOOP <= b->no_image);
 }
 
 const char *fck_drv_c5_boot_line(const fck_drv_c5_boot_t *b)
 {
-    if ( b == NULL )
+    if ( NULL == b )
     {
         return "";
     }
-    return (b->line[0] != '\0') ? b->line : b->log_line;
+    return ('\0' != b->line[0]) ? b->line : b->log_line;
 }
 
 void fck_drv_c5_boot_feed(fck_drv_c5_boot_t *b, const uint8_t *data, size_t n)
 {
-    if ( data == NULL )
+    if ( NULL == data )
     {
         return;
     }
@@ -1238,19 +1238,19 @@ void fck_drv_c5_boot_feed(fck_drv_c5_boot_t *b, const uint8_t *data, size_t n)
         if ( b->escape )
         {
             /* An escape sequence ends at its final byte: "\x1b[0;32m". */
-            b->escape = (c < 0x40U) || (c > 0x7EU) || (c == (uint8_t)'[');
+            b->escape = (0x40U > c) || (0x7EU < c) || ((uint8_t)'[' == c);
         }
-        else if ( c == 0x1BU )
+        else if ( 0x1BU == c )
         {
             b->escape = true;
         }
-        else if ( c == (uint8_t)'\n' )
+        else if ( (uint8_t)'\n' == c )
         {
             b->part[b->n] = '\0';
             boot_line(b, b->part);
             b->n = 0U;
         }
-        else if ( (c >= 0x20U) && (c <= 0x7EU) && ((b->n + 1U) < sizeof(b->part)) )
+        else if ( (0x20U <= c) && (0x7EU >= c) && ((b->n + 1U) < sizeof(b->part)) )
         {
             b->part[b->n] = (char)c;
             b->n++;

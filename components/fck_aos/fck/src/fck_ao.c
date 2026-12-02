@@ -212,7 +212,7 @@ static void worker_task(void *unused)
         while ( !posted )
         {
             FckWorkDoneEvt *const e = Q_NEW_X(FckWorkDoneEvt, 0U, FCK_WORK_DONE_SIG);
-            if ( e != NULL )
+            if ( NULL != e )
             {
                 e->seq    = job.seq;
                 e->status = status;
@@ -250,11 +250,11 @@ static kode_status_t Fck_ctor(void)
 
     /* Before the start: the AO's first tick may already want the worker. */
     l_jobs = xQueueCreate(WORKER_DEPTH, sizeof(FckJob));
-    if ( (l_jobs == NULL) || (xTaskCreatePinnedToCore(worker_task, "fck_work", WORKER_STACK_BYTES, NULL,
+    if ( (NULL == l_jobs) || (xTaskCreatePinnedToCore(worker_task, "fck_work", WORKER_STACK_BYTES, NULL,
                                                       WORKER_PRIORITY, &l_worker, WORKER_CORE) != pdPASS) )
     {
         KLOG_E(TAG, "the owner's worker could not start");
-        if ( l_jobs != NULL )
+        if ( NULL != l_jobs )
         {
             vQueueDelete(l_jobs);
             l_jobs = NULL;
@@ -298,7 +298,7 @@ kode_status_t fck_ao_start(void)
         return KODE_EXISTS;
     }
     kode_status_t const rc = Fck_ctor();
-    if ( rc != KODE_OK )
+    if ( KODE_OK != rc )
     {
         return rc;
     }
@@ -319,12 +319,12 @@ kode_status_t fck_ao_start(void)
 
 kode_status_t fck_ao_post(fck_aos_request_t *request)
 {
-    if ( !s_ao_started || (request == NULL) )
+    if ( !s_ao_started || (NULL == request) )
     {
         return KODE_DENIED;
     }
     FckRequestEvt *const e = Q_NEW_X(FckRequestEvt, AO_POOL_MARGIN, FCK_REQUEST_SIG);
-    if ( e == NULL )
+    if ( NULL == e )
     {
         return KODE_NO_RESOURCES;
     }
@@ -352,7 +352,7 @@ bool fck_ao_kode_is_up(void)
 
 bool fck_ao_is_worker_task(void)
 {
-    return (l_worker != NULL) && (xTaskGetCurrentTaskHandle() == l_worker);
+    return (NULL != l_worker) && (xTaskGetCurrentTaskHandle() == l_worker);
 }
 
 void fck_ao_lift_to_caller(void)
@@ -370,7 +370,7 @@ void fck_ao_lift_to_caller(void)
 
 kode_status_t fck_ao_submit_work(fck_ao_job_t fn, void *arg, uint16_t *seq)
 {
-    if ( (fn == NULL) || (l_jobs == NULL) )
+    if ( (NULL == fn) || (NULL == l_jobs) )
     {
         return KODE_DENIED;
     }
@@ -380,7 +380,7 @@ kode_status_t fck_ao_submit_work(fck_ao_job_t fn, void *arg, uint16_t *seq)
     {
         return KODE_NO_RESOURCES;
     }
-    if ( seq != NULL )
+    if ( NULL != seq )
     {
         *seq = job.seq;
     }

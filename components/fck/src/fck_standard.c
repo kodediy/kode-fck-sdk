@@ -26,7 +26,7 @@
 /* A call's end: true on KODE_OK, which clears fck_error(); the core recorded why when it was not. */
 static bool done(kode_status_t st)
 {
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         fck_aos_error_ok();
         return true;
