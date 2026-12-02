@@ -33,7 +33,10 @@ mkdir -p "$work/src/components/fck/include" \
          "$work/src/components/fck/managed_components/vendor" \
          "$work/src/components/fck/build" \
          "$work/src/tests/target/build"
-: > "$work/src/components/fck/fck.c"
+# fck.c is blank but for lines 41 and 42, which the 7.3 cases point at.
+{ for i in $(seq 1 40); do echo; done
+  echo '    uint32_t all = 0U;'
+  echo '    long x = 10l;'; } > "$work/src/components/fck/fck.c"
 : > "$work/src/components/fck/include/fck.h"
 : > "$work/src/components/fck/managed_components/vendor/v.c"
 : > "$work/src/components/fck/build/gen.c"
@@ -49,12 +52,12 @@ cp "$work/db.json" "$work/src/tests/target/build/compile_commands.json"
 # Three findings in the source, one in its header, and two in files that are
 # never judged.
 cat > "$work/plain.report" <<'EOF'
-components/fck/fck.c:10:misra-c2012-8.7
-components/fck/fck.c:20:misra-c2012-8.7
-components/fck/fck.c:30:misra-c2012-10.8
-components/fck/include/fck.h:5:misra-c2012-2.5
-components/fck/managed_components/vendor/v.c:1:misra-c2012-8.7
-components/fck/build/gen.c:1:misra-c2012-8.7
+components/fck/fck.c:10:5:misra-c2012-8.7
+components/fck/fck.c:20:5:misra-c2012-8.7
+components/fck/fck.c:30:5:misra-c2012-10.8
+components/fck/include/fck.h:5:5:misra-c2012-2.5
+components/fck/managed_components/vendor/v.c:1:5:misra-c2012-8.7
+components/fck/build/gen.c:1:5:misra-c2012-8.7
 EOF
 cat > "$work/plain.baseline" <<'EOF'
 cppcheck 9.9.9
@@ -89,11 +92,11 @@ check() {   # check <name> <report> <baseline> <expected_exit> [<text expected i
 check fits plain.report plain.baseline 0 "MISRA: 4 findings in 2 files, none past the baseline"
 
 # ---- one more of an id the file already had --------------------------------
-{ cat "$work/plain.report"; echo 'components/fck/fck.c:40:misra-c2012-8.7'; } > "$work/more.report"
+{ cat "$work/plain.report"; echo 'components/fck/fck.c:40:5:misra-c2012-8.7'; } > "$work/more.report"
 check more more.report plain.baseline 1 "fck.c has 3 of misra-c2012-8.7, the baseline allows 2"
 
 # ---- an id the file did not have -------------------------------------------
-{ cat "$work/plain.report"; echo 'components/fck/fck.c:40:nullPointer'; } > "$work/new.report"
+{ cat "$work/plain.report"; echo 'components/fck/fck.c:40:5:nullPointer'; } > "$work/new.report"
 check new new.report plain.baseline 1 "fck.c has 1 of nullPointer, the baseline allows 0"
 
 # ---- the failure names every line of the id, in line order -----------------
@@ -103,19 +106,29 @@ check lines more.report plain.baseline 1 "fck.c:40"
 grep -v ':20:' "$work/plain.report" > "$work/fewer.report"
 check fewer fewer.report plain.baseline 0 "1 fewer than"
 
+# ---- 7.3 on a name is the addon's mistake, and is dropped -----------------
+# Its pattern takes `all` for hex digits and an l suffix; a literal starts with
+# a digit, and this one starts with the a at column 14.
+{ cat "$work/plain.report"; echo 'components/fck/fck.c:41:14:misra-c2012-7.3'; } > "$work/name73.report"
+check name73 name73.report plain.baseline 0 "MISRA: 4 findings in 2 files, none past the baseline"
+
+# ---- and 7.3 on a literal is a finding -------------------------------------
+{ cat "$work/plain.report"; echo 'components/fck/fck.c:42:14:misra-c2012-7.3'; } > "$work/real73.report"
+check real73 real73.report plain.baseline 1 "fck.c has 1 of misra-c2012-7.3, the baseline allows 0"
+
 # ---- a header included by two sources is one finding -----------------------
-{ cat "$work/plain.report"; echo 'components/fck/include/fck.h:5:misra-c2012-2.5'; } > "$work/twice.report"
+{ cat "$work/plain.report"; echo 'components/fck/include/fck.h:5:5:misra-c2012-2.5'; } > "$work/twice.report"
 check twice twice.report plain.baseline 0
 
 # ---- a file cppcheck could not read is never baselined ---------------------
-{ cat "$work/plain.report"; echo 'components/fck/fck.c:1:syntaxError'; } > "$work/blind.report"
+{ cat "$work/plain.report"; echo 'components/fck/fck.c:1:5:syntaxError'; } > "$work/blind.report"
 { cat "$work/plain.baseline"; echo 'components/fck/fck.c syntaxError 1'; } > "$work/blind.baseline"
 check blind blind.report blind.baseline 1 "could not analyse"
 
 # ---- and neither is one that includes a header cppcheck could not read -----
 # The error is the header's, outside everything judged, and the file that
 # includes it is abandoned all the same.
-{ cat "$work/plain.report"; echo '/opt/idf/components/hal/include/hal/assert.h:19:syntaxError'; } > "$work/header.report"
+{ cat "$work/plain.report"; echo '/opt/idf/components/hal/include/hal/assert.h:19:5:syntaxError'; } > "$work/header.report"
 check header header.report plain.baseline 1 "hal/assert.h:19 syntaxError"
 
 # ---- a baseline taken with another cppcheck --------------------------------
