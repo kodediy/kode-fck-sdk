@@ -178,6 +178,7 @@ typedef enum
 #define FCK_BSP_C5_BOOTLOADER           0x2000U  /**< Where each image goes in its flash. */
 #define FCK_BSP_C5_PARTITIONS           0x8000U
 #define FCK_BSP_C5_APP                  0x10000U
+#define FCK_BSP_C5_CHIP_ID              23U      /**< Its ID in an ESP image's header (ESP_CHIP_ID_ESP32C5). */
 
 /* ---- The nRF54L15 ---------------------------------------------------------- *
  *

@@ -48,6 +48,7 @@
 
 #include "kode_defs.h"
 #include "fck_drv_c5.h"
+#include "fck_drv_c5_image.h"
 #include "fck_drv_pins.h"
 
 #ifdef __cplusplus
@@ -154,6 +155,25 @@ typedef struct
  * fck_drv_c5_rom_write() does that.
  */
 bool fck_drv_c5_rom_parts_ok(const fck_drv_c5_rom_part_t *parts, size_t n);
+
+/**
+ * @brief The first bytes of a region as the C5's flash will hold them, for
+ *        fck_drv_c5_image_check(). Touches nothing.
+ *
+ * A raw region's own; a deflated one's, inflated that far and no further, with
+ * the ROM's inflater (some 11 KB taken from the heap for the call and given
+ * back).
+ *
+ * @param p   A region fck_drv_c5_rom_parts_ok() takes.
+ * @param out FCK_DRV_C5_IMAGE_HEAD bytes.
+ * @param len Out: how many were put there, FCK_DRV_C5_IMAGE_HEAD or the
+ *            region's size if it is smaller.
+ * @return KODE_OK; KODE_DENIED if a deflated stream does not inflate that far
+ *         or a pointer is NULL; KODE_NO_RESOURCES if the heap had no room for
+ *         the inflater.
+ */
+kode_status_t fck_drv_c5_rom_head(const fck_drv_c5_rom_part_t *p, uint8_t out[FCK_DRV_C5_IMAGE_HEAD],
+                                  size_t *len);
 
 /**
  * @brief Write @p n regions into the C5's flash, check each one, and boot
