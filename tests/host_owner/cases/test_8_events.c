@@ -106,7 +106,7 @@ TEST_CASE("a module that holds the pair and answers nothing is WRONG_MODULE, onc
     sim_begin_empty();
     listen(NULL);
     sim_plug(SIM_DEV_NONE, false);
-    sim_sleep(5000U);
+    sim_sleep(8000U);       /* told once J3 has been switched off and on (1.5 s) and its grace (4 s) is over */
     deafen();
     TEST_ASSERT_EQUAL_UINT(1U, g.n);
     TEST_ASSERT_EQUAL_UINT32((uint32_t)FCK_AOS_EVENT_WRONG_MODULE, (uint32_t)g.ev[0]);

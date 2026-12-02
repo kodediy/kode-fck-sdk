@@ -677,6 +677,31 @@ static uint32_t s_returns;
 
 static kode_status_t s_power_rc = KODE_OK;
 
+/* With s_cuts, J3 switched off takes the power from what is plugged in, and on again starts it
+ * as just plugged in: an F*CK whose receiver had taken SDA comes back with it in its 420 ms. */
+static bool       s_cuts;
+static bool       s_cut;
+static sim_plug_t s_cut_plug;
+static uint32_t   s_late_ms;
+
+void sim_exp_power_cuts_module(bool on)
+{
+    s_cuts    = on;
+    s_cut     = false;
+    s_late_ms = 0U;
+}
+
+void sim_exp_power_comes_late(uint32_t ms)
+{
+    s_late_ms = ms;
+}
+
+/* The module, back from the cut, after its rail and its expander are up. */
+static void cut_plug_back(void)
+{
+    sim_plug_ex(&s_cut_plug);
+}
+
 void sim_exp_power_answers(kode_status_t st)
 {
     s_power_rc = st;
@@ -706,6 +731,29 @@ kode_status_t kode_sys_exp_power(bool on)
         rc = (uint8_t)s_power_rc;       /* the supply could not be switched on: it stays as it was */
     } else {
         s_power_on = on;
+        if (s_cuts && !on && !s_cut) {
+            lock();
+            bool const held = W.pair_held;
+            s_cut_plug = (sim_plug_t){ .dev = W.dev, .gnss_standard_fw = W.gnss_std, .gnss_age_ms = 0U,
+                                       .pins = W.ext };
+            unlock();
+            if (held) {
+                s_cut = true;
+                sim_unplug();
+            }
+        } else if (s_cuts && on && s_cut) {
+            s_cut = false;
+            if (s_late_ms > 0U) {
+                /* Seen on a Kode (02-12): the first look after J3 is on again finds the pair
+                 * held and a NAK at 0x21, and the expander answers a while later. */
+                sim_plug(SIM_DEV_NONE, false);
+                sim_later(s_late_ms, cut_plug_back);
+            } else {
+                sim_plug_ex(&s_cut_plug);
+            }
+        } else {
+            /* the module's power is not modelled, or nothing changes for it */
+        }
     }
     sim_ao_exp_power(on, rc);
     return KODE_OK;
@@ -1216,6 +1264,7 @@ void sim_reset(void)
     sim_exp_lend_answers(KODE_OK);
     sim_exp_no_radio(false);
     sim_exp_power_busy(0U);
+    sim_exp_power_cuts_module(false);
     sim_unplug();
     sim_writers_reset();
     lock();

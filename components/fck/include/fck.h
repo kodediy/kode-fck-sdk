@@ -135,7 +135,7 @@ typedef struct {
 #define FCK_J3_NO_LINK  3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
 #define FCK_J3_FAILED   4U  /**< The C5 refused: the wish was dropped.                         */
 #define FCK_J3_ALWAYS   5U  /**< No radio in the image (CONFIG_KODEOS_RADIO=n): J3 is always powered, and fck_end() cannot switch it off. */
-#define FCK_J3_OFF      6U  /**< Switched off by fck_end().                                    */
+#define FCK_J3_OFF      6U  /**< Switched off by fck_end(), or for 1.5 s to find a module.     */
 
 /* ---- What happens -------------------------------------------------------------
  *

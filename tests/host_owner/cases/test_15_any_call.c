@@ -1380,8 +1380,12 @@ static void run_fuzz(uint32_t seed, unsigned iterations)
     CHECK(!fck_is_present(), "after fck_core_end() the module is present");
     sim_cc1101.play_ms = 0U;
     TEST_ASSERT_EQUAL_MESSAGE(KODE_OK, fck_core_begin(), story());
-    /* The supply is asked for at the owner's first tick: it follows. */
+    /* The supply is asked for at the owner's first tick: it follows. A module that holds the
+     * pair and does not answer has J3 switched off for 1.5 s and on again, once. */
     sim_sleep(400U);
+    for (uint32_t waited = 0U; !sim_exp_power_on() && (waited < 2500U); waited += 100U) {
+        sim_sleep(100U);
+    }
     CHECK(sim_exp_power_on(), "after fck_core_begin() J3's supply is off");
 }
 

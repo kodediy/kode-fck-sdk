@@ -332,6 +332,10 @@ bool     sim_exp_power_on(void);
 void     sim_exp_power_answers(kode_status_t st);
 /** kode_sys_exp_power() answers KODE_NO_RESOURCES the next @p n times (the radio owner's queue is short). */
 void     sim_exp_power_busy(uint32_t n);
+/** J3 switched off takes the power from what is plugged in, and on again starts it as just plugged in. */
+void     sim_exp_power_cuts_module(bool on);
+/** With sim_exp_power_cuts_module(): back on, the header NAKs 0x21 for @p ms before the module answers (0: at once). */
+void     sim_exp_power_comes_late(uint32_t ms);
 uint32_t sim_exp_power_calls(void);
 /** kode_sys_exp_lend() answers @p st (KODE_EXISTS: the console took J3; KODE_OK for the usual). */
 void     sim_exp_lend_answers(kode_status_t st);

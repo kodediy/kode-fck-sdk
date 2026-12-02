@@ -6,7 +6,6 @@ The F\*CK module's own firmware, which this SDK talks to: `fck-c5` for the ESP32
 
 Known gaps:
 
-- **A module whose GNSS receiver already holds the I2C bus may not be found.** An app that starts within a second of the Kode's reset finds it; one started later can say "something holds the I2C pair and nothing answers at 0x21". Plugging the module in with the app running finds it.
 - The log of an app may say `i2c.master I2C hardware timeout detected` and then "the F\*CK lost power for a moment: it is set up again" when it starts. The module is found all the same.
 - A Bluetooth scan that is cut short hands what it heard through `fck.h`, not through `fck_sys.h`: the extended layer sends no entries when the call fails.
 - **`fck-nrf` answers the nRF54L15's anomaly 20 ("RADIO payload is not transmitted") the old way.** It starts the clock's PLL when it takes the crystal (`TASKS_PLLSTART`), as Nordic's `radio_test` sample did; Nordic's samples have since changed to constant latency for that anomaly, and this firmware has not. If the anomaly showed on a module, `rf ping` and `rf echo` would send a packet's preamble and not its payload, and every ping would end `ok=0`.
