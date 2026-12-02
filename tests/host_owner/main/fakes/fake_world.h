@@ -346,6 +346,8 @@ void     sim_exp_lend_answers(kode_status_t st);
 /** kode_sys_exp_power() answers KODE_DENIED while @p none: no radio in the image, J3 always powered. */
 void     sim_exp_no_radio(bool none);
 uint32_t sim_exp_returns(void);
+/** The pins the last kode_sys_exp_lend() asked for, up to @p max into @p out; answers how many it asked. */
+size_t   sim_exp_lent(uint8_t *out, size_t max);
 
 /** When the C5 was last held for a way home and the CC1101 last put to sleep (sim_now_ms()),
  *  and how many times each was since sim_parks_clear(). The CC1101 is also put to sleep when a

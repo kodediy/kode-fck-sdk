@@ -654,9 +654,10 @@ kode_status_t fck_aos_run_job(fck_aos_job_fn fn, void *arg, uint32_t ms);
 kode_status_t fck_aos_run_job_without_chips(fck_aos_job_fn fn, void *arg, uint32_t ms);
 
 /**
- * @brief The J3 position of the module's line at upright position @p pos; 0
- *        while it is not there, or when @p pos is not one of the header's.
- *        (The module is held upright only: a position is itself.)
+ * @brief The J3 pin, as kode_sys_exp_*() names it, of the module's line at
+ *        upright position @p pos; 0 while it is not there, or when @p pos is
+ *        not one of the header's. The position itself up to kode-sdk v0.1.5,
+ *        the IO number from v0.1.6 (fck_header_position()).
  */
 uint8_t fck_aos_header_position(uint8_t pos);
 

@@ -206,9 +206,22 @@ typedef struct {
     TickType_t aborted_until; /* for until then, and given up on after   */
 } flight_t;
 
+/* J3's pins as kode_sys_exp_lend() names them, in FCK_BSP_POSITION_* order (position k is EXP_k on
+ * the Kode's schematic). Up to kode-sdk v0.1.5 it names them by position, 1 to 14. From v0.1.6 it names
+ * them by the IO printed beside each hole, the P4 GPIO behind it (KODE_SYS_EXP_IO_FIRST says which):
+ * EXP_1-EXP_7 are IO8-IO14, and EXP_8-EXP_14 are IO21, 19, 20, 17, 18, 15 and 16. kode_sys_exp_lend()
+ * answers the GPIOs in the order asked, so s.hw.gpio[] is the same in both. */
+#if defined(KODE_SYS_EXP_IO_FIRST)
+_Static_assert((KODE_SYS_EXP_IO_FIRST == 8U) && (KODE_SYS_EXP_IO_LAST == 21U),
+               "J3 is IO8-IO21 on the Kode Dot: a header with other pins needs its own table here");
+static const uint8_t POSITIONS[FCK_BSP_POSITIONS] = {
+    8U, 9U, 10U, 11U, 12U, 13U, 14U, 21U, 19U, 20U, 17U, 18U, 15U, 16U,
+};
+#else
 static const uint8_t POSITIONS[FCK_BSP_POSITIONS] = {
     1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 12U, 13U, 14U,
 };
+#endif
 
 /* With the C5's GNSS relay on, these arrive between any command's lines. */
 static const char *const C5_ASYNC[] = { GNSS_TAG, "PPS", NULL };
@@ -3317,10 +3330,11 @@ kode_status_t fck_aos_command_post(fck_aos_chip_t chip, const char *line, const 
 
 uint8_t fck_aos_header_position(uint8_t pos)
 {
-    /* The module is held upright only: a position is itself. A position
-     * outside J3's range is not the module's, present or not. */
+    /* The module is held upright only: a line sits on its own position, and
+     * kode_sys_exp_*() calls it what POSITIONS says. A position outside J3's
+     * range is not the module's, present or not. */
     if ((pos < 1U) || (pos > (uint8_t)FCK_BSP_POSITIONS)) {
         return 0U;
     }
-    return fck_aos_present() ? pos : 0U;
+    return fck_aos_present() ? POSITIONS[pos - 1U] : 0U;
 }
