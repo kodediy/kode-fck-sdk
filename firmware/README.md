@@ -13,7 +13,13 @@ Their images, as each release carries them (`SHA256SUMS` beside them) and as the
 689b0f12eb9eba0322ff94aef6264cf648daddbfdbd94d184d520f4716392841  fck-nrf.bin
 ```
 
-`fck-c5` builds to these bytes on any machine with ESP-IDF v6.1 (`CONFIG_APP_REPRODUCIBLE_BUILD`), and CI checks that it still does (`tools/check_firmware.sh`). `fck-nrf.bin` is NCS v3.4.2's `zephyr.signed.bin`; NCS does not build the same bytes elsewhere, so a release attaches the one tried on modules (`tools/release_firmware.sh`). A change to either firmware moves its version and its line here.
+`fck-c5` builds reproducibly with ESP-IDF v6.1 (`CONFIG_APP_REPRODUCIBLE_BUILD`): the bootloader and the table to these bytes anywhere, and the app to these bytes but for 65 of them, the ELF's SHA-256 its description carries (`app_elf_sha256`) and so the image's own checksum and SHA-256 at its end. The ELF's debug information differs from one machine to another (macOS and the Linux of CI); the code and data the C5 loads do not. Without those 65 bytes `fck-c5.bin` is:
+
+```
+97210829d5bb682f2182f69a9061a2f1c8a65c50c8f195bdf3b704e46471e9a1  fck-c5.bin, its content
+```
+
+and CI checks that a build still is (`tools/check_firmware.sh`). `fck-nrf.bin` is NCS v3.4.2's `zephyr.signed.bin`; NCS does not build the same bytes elsewhere, so a release attaches the one tried on modules (`tools/release_firmware.sh`). A change to either firmware moves its version and its line here.
 
 Known gaps:
 

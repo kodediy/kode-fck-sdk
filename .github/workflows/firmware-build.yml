@@ -15,12 +15,14 @@ on:
       - 'firmware/fck-c5/**'
       - 'c5/**'
       - 'tools/check_firmware.sh'
+      - 'tools/c5_content.py'
       - '.github/workflows/firmware-build.yml'
   pull_request:
     paths:
       - 'firmware/fck-c5/**'
       - 'c5/**'
       - 'tools/check_firmware.sh'
+      - 'tools/c5_content.py'
       - '.github/workflows/firmware-build.yml'
   workflow_dispatch:
   # release.yml calls this as its gate, on the commit the tag names.

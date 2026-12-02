@@ -201,14 +201,14 @@ EOF
     else
         fail "${dir}: built with ${out}"
     fi
-    # fck-c5 builds reproducibly: its three images must be the bytes the README lists. A build of
-    # anything else (the c5/ template) is not fck-c5 and has no line there.
+    # fck-c5 builds reproducibly (firmware/README.md): its bootloader and table to the bytes the README
+    # lists, its app to the content it lists, which leaves out the ELF's SHA-256 and what hashes it. A
+    # build of anything else (the c5/ template) is not fck-c5 and has no line there.
     proj="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("project_name",""))' \
             "${dir}/project_description.json" 2>/dev/null || true)"
     if [ "$proj" = "fck-c5" ]; then
         for pair in "bootloader/bootloader.bin:fck-c5-bootloader.bin" \
-                    "partition_table/partition-table.bin:fck-c5-partition-table.bin" \
-                    "fck-c5.bin:fck-c5.bin"; do
+                    "partition_table/partition-table.bin:fck-c5-partition-table.bin"; do
             built="${dir}/${pair%%:*}"; name="${pair#*:}"
             want="$(sed -nE "s/^([0-9a-f]{64})  ${name//./\\.}\$/\1/p" firmware/README.md)"
             got="$(sha256 "$built" 2>/dev/null | cut -d' ' -f1)"
@@ -218,6 +218,13 @@ EOF
                 fail "${name}: built to '${got:0:12}', and firmware/README.md lists '${want:0:12}'"
             fi
         done
+        want="$(sed -nE 's/^([0-9a-f]{64})  fck-c5\.bin, its content$/\1/p' firmware/README.md)"
+        got="$(python3 tools/c5_content.py "${dir}/fck-c5.bin" 2>/dev/null || true)"
+        if [ -n "$want" ] && [ "$got" = "$want" ]; then
+            ok "fck-c5.bin: built to the content firmware/README.md lists"
+        else
+            fail "fck-c5.bin: built to content '${got:0:12}', and firmware/README.md lists '${want:0:12}'"
+        fi
     fi
     # The ESP-IDF the README names: another one builds another bootloader.
     idf="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("git_revision",""))' \

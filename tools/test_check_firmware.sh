@@ -16,6 +16,7 @@ fail=0
 
 FILES=(
     tools/check_firmware.sh
+    tools/c5_content.py
     firmware/README.md
     firmware/fck-c5/CMakeLists.txt
     firmware/fck-c5/sdkconfig.defaults
@@ -145,6 +146,41 @@ printf 'not fck-c5' > "$d/b/fck-c5.bin"
 printf 'x' > "$d/b/bootloader/bootloader.bin"
 printf 'x' > "$d/b/partition_table/partition-table.bin"
 check build_other_bytes "$d" 1 "fck-c5.bin: built to" --c5-build "$d/b"
+
+# Two builds of fck-c5 that differ only in the ELF's SHA-256 (and so the image's checksum and hash):
+# the same content, as macOS and the Linux of CI build it. Another byte of code is another content.
+d="$(fresh build_same_content)"
+mkdir -p "$d/b/config" "$d/b/bootloader" "$d/b/partition_table"
+echo '{"IDF_TARGET": "esp32c5", "BOOT_ROM_LOG_ALWAYS_ON": true}' > "$d/b/config/sdkconfig.json"
+echo '{"git_revision": "v6.1", "project_name": "fck-c5"}' > "$d/b/project_description.json"
+python3 - "$d" <<'PY'
+import hashlib, re, struct, sys
+d = sys.argv[1]
+def app(elf_sha, code):
+    b = bytearray(0x200)
+    b[0], b[1], b[23] = 0xE9, 2, 1
+    struct.pack_into("<I", b, 0x20, 0xABCD5432)
+    b[0xB0:0xD0] = elf_sha
+    b[0x100:0x100 + len(code)] = code
+    b += bytes([0x42]) + hashlib.sha256(b).digest()
+    return bytes(b)
+open(f"{d}/b/fck-c5.bin", "wb").write(app(b"\x11" * 32, b"code"))
+open(f"{d}/other.bin", "wb").write(app(b"\x22" * 32, b"code"))
+open(f"{d}/changed.bin", "wb").write(app(b"\x11" * 32, b"codf"))
+open(f"{d}/b/bootloader/bootloader.bin", "wb").write(b"boot")
+open(f"{d}/b/partition_table/partition-table.bin", "wb").write(b"table")
+content = hashlib.sha256(app(b"\0" * 32, b"code")[:-33]).hexdigest()
+r = open(f"{d}/firmware/README.md").read()
+r = re.sub(r"^[0-9a-f]{64}  fck-c5\.bin, its content$", content + "  fck-c5.bin, its content", r, flags=re.M)
+r = re.sub(r"^[0-9a-f]{64}  fck-c5-bootloader\.bin$", hashlib.sha256(b"boot").hexdigest() + "  fck-c5-bootloader.bin", r, flags=re.M)
+r = re.sub(r"^[0-9a-f]{64}  fck-c5-partition-table\.bin$", hashlib.sha256(b"table").hexdigest() + "  fck-c5-partition-table.bin", r, flags=re.M)
+open(f"{d}/firmware/README.md", "w").write(r)
+PY
+check build_same_content "$d" 0 "built to the content firmware/README.md lists" --c5-build "$d/b"
+cp "$d/other.bin" "$d/b/fck-c5.bin"
+check build_other_elf "$d" 0 "built to the content firmware/README.md lists" --c5-build "$d/b"
+cp "$d/changed.bin" "$d/b/fck-c5.bin"
+check build_other_code "$d" 1 "fck-c5.bin: built to content" --c5-build "$d/b"
 
 d="$(fresh build_missing)"
 check build_missing "$d" 2 "no" --c5-build "$d/nowhere"
