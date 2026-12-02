@@ -312,26 +312,26 @@ kode_status_t fck_drv_nrf_status(int32_t rc);
  *        fck_drv_nrf_info_t.caps. What each promises is the firmware's to
  *        say (firmware/fck-nrf, FCK_NRF_CAPS). */
 /** @{ */
-#define FCK_DRV_NRF_CAP_SPEC     (1U << 0)   /**< "spec": `rf spec`.                */
-#define FCK_DRV_NRF_CAP_OFF      (1U << 1)   /**< "off": `rf off`.                  */
-#define FCK_DRV_NRF_CAP_POWER    (1U << 2)   /**< "power": `rf power`.              */
-#define FCK_DRV_NRF_CAP_ECHO     (1U << 3)   /**< "echo": `rf echo`.                */
-#define FCK_DRV_NRF_CAP_PING     (1U << 4)   /**< "ping": `rf ping`.                */
-#define FCK_DRV_NRF_CAP_SNIFF    (1U << 5)   /**< "sniff": `rf sniff`.              */
-#define FCK_DRV_NRF_CAP_SCFG     (1U << 6)   /**< "scfg": `rf scfg`.                */
-#define FCK_DRV_NRF_CAP_SADDR    (1U << 7)   /**< "saddr": `rf saddr`.              */
-#define FCK_DRV_NRF_CAP_EU       (1U << 8)   /**< "eu": before fck-nrf 0.2, it    \
+#define FCK_DRV_NRF_CAP_SPEC     0x0001U     /**< "spec": `rf spec`.                */
+#define FCK_DRV_NRF_CAP_OFF      0x0002U     /**< "off": `rf off`.                  */
+#define FCK_DRV_NRF_CAP_POWER    0x0004U     /**< "power": `rf power`.              */
+#define FCK_DRV_NRF_CAP_ECHO     0x0008U     /**< "echo": `rf echo`.                */
+#define FCK_DRV_NRF_CAP_PING     0x0010U     /**< "ping": `rf ping`.                */
+#define FCK_DRV_NRF_CAP_SNIFF    0x0020U     /**< "sniff": `rf sniff`.              */
+#define FCK_DRV_NRF_CAP_SCFG     0x0040U     /**< "scfg": `rf scfg`.                */
+#define FCK_DRV_NRF_CAP_SADDR    0x0080U     /**< "saddr": `rf saddr`.              */
+#define FCK_DRV_NRF_CAP_EU       0x0100U     /**< "eu": before fck-nrf 0.2, it    \
                                               *   kept 2402 to 2480 MHz and 6 dBm \
                                               *   itself. Read, never needed.       */
-#define FCK_DRV_NRF_CAP_DONE     (1U << 9)   /**< "done": every command line ends \
+#define FCK_DRV_NRF_CAP_DONE     0x0200U     /**< "done": every command line ends \
                                               *   with #DONE, whatever it held.     */
-#define FCK_DRV_NRF_CAP_WDT      (1U << 10)  /**< "wdt": a watchdog resets a  \
+#define FCK_DRV_NRF_CAP_WDT      0x0400U     /**< "wdt": a watchdog resets a  \
                                               *   firmware that stops serving \
                                               *   commands.                         */
-#define FCK_DRV_NRF_CAP_ECHOIDLE (1U << 11)  /**< "echoidle": the echo responder \
+#define FCK_DRV_NRF_CAP_ECHOIDLE 0x0800U     /**< "echoidle": the echo responder \
                                               *   stops by itself when no ping   \
                                               *   reaches it for a while.           */
-#define FCK_DRV_NRF_CAP_SMP      (1U << 12)  /**< "smp": mcumgr SMP on this UART. \
+#define FCK_DRV_NRF_CAP_SMP      0x1000U     /**< "smp": mcumgr SMP on this UART. \
                                               *   Nothing here decides by it: how \
                                               *   an image is written is the      \
                                               *   bootloader's (fck_drv_nrf_dfu.h). */

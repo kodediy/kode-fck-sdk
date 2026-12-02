@@ -316,17 +316,17 @@ extern const char *const fck_drv_c5_async[];
  *        fck_drv_c5_info_t.caps. What each promises is the firmware's to say
  *        (firmware/fck-c5, FW_CAPS). */
 /** @{ */
-#define FCK_DRV_C5_CAP_SCAN   (1U << 0)   /**< "scan": `scan`, on its table.      */
-#define FCK_DRV_C5_CAP_CHAN   (1U << 1)   /**< "chan": `chan`.                      */
-#define FCK_DRV_C5_CAP_BLE    (1U << 2)   /**< "ble": `ble scan`.                   */
-#define FCK_DRV_C5_CAP_GNSS   (1U << 3)   /**< "gnss": `gnss on|off`, and a `gnss \
+#define FCK_DRV_C5_CAP_SCAN   0x0001U     /**< "scan": `scan`, on its table.      */
+#define FCK_DRV_C5_CAP_CHAN   0x0002U     /**< "chan": `chan`.                      */
+#define FCK_DRV_C5_CAP_BLE    0x0004U     /**< "ble": `ble scan`.                   */
+#define FCK_DRV_C5_CAP_GNSS   0x0008U     /**< "gnss": `gnss on|off`, and a `gnss \
                                            *   on` while it is on is harmless.      */
-#define FCK_DRV_C5_CAP_WP     (1U << 4)   /**< "wp": `wp`.                          */
-#define FCK_DRV_C5_CAP_GTX    (1U << 5)   /**< "gtx": `gtx`, `gtx -n`, `gtx loop`.  */
-#define FCK_DRV_C5_CAP_HEALTH (1U << 6)   /**< "health": `health`.                  */
-#define FCK_DRV_C5_CAP_BLEADV (1U << 7)   /**< "bleadv": `ble scan` says what each \
+#define FCK_DRV_C5_CAP_WP     0x0010U     /**< "wp": `wp`.                          */
+#define FCK_DRV_C5_CAP_GTX    0x0020U     /**< "gtx": `gtx`, `gtx -n`, `gtx loop`.  */
+#define FCK_DRV_C5_CAP_HEALTH 0x0040U     /**< "health": `health`.                  */
+#define FCK_DRV_C5_CAP_BLEADV 0x0080U     /**< "bleadv": `ble scan` says what each \
                                            *   advertiser sent.                    */
-#define FCK_DRV_C5_CAP_FRAMES (1U << 8)   /**< "frames": `frames`.                  */
+#define FCK_DRV_C5_CAP_FRAMES 0x0100U     /**< "frames": `frames`.                  */
 /** @} */
 
 /** @brief #C5INFO: what runs on the C5, at boot and on `info`. */
