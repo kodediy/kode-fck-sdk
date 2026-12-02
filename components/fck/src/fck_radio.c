@@ -120,11 +120,11 @@ static kode_status_t power(uint32_t seq, const fck_drv_nrf_command_t *c, int8_t 
 {
     power_t       x  = { 0 };
     kode_status_t st = run(seq, c, on_power, &x, NULL);
-    if ( KODE_OK == st && (!x.got || x.p.dbm > asked || FCK_DRV_NRF_TRANSMIT_DBM_MAX < x.p.dbm) )
+    if ( (KODE_OK == st) && (!x.got || (x.p.dbm > asked) || (FCK_DRV_NRF_TRANSMIT_DBM_MAX < x.p.dbm)) )
     {
         st = fck_fail(KODE_IO_ERROR, "the firmware took a power step above the level asked, or did not say which");
     }
-    if ( KODE_OK == st && NULL != step )
+    if ( (KODE_OK == st) && (NULL != step) )
     {
         *step = x.p.dbm;
     }
@@ -154,7 +154,7 @@ kode_status_t fck_core_radio_spectrum(uint16_t first_mhz, uint16_t last_mhz, uin
                                       uint16_t sweeps, int8_t *dbm, size_t cap, size_t *n)
 {
     fck_drv_nrf_command_t c;
-    if ( NULL == dbm || last_mhz < first_mhz || (size_t)(last_mhz - first_mhz) + 1U > cap || KODE_OK != fck_drv_nrf_command_spectrum(&c, first_mhz, last_mhz, dwell_us, sweeps) )
+    if ( (NULL == dbm) || (last_mhz < first_mhz) || (((size_t)(last_mhz - first_mhz) + 1U) > cap) || (KODE_OK != fck_drv_nrf_command_spectrum(&c, first_mhz, last_mhz, dwell_us, sweeps)) )
     {
         return fck_fail(KODE_DENIED, "dbm is NULL, the range is reversed, outside 2400 to 2500 MHz or larger than cap, or dwell_us or sweeps is out of range");
     }
@@ -175,7 +175,7 @@ kode_status_t fck_core_radio_spectrum(uint16_t first_mhz, uint16_t last_mhz, uin
     uint32_t       slice = SLICE_MS / ((0U < per) ? per : 1U);
     slice                = (1U > slice) ? 1U : slice;
     uint16_t left        = sweeps;
-    while ( KODE_OK == st && 0U < left )
+    while ( (KODE_OK == st) && (0U < left) )
     {
         if ( fck_aos_cancelled(mark) )
         {
@@ -230,7 +230,7 @@ static size_t fold(fck_radio_frame_t *out, size_t cap, size_t k)
     {
         fck_drv_nrf_frame_t const *const f = &s_frames.f[i];
         size_t                           j = 0U;
-        while ( j < k && !(out[j].len == f->len && 0 == memcmp(out[j].data, f->data, f->len)) )
+        while ( (j < k) && !((out[j].len == f->len) && (0 == memcmp(out[j].data, f->data, f->len))) )
         {
             j++;
         }
@@ -273,7 +273,7 @@ static void by_seen(fck_radio_frame_t *out, size_t k)
     {
         fck_radio_frame_t const x = out[i];
         size_t                  j = i;
-        while ( 0U < j && out[j - 1U].seen < x.seen )
+        while ( (0U < j) && (out[j - 1U].seen < x.seen) )
         {
             out[j] = out[j - 1U];
             j--;
@@ -286,7 +286,7 @@ kode_status_t fck_core_radio_sniff(uint16_t mhz, uint32_t ms, int8_t rssi_min, f
                                    size_t cap, size_t *n, fck_radio_sniff_statistics_t *stats)
 {
     fck_drv_nrf_command_t c;
-    if ( NULL == out || 0U == cap || KODE_OK != fck_drv_nrf_command_sniff(&c, mhz, ms, rssi_min) )
+    if ( (NULL == out) || (0U == cap) || (KODE_OK != fck_drv_nrf_command_sniff(&c, mhz, ms, rssi_min)) )
     {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, or mhz, ms or rssi_min is out of range");
     }
@@ -306,7 +306,7 @@ kode_status_t fck_core_radio_sniff(uint16_t mhz, uint32_t ms, int8_t rssi_min, f
     uint32_t took     = 0U;
     uint8_t  distinct = 0U;
     bool     sliced   = false;
-    while ( KODE_OK == st && 0U < left )
+    while ( (KODE_OK == st) && (0U < left) )
     {
         if ( fck_aos_cancelled(mark) )
         {
@@ -347,7 +347,7 @@ kode_status_t fck_core_radio_sniff(uint16_t mhz, uint32_t ms, int8_t rssi_min, f
             *stats = (fck_radio_sniff_statistics_t){
                 .heard    = heard,
                 .weak     = weak,
-                .distinct = (sliced && k > distinct) ? (uint8_t)k : distinct,
+                .distinct = (sliced && (k > distinct)) ? (uint8_t)k : distinct,
                 .ms       = took,
             };
         }
@@ -365,7 +365,7 @@ kode_status_t fck_core_radio_sniff_tune(const fck_radio_sniff_config_t *cfg)
     fck_drv_nrf_sniff_address_t const addr = { .balen = cfg->base_len, .base = cfg->base, .prefix = cfg->prefix };
     fck_drv_nrf_command_t             a;
     fck_drv_nrf_command_t             b;
-    if ( KODE_OK != fck_drv_nrf_command_sniff_config(&a, &phy) || KODE_OK != fck_drv_nrf_command_sniff_address(&b, &addr) )
+    if ( (KODE_OK != fck_drv_nrf_command_sniff_config(&a, &phy)) || (KODE_OK != fck_drv_nrf_command_sniff_address(&b, &addr)) )
     {
         return fck_fail(KODE_DENIED, "the sniff configuration is out of range");
     }
@@ -396,13 +396,13 @@ kode_status_t fck_core_radio_sniff_tune_post(const fck_radio_sniff_config_t *cfg
     fck_drv_nrf_sniff_address_t const addr = { .balen = cfg->base_len, .base = cfg->base, .prefix = cfg->prefix };
     fck_drv_nrf_command_t             a;
     fck_drv_nrf_command_t             b;
-    if ( KODE_OK != fck_drv_nrf_command_sniff_config(&a, &phy) || KODE_OK != fck_drv_nrf_command_sniff_address(&b, &addr) )
+    if ( (KODE_OK != fck_drv_nrf_command_sniff_config(&a, &phy)) || (KODE_OK != fck_drv_nrf_command_sniff_address(&b, &addr)) )
     {
         return fck_fail(KODE_DENIED, "the sniff configuration is out of range");
     }
     /* The typed calls go only to a firmware that speaks their words: the nRF must have said what it runs. */
     fck_aos_firmware_t ag;
-    if ( KODE_OK != fck_aos_firmware(FCK_AOS_NRF, 0U, &ag) || !ag.known )
+    if ( (KODE_OK != fck_aos_firmware(FCK_AOS_NRF, 0U, &ag)) || !ag.known )
     {
         return fck_fail(KODE_DENIED, "the nRF has not said what it runs yet: ask for it with fck_sys_firmware() first");
     }
@@ -448,8 +448,8 @@ static void ping_add(fck_drv_nrf_ping_done_t *all, const fck_drv_nrf_ping_done_t
     {
         uint32_t const had = all->ok;
         uint32_t const now = had + d->ok;
-        all->fwd_mean_x10  = (int16_t)(((int32_t)all->fwd_mean_x10 * (int32_t)had + (int32_t)d->fwd_mean_x10 * (int32_t)d->ok) / (int32_t)now);
-        all->rev_mean_x10  = (int16_t)(((int32_t)all->rev_mean_x10 * (int32_t)had + (int32_t)d->rev_mean_x10 * (int32_t)d->ok) / (int32_t)now);
+        all->fwd_mean_x10  = (int16_t)((((int32_t)all->fwd_mean_x10 * (int32_t)had) + ((int32_t)d->fwd_mean_x10 * (int32_t)d->ok)) / (int32_t)now);
+        all->rev_mean_x10  = (int16_t)((((int32_t)all->rev_mean_x10 * (int32_t)had) + ((int32_t)d->rev_mean_x10 * (int32_t)d->ok)) / (int32_t)now);
         if ( 0U == had )
         {
             all->fwd_min = d->fwd_min;
@@ -481,7 +481,7 @@ kode_status_t fck_core_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms,
 {
     fck_drv_nrf_command_t pw;
     fck_drv_nrf_command_t pg;
-    if ( NULL == stats || KODE_OK != fck_drv_nrf_command_power(&pw, dbm) || KODE_OK != fck_drv_nrf_command_ping(&pg, count, mhz, gap_ms) )
+    if ( (NULL == stats) || (KODE_OK != fck_drv_nrf_command_power(&pw, dbm)) || (KODE_OK != fck_drv_nrf_command_ping(&pg, count, mhz, gap_ms)) )
     {
         return fck_fail(KODE_DENIED, "stats is NULL, or dbm, count, mhz or gap_ms is out of range or outside the module's 2.4 GHz transmit band");
     }
@@ -499,7 +499,7 @@ kode_status_t fck_core_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms,
     uint32_t       slice = SLICE_MS / ((0U < per) ? per : 1U);
     slice                = (1U > slice) ? 1U : slice;
     uint16_t left        = count;
-    while ( KODE_OK == st && 0U < left )
+    while ( (KODE_OK == st) && (0U < left) )
     {
         if ( fck_aos_cancelled(mark) )
         {
@@ -518,7 +518,7 @@ kode_status_t fck_core_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms,
         ping_t  x  = { 0 };
         int32_t rc = -1;
         st         = run(seq, &part, on_ping, &x, &rc);
-        if ( x.done && (KODE_OK == st || (KODE_IO_ERROR == st && 1 == rc)) )
+        if ( x.done && ((KODE_OK == st) || ((KODE_IO_ERROR == st) && (1 == rc))) )
         {
             st = KODE_OK;
             ping_add(&all, &x.sum);
@@ -573,7 +573,7 @@ kode_status_t fck_core_radio_echo_start(uint16_t mhz, int8_t dbm)
     fck_drv_nrf_command_t pw;
     fck_drv_nrf_command_t on;
     fck_drv_nrf_command_t off;
-    if ( KODE_OK != fck_drv_nrf_command_power(&pw, dbm) || KODE_OK != fck_drv_nrf_command_echo(&on, true, mhz) || KODE_OK != fck_drv_nrf_command_off(&off) )
+    if ( (KODE_OK != fck_drv_nrf_command_power(&pw, dbm)) || (KODE_OK != fck_drv_nrf_command_echo(&on, true, mhz)) || (KODE_OK != fck_drv_nrf_command_off(&off)) )
     {
         return fck_fail(KODE_DENIED, "dbm or mhz is out of range or outside the module's 2.4 GHz transmit band");
     }
@@ -598,7 +598,7 @@ kode_status_t fck_core_radio_echo_start(uint16_t mhz, int8_t dbm)
             off.ms += on.ms;
             (void)run(seq, &off, NULL, NULL, NULL);
         }
-        else if ( KODE_OK == st && (!x.got || !x.e.on || x.e.dbm > dbm) )
+        else if ( (KODE_OK == st) && (!x.got || !x.e.on || (x.e.dbm > dbm)) )
         {
             /* Not the responder that was asked for: none at all, then. */
             (void)run(seq, &off, NULL, NULL, NULL);
@@ -627,7 +627,7 @@ kode_status_t fck_core_radio_echo_stop(fck_radio_echo_statistics_t *stats)
 {
     fck_drv_nrf_command_t stop;
     fck_drv_nrf_command_t off;
-    if ( KODE_OK != fck_drv_nrf_command_echo(&stop, false, 0U) || KODE_OK != fck_drv_nrf_command_off(&off) )
+    if ( (KODE_OK != fck_drv_nrf_command_echo(&stop, false, 0U)) || (KODE_OK != fck_drv_nrf_command_off(&off)) )
     {
         return fck_fail(KODE_DENIED, "the echo commands could not be built");
     }
@@ -645,7 +645,7 @@ kode_status_t fck_core_radio_echo_stop(fck_radio_echo_statistics_t *stats)
     {
         st = idle;
     }
-    if ( KODE_OK == st && NULL != stats )
+    if ( (KODE_OK == st) && (NULL != stats) )
     {
         *stats = (fck_radio_echo_statistics_t){
             .heard   = x.got ? x.s.rx : 0U,

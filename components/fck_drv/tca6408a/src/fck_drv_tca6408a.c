@@ -89,7 +89,7 @@ bool fck_drv_tca6408a_probe(fck_drv_tca6408a_t *t, uint32_t tries, uint32_t *nac
     bool     found = false;
     if ( NULL != t->bus )
     {
-        for ( uint32_t i = 0U; i < tries && !found; i++ )
+        for ( uint32_t i = 0U; (i < tries) && !found; i++ )
         {
             esp_err_t err = i2c_master_probe((i2c_master_bus_handle_t)t->bus,
                                              FCK_BSP_EXPANDER_ADDRESS, TCA_XFER_MS);
@@ -107,7 +107,7 @@ bool fck_drv_tca6408a_probe(fck_drv_tca6408a_t *t, uint32_t tries, uint32_t *nac
                 {
                     f++;
                 }
-                if ( i + 1U < tries )
+                if ( (i + 1U) < tries )
                 {
                     vTaskDelay(pdMS_TO_TICKS(TCA_TRY_GAP_MS));
                 }
@@ -133,7 +133,7 @@ void fck_drv_tca6408a_forget(fck_drv_tca6408a_t *t)
 
 kode_status_t fck_drv_tca6408a_read(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t *val)
 {
-    if ( NULL == t->dev || NULL == val )
+    if ( (NULL == t->dev) || (NULL == val) )
     {
         return KODE_DENIED;
     }
@@ -211,7 +211,7 @@ kode_status_t fck_drv_tca6408a_mask(fck_drv_tca6408a_t *t, uint8_t mask, bool dr
 kode_status_t fck_drv_tca6408a_mask_patient(fck_drv_tca6408a_t *t, const fck_drv_pins_t *hw, uint8_t mask,
                                             bool drive, bool level, uint32_t ms)
 {
-    int64_t const until = esp_timer_get_time() + (int64_t)ms * 1000;
+    int64_t const until = esp_timer_get_time() + ((int64_t)ms * 1000);
     kode_status_t st    = KODE_IO_ERROR;
     do
     {

@@ -354,7 +354,7 @@ static kode_status_t door_take(QActive *me, door_t door)
             free_slot = -2;
             break;
         }
-        if ( NULL == s_asker[i].me && -1 == free_slot )
+        if ( (NULL == s_asker[i].me) && (-1 == free_slot) )
         {
             free_slot = (int)i;
         }
@@ -519,7 +519,7 @@ typedef struct
 static void reply_put(reply_t *r, const char *text)
 {
     size_t const len  = strlen(text);
-    size_t const room = (r->cap > r->n + 1U) ? (r->cap - r->n - 1U) : 0U;
+    size_t const room = (r->cap > (r->n + 1U)) ? (r->cap - r->n - 1U) : 0U;
     size_t const k    = (len < room) ? len : room;
     (void)memcpy(&r->buf[r->n], text, k);
     r->n += k;
@@ -603,14 +603,14 @@ static kode_status_t exec_run(req_t *r, uint32_t *count, int32_t *value, uint32_
     {
         case K_COMMAND: {
             reply_t reply = { .buf = r->a.command.reply, .cap = r->a.command.cap };
-            if ( NULL != reply.buf && 0U < reply.cap )
+            if ( (NULL != reply.buf) && (0U < reply.cap) )
             {
                 reply.buf[0] = '\0';
             }
             int32_t rc = -1;
             st         = fck_core_command(r->a.command.chip, r->a.command.line,
                                           r->a.command.has_verb ? r->a.command.verb : NULL,
-                                          (NULL != reply.buf && 0U < reply.cap) ? on_reply_line : NULL, &reply,
+                                          ((NULL != reply.buf) && (0U < reply.cap)) ? on_reply_line : NULL, &reply,
                                           r->a.command.ms, &rc);
             *value     = rc;
             *count     = (uint32_t)reply.n;
@@ -745,7 +745,7 @@ static void executor_task(void *arg)
     for ( ;; )
     {
         req_t *r = NULL;
-        if ( xQueueReceive(s_queue, &r, pdMS_TO_TICKS(POLL_MS)) != pdTRUE || NULL == r )
+        if ( (xQueueReceive(s_queue, &r, pdMS_TO_TICKS(POLL_MS)) != pdTRUE) || (NULL == r) )
         {
             continue;
         }
@@ -918,7 +918,7 @@ static kode_status_t deny(const char *why)
 
 static bool chip_ok(fck_chip_t chip)
 {
-    return FCK_C5 == chip || FCK_NRF == chip;
+    return (FCK_C5 == chip) || (FCK_NRF == chip);
 }
 
 /* ---- Start and end -------------------------------------------------------------------------------- */
@@ -1015,7 +1015,7 @@ kode_status_t fck_sys_radio_sniff_tune(const fck_radio_sniff_config_t *cfg)
 kode_status_t fck_sys_command(QActive *me, fck_chip_t chip, const char *line, const char *verb,
                               uint32_t ms, char *reply, size_t reply_cap)
 {
-    if ( !chip_ok(chip) || NULL == line || COMMAND_LINE_MAX <= strnlen(line, COMMAND_LINE_MAX) || (NULL != verb && COMMAND_VERB_MAX <= strnlen(verb, COMMAND_VERB_MAX)) || (NULL == reply && 0U < reply_cap) )
+    if ( !chip_ok(chip) || (NULL == line) || (COMMAND_LINE_MAX <= strnlen(line, COMMAND_LINE_MAX)) || ((NULL != verb) && (COMMAND_VERB_MAX <= strnlen(verb, COMMAND_VERB_MAX))) || ((NULL == reply) && (0U < reply_cap)) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, line is NULL or 256 bytes or more, verb is 32 or more, or reply is NULL with a cap");
     }
@@ -1073,7 +1073,7 @@ kode_status_t fck_sys_power(QActive *me, fck_chip_t chip, bool on)
 
 kode_status_t fck_sys_firmware(QActive *me, fck_chip_t chip, fck_firmware_t *out)
 {
-    if ( !chip_ok(chip) || NULL == out )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
@@ -1091,7 +1091,7 @@ kode_status_t fck_sys_firmware(QActive *me, fck_chip_t chip, fck_firmware_t *out
 kode_status_t fck_sys_flash(QActive *me, fck_chip_t chip, const fck_image_t *img, size_t n,
                             fck_flash_report_t *rep)
 {
-    if ( !chip_ok(chip) || NULL == img || 0U == n )
+    if ( !chip_ok(chip) || (NULL == img) || (0U == n) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, img is NULL, or n is 0");
     }
@@ -1110,7 +1110,7 @@ kode_status_t fck_sys_flash(QActive *me, fck_chip_t chip, const fck_image_t *img
 
 kode_status_t fck_sys_rescue_probe(QActive *me, fck_chip_t chip, fck_rescue_report_t *out)
 {
-    if ( !chip_ok(chip) || NULL == out )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
@@ -1140,7 +1140,7 @@ kode_status_t fck_sys_wifi_scan(QActive *me, fck_band_t band)
 kode_status_t fck_sys_wifi_channels(QActive *me, fck_band_t band, uint16_t dwell_ms,
                                     fck_wifi_channel_t *out, size_t cap)
 {
-    if ( NULL == out || 0U == cap )
+    if ( (NULL == out) || (0U == cap) )
     {
         return deny("out is NULL, or cap is 0");
     }
@@ -1186,7 +1186,7 @@ kode_status_t fck_sys_gnss_end(QActive *me)
 kode_status_t fck_sys_radio_spectrum(QActive *me, uint16_t first_mhz, uint16_t last_mhz,
                                      uint32_t dwell_us, uint16_t sweeps, int8_t *dbm, size_t cap)
 {
-    if ( NULL == dbm || 0U == cap )
+    if ( (NULL == dbm) || (0U == cap) )
     {
         return deny("dbm is NULL, or cap is 0");
     }
@@ -1208,7 +1208,7 @@ kode_status_t fck_sys_radio_spectrum(QActive *me, uint16_t first_mhz, uint16_t l
 kode_status_t fck_sys_radio_sniff(QActive *me, uint16_t mhz, uint32_t ms, int8_t rssi_min,
                                   fck_radio_frame_t *out, size_t cap, fck_radio_sniff_statistics_t *stats)
 {
-    if ( NULL == out || 0U == cap )
+    if ( (NULL == out) || (0U == cap) )
     {
         return deny("out is NULL, or cap is 0");
     }
@@ -1294,7 +1294,7 @@ kode_status_t fck_sys_subghz_level(QActive *me, uint32_t hz, fck_subghz_bandwidt
 kode_status_t fck_sys_subghz_spectrum(QActive *me, uint32_t first_hz, uint32_t step_hz, uint16_t count,
                                       fck_subghz_bandwidth_t bw, int16_t *dbm, size_t cap)
 {
-    if ( NULL == dbm || 0U == cap )
+    if ( (NULL == dbm) || (0U == cap) )
     {
         return deny("dbm is NULL, or cap is 0");
     }
@@ -1332,7 +1332,7 @@ kode_status_t fck_sys_subghz_find(QActive *me, uint32_t ms, fck_subghz_hit_t *hi
 
 kode_status_t fck_sys_subghz_capture(QActive *me, uint32_t hz, uint32_t ms, int32_t *us, size_t cap)
 {
-    if ( NULL == us || 0U == cap )
+    if ( (NULL == us) || (0U == cap) )
     {
         return deny("us is NULL, or cap is 0");
     }
@@ -1353,7 +1353,7 @@ kode_status_t fck_sys_subghz_packet_receive(QActive *me, uint32_t hz,
                                             const fck_subghz_packet_settings_t *settings, uint32_t ms,
                                             fck_subghz_packet_t *packets, size_t cap)
 {
-    if ( NULL == settings || NULL == packets || 0U == cap )
+    if ( (NULL == settings) || (NULL == packets) || (0U == cap) )
     {
         return deny("settings or packets is NULL, or cap is 0");
     }
@@ -1373,7 +1373,7 @@ kode_status_t fck_sys_subghz_packet_receive(QActive *me, uint32_t hz,
 
 kode_status_t fck_sys_subghz_send_raw(QActive *me, uint32_t hz, const int32_t *us, size_t n, uint8_t repeats)
 {
-    if ( NULL == us || 0U == n )
+    if ( (NULL == us) || (0U == n) )
     {
         return deny("us is NULL, or n is 0");
     }
@@ -1411,7 +1411,7 @@ kode_status_t fck_sys_subghz_send_code(QActive *me, uint32_t hz, const fck_subgh
 kode_status_t fck_sys_subghz_packet_send(QActive *me, uint32_t hz, const fck_subghz_packet_settings_t *settings,
                                          const uint8_t *bytes, uint8_t length, uint8_t repeats)
 {
-    if ( NULL == settings || NULL == bytes || 0U == length || FCK_SUBGHZ_PACKET_MAX < length )
+    if ( (NULL == settings) || (NULL == bytes) || (0U == length) || (FCK_SUBGHZ_PACKET_MAX < length) )
     {
         return deny("settings or bytes is NULL, or length is 0 or above FCK_SUBGHZ_PACKET_MAX");
     }
@@ -1504,7 +1504,7 @@ kode_status_t fck_sys_subscribe(QActive *me)
             free_slot = -2;
             break;
         }
-        if ( NULL == s_subscriber[i] && -1 == free_slot )
+        if ( (NULL == s_subscriber[i]) && (-1 == free_slot) )
         {
             free_slot = (int)i;
         }

@@ -36,7 +36,7 @@
 _Static_assert(FCK_SUBGHZ_FRAME_RUNS == FCK_DRV_OOK_FRAME_RUNS, "a frame's runs, in both layers");
 _Static_assert(FCK_SUBGHZ_TE_MIN_US == FCK_DRV_OOK_TE_MIN_US, "the shortest te, in both layers");
 _Static_assert(FCK_SUBGHZ_TE_MAX_US == FCK_DRV_OOK_TE_MAX_US, "the longest te, in both layers");
-_Static_assert(FCK_SUBGHZ_FILE_RAW_MAX(0U) == FCK_DRV_SUBGHZ_FILE_RAW_MAX(0U) && FCK_SUBGHZ_FILE_RAW_MAX(4097U) == FCK_DRV_SUBGHZ_FILE_RAW_MAX(4097U),
+_Static_assert((FCK_SUBGHZ_FILE_RAW_MAX(0U) == FCK_DRV_SUBGHZ_FILE_RAW_MAX(0U)) && (FCK_SUBGHZ_FILE_RAW_MAX(4097U) == FCK_DRV_SUBGHZ_FILE_RAW_MAX(4097U)),
                "a RAW file's size, in both layers");
 _Static_assert(FCK_SUBGHZ_FILE_CODE_MAX == FCK_DRV_SUBGHZ_FILE_CODE_MAX, "a code file's size, in both layers");
 _Static_assert(FCK_SUBGHZ_PACKET_MAX == FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX, "a packet's bytes, in both layers");
@@ -189,7 +189,7 @@ static kode_status_t run(fck_aos_job_fn fn, job_t *j)
     j->cut                 = false;
     j->mark                = fck_aos_cancel_mark();
     kode_status_t const st = fck_aos_run_job_without_chips(fn, j, FREE_MS);
-    if ( KODE_OK == st && fck_aos_cancelled(j->mark) )
+    if ( (KODE_OK == st) && fck_aos_cancelled(j->mark) )
     {
         return fck_fail(KODE_DENIED, FCK_WHY_CANCELLED);     /* fck_core_cancel() ended it: what it gathered is not given */
     }
@@ -308,7 +308,7 @@ static kode_status_t send_job(void *arg, const fck_aos_job_context_t *job)
 kode_status_t fck_core_subghz_level(uint32_t hz, fck_subghz_bandwidth_t bw, int16_t *dbm)
 {
     job_t j = { .hz = hz, .dbm = dbm };
-    if ( NULL == dbm || !filter_of(bw, &j.filter) )
+    if ( (NULL == dbm) || !filter_of(bw, &j.filter) )
     {
         return fck_fail(KODE_DENIED, "dbm is NULL, or bw is not an fck_subghz_bandwidth_t");
     }
@@ -319,7 +319,7 @@ kode_status_t fck_core_subghz_spectrum(uint32_t first_hz, uint32_t step_hz, uint
                                        fck_subghz_bandwidth_t bw, int16_t *dbm, size_t cap, size_t *n)
 {
     job_t j = { .hz = first_hz, .step_hz = step_hz, .count = count, .dbm = dbm, .n = n };
-    if ( NULL == dbm || NULL == n || 0U == count || FCK_SUBGHZ_POINTS_MAX < count || cap < count || !filter_of(bw, &j.filter) )
+    if ( (NULL == dbm) || (NULL == n) || (0U == count) || (FCK_SUBGHZ_POINTS_MAX < count) || (cap < count) || !filter_of(bw, &j.filter) )
     {
         return fck_fail(KODE_DENIED, "dbm or n is NULL, count is 0 or above FCK_SUBGHZ_POINTS_MAX, cap is below count, or bw is not an fck_subghz_bandwidth_t");
     }
@@ -329,7 +329,7 @@ kode_status_t fck_core_subghz_spectrum(uint32_t first_hz, uint32_t step_hz, uint
 kode_status_t fck_core_subghz_find(uint32_t ms, fck_subghz_hit_t *hit)
 {
     job_t j = { .ms = ms, .hit = hit };
-    if ( NULL == hit || FCK_SUBGHZ_MS_MAX < ms )
+    if ( (NULL == hit) || (FCK_SUBGHZ_MS_MAX < ms) )
     {
         return fck_fail(KODE_DENIED, "hit is NULL, or ms is above FCK_SUBGHZ_MS_MAX");
     }
@@ -339,7 +339,7 @@ kode_status_t fck_core_subghz_find(uint32_t ms, fck_subghz_hit_t *hit)
 kode_status_t fck_core_subghz_capture(uint32_t hz, uint32_t ms, int32_t *us, size_t cap, size_t *n)
 {
     job_t j = { .hz = hz, .ms = ms, .us = us, .cap = cap, .n = n };
-    if ( NULL == us || 0U == cap || NULL == n || FCK_SUBGHZ_MS_MAX < ms )
+    if ( (NULL == us) || (0U == cap) || (NULL == n) || (FCK_SUBGHZ_MS_MAX < ms) )
     {
         return fck_fail(KODE_DENIED, "us or n is NULL, cap is 0, or ms is above FCK_SUBGHZ_MS_MAX");
     }
@@ -348,7 +348,7 @@ kode_status_t fck_core_subghz_capture(uint32_t hz, uint32_t ms, int32_t *us, siz
 
 kode_status_t fck_core_subghz_listen_start(uint32_t hz)
 {
-    if ( FCK_SUBGHZ_HOP != hz && !fck_drv_cc1101_tunes(hz) )
+    if ( (FCK_SUBGHZ_HOP != hz) && !fck_drv_cc1101_tunes(hz) )
     {
         return fck_fail(KODE_DENIED, "hz is not a frequency the CC1101 tunes, nor FCK_SUBGHZ_HOP");
     }
@@ -366,7 +366,7 @@ kode_status_t fck_core_subghz_listen_start(uint32_t hz)
 kode_status_t fck_core_subghz_listen_read(uint32_t after, uint32_t ms, int32_t *us, size_t cap, size_t *n,
                                           fck_subghz_heard_t *heard)
 {
-    if ( NULL == us || 0U == cap || NULL == n || NULL == heard || FCK_SUBGHZ_MS_MAX < ms )
+    if ( (NULL == us) || (0U == cap) || (NULL == n) || (NULL == heard) || (FCK_SUBGHZ_MS_MAX < ms) )
     {
         return fck_fail(KODE_DENIED, "us, n or heard is NULL, cap is 0, or ms is above FCK_SUBGHZ_MS_MAX");
     }
@@ -418,7 +418,7 @@ kode_status_t fck_core_subghz_listen_stop(void)
 
 kode_status_t fck_core_subghz_frequencies(uint32_t *hz, size_t cap, size_t *n)
 {
-    if ( NULL == hz || NULL == n || FCK_SUBGHZ_FREQUENCIES > cap )
+    if ( (NULL == hz) || (NULL == n) || (FCK_SUBGHZ_FREQUENCIES > cap) )
     {
         return fck_fail(KODE_DENIED, "hz or n is NULL, or cap is below FCK_SUBGHZ_FREQUENCIES");
     }
@@ -434,7 +434,7 @@ kode_status_t fck_core_subghz_frequencies(uint32_t *hz, size_t cap, size_t *n)
 kode_status_t fck_core_subghz_decode(const int32_t *us, size_t n, fck_subghz_code_t *out,
                                      size_t cap, size_t *got)
 {
-    if ( NULL == out || 0U == cap || NULL == got || (NULL == us && 0U < n) )
+    if ( (NULL == out) || (0U == cap) || (NULL == got) || ((NULL == us) && (0U < n)) )
     {
         return fck_fail(KODE_DENIED, "out or got is NULL, cap is 0, or us is NULL with n above 0");
     }
@@ -458,7 +458,7 @@ kode_status_t fck_core_subghz_decode(const int32_t *us, size_t n, fck_subghz_cod
 kode_status_t fck_core_subghz_decode_rolling(const int32_t *us, size_t n, fck_subghz_rolling_t *out, size_t cap,
                                              size_t *got)
 {
-    if ( NULL == out || 0U == cap || NULL == got || (NULL == us && 0U < n) )
+    if ( (NULL == out) || (0U == cap) || (NULL == got) || ((NULL == us) && (0U < n)) )
     {
         return fck_fail(KODE_DENIED, "out or got is NULL, cap is 0, or us is NULL with n above 0");
     }
@@ -489,7 +489,7 @@ kode_status_t fck_core_subghz_encode(const fck_subghz_code_t *code, uint8_t fram
                                      size_t cap, size_t *n)
 {
     fck_drv_ook_protocol_t proto;
-    if ( NULL == code || NULL == us || NULL == n || 0U == frames || FCK_SUBGHZ_FRAMES_MAX < frames || !code_to_runs_driver(code, &proto) )
+    if ( (NULL == code) || (NULL == us) || (NULL == n) || (0U == frames) || (FCK_SUBGHZ_FRAMES_MAX < frames) || !code_to_runs_driver(code, &proto) )
     {
         return fck_fail(KODE_DENIED, "code, us or n is NULL, frames is 0 or above FCK_SUBGHZ_FRAMES_MAX, or the code is not one the SDK encodes");
     }
@@ -541,7 +541,7 @@ bool fck_subghz_is_rolling(const int32_t *us, size_t n)
 kode_status_t fck_core_subghz_send_raw(uint32_t hz, const int32_t *us, size_t n, uint8_t repeats)
 {
     job_t j = { .hz = hz, .tx_us = us, .tx_n = n, .repeats = repeats };
-    if ( NULL == us || 0U == n || 0U == repeats || FCK_SUBGHZ_SEND_REPEATS_MAX < repeats || !fck_drv_subghz_scan_may_transmit(hz) )
+    if ( (NULL == us) || (0U == n) || (0U == repeats) || (FCK_SUBGHZ_SEND_REPEATS_MAX < repeats) || !fck_drv_subghz_scan_may_transmit(hz) )
     {
         return fck_fail(KODE_DENIED, "us is NULL, n or repeats is 0, repeats is above FCK_SUBGHZ_SEND_REPEATS_MAX, or hz is not a frequency the SDK transmits on");
     }
@@ -562,7 +562,7 @@ kode_status_t fck_core_subghz_send_raw(uint32_t hz, const int32_t *us, size_t n,
 kode_status_t fck_core_subghz_send_code(uint32_t hz, const fck_subghz_code_t *code, uint8_t frames)
 {
     fck_drv_ook_protocol_t proto;
-    if ( NULL == code || 0U == frames || FCK_SUBGHZ_FRAMES_MAX < frames || !code_to_runs_driver(code, &proto) || !fck_drv_subghz_scan_may_transmit(hz) )
+    if ( (NULL == code) || (0U == frames) || (FCK_SUBGHZ_FRAMES_MAX < frames) || !code_to_runs_driver(code, &proto) || !fck_drv_subghz_scan_may_transmit(hz) )
     {
         return fck_fail(KODE_DENIED, "code is NULL, frames is 0 or above FCK_SUBGHZ_FRAMES_MAX, the code is not one the SDK sends, or hz is not a frequency the SDK transmits on");
     }
@@ -613,7 +613,7 @@ kode_status_t fck_core_subghz_code_to_file(uint32_t hz, const fck_subghz_code_t 
     fck_drv_ook_protocol_t proto;
     fck_drv_ook_protocol_t again;
     /* What the reader accepts back: the name, the bits and a key the protocol can send (no PT2262 pair 10). */
-    if ( NULL == code || NULL == length || !code_to_runs_driver(code, &proto) || !fck_drv_ook_from_name(fck_drv_ook_name(proto), code->bits, code->key, &again) || again != proto )
+    if ( (NULL == code) || (NULL == length) || !code_to_runs_driver(code, &proto) || !fck_drv_ook_from_name(fck_drv_ook_name(proto), code->bits, code->key, &again) || (again != proto) )
     {
         return fck_fail(KODE_DENIED, "code or length is NULL, or the code is not one the SDK writes, its te included");
     }
@@ -631,7 +631,7 @@ kode_status_t fck_core_subghz_from_file(const char *text, size_t length, fck_sub
                                         size_t cap, size_t *n)
 {
     fck_drv_subghz_file_t f;
-    if ( NULL == file || NULL == n || !fck_drv_subghz_file_read(text, length, &f, us, cap) )
+    if ( (NULL == file) || (NULL == n) || !fck_drv_subghz_file_read(text, length, &f, us, cap) )
     {
         return fck_fail(KODE_DENIED, "file or n is NULL, or the text is not a .ksub file the SDK reads");
     }
@@ -665,7 +665,7 @@ kode_status_t fck_core_subghz_packet_receive(uint32_t hz, const fck_subghz_packe
                                              uint32_t ms, fck_subghz_packet_t *packets, size_t cap,
                                              size_t *got)
 {
-    if ( NULL == settings || NULL == packets || NULL == got || 0U == cap || FCK_SUBGHZ_PACKETS_MAX < cap || FCK_SUBGHZ_MS_MAX < ms || (FCK_SUBGHZ_2FSK != settings->modulation && FCK_SUBGHZ_GFSK != settings->modulation) )
+    if ( (NULL == settings) || (NULL == packets) || (NULL == got) || (0U == cap) || (FCK_SUBGHZ_PACKETS_MAX < cap) || (FCK_SUBGHZ_MS_MAX < ms) || ((FCK_SUBGHZ_2FSK != settings->modulation) && (FCK_SUBGHZ_GFSK != settings->modulation)) )
     {
         return fck_fail(KODE_DENIED, "settings, packets or got is NULL, cap is 0 or above FCK_SUBGHZ_PACKETS_MAX, ms is above FCK_SUBGHZ_MS_MAX, or the modulation is not 2-FSK or GFSK");
     }

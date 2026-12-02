@@ -198,9 +198,9 @@ enum FckSysSignals
     FCK_SIG_END     /**< Not a signal: one past the last. */
 };
 
-_Static_assert((unsigned)FCK_SIG_END - (unsigned)FCK_SIG_FIRST <= 90U,
+_Static_assert(((unsigned)FCK_SIG_END - (unsigned)FCK_SIG_FIRST) <= 90U,
                "the app's signals fit in the 90 below the owner's");
-_Static_assert((unsigned)FCK_SIG_FIRST + 100U < 0xFFFFU, "the signals fit in a QSignal (16 bits)");
+_Static_assert(((unsigned)FCK_SIG_FIRST + 100U) < 0xFFFFU, "the signals fit in a QSignal (16 bits)");
 _Static_assert(CONFIG_FCK_SIG_OFFSET >= 1000, "CONFIG_FCK_SIG_OFFSET must leave the app its own 1000 above MAX_SIG");
 
 /* ---- Limits --------------------------------------------------------------- */

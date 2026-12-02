@@ -106,7 +106,7 @@ static fck_flash_step_t c5_step(kode_status_t st, const fck_drv_c5_rom_report_t 
 
 static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report_t *rep)
 {
-    if ( 0U == n || FCK_DRV_C5_ROM_PARTS_MAX < n )
+    if ( (0U == n) || (FCK_DRV_C5_ROM_PARTS_MAX < n) )
     {
         note_set(rep, "the C5 takes one to eight images");
         return fck_fail(KODE_DENIED, "the C5 takes one to eight images");
@@ -157,7 +157,7 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
     else
     {
         rep->failed = j.rom.failed;
-        for ( int i = 0; i < j.rom.failed && (size_t)i < n; i++ )
+        for ( int i = 0; (i < j.rom.failed) && ((size_t)i < n); i++ )
         {
             rep->written += parts[i].size;
         }
@@ -253,7 +253,7 @@ static const char *loader_note(const fck_drv_nrf_dfu_report_t *r)
 
 static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_report_t *rep)
 {
-    if ( 1U != n || NULL == img->data || 0U == img->len || 0U != img->inflated_len || NULL != img->md5 || FCK_BSP_NRF_SLOT0 != img->addr )
+    if ( (1U != n) || (NULL == img->data) || (0U == img->len) || (0U != img->inflated_len) || (NULL != img->md5) || (FCK_BSP_NRF_SLOT0 != img->addr) )
     {
         note_set(rep, "the nRF takes one image, at FCK_BSP_NRF_SLOT0");
         return fck_fail(KODE_DENIED, "the nRF takes one image, at FCK_BSP_NRF_SLOT0: it is written through MCUboot's recovery only");
@@ -318,7 +318,7 @@ kode_status_t fck_core_flash(fck_chip_t chip, const fck_image_t *img, size_t n,
 {
     fck_flash_report_t dummy;
     rep = (NULL != rep) ? rep : &dummy;
-    if ( (FCK_C5 != chip && FCK_NRF != chip) || NULL == img )
+    if ( ((FCK_C5 != chip) && (FCK_NRF != chip)) || (NULL == img) )
     {
         memset(rep, 0, sizeof(*rep));
         rep->failed = -1;

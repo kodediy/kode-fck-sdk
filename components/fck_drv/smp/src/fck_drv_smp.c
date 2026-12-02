@@ -43,33 +43,33 @@ static size_t b64_encode(const uint8_t *in, size_t n, uint8_t *out)
     for ( size_t i = 0U; i < n; i += 3U )
     {
         uint32_t v = (uint32_t)in[i] << 16;
-        if ( i + 1U < n )
+        if ( (i + 1U) < n )
         {
             v |= (uint32_t)in[i + 1U] << 8;
         }
-        if ( i + 2U < n )
+        if ( (i + 2U) < n )
         {
             v |= in[i + 2U];
         }
         out[o++] = (uint8_t)B64[(v >> 18) & 63U];
         out[o++] = (uint8_t)B64[(v >> 12) & 63U];
-        out[o++] = (i + 1U < n) ? (uint8_t)B64[(v >> 6) & 63U] : (uint8_t)'=';
-        out[o++] = (i + 2U < n) ? (uint8_t)B64[v & 63U] : (uint8_t)'=';
+        out[o++] = ((i + 1U) < n) ? (uint8_t)B64[(v >> 6) & 63U] : (uint8_t)'=';
+        out[o++] = ((i + 2U) < n) ? (uint8_t)B64[v & 63U] : (uint8_t)'=';
     }
     return o;
 }
 
 static int b64_value(uint8_t c)
 {
-    if ( 'A' <= c && 'Z' >= c )
+    if ( ('A' <= c) && ('Z' >= c) )
     {
         return c - 'A';
     }
-    if ( 'a' <= c && 'z' >= c )
+    if ( ('a' <= c) && ('z' >= c) )
     {
         return c - 'a' + 26;
     }
-    if ( '0' <= c && '9' >= c )
+    if ( ('0' <= c) && ('9' >= c) )
     {
         return c - '0' + 52;
     }
@@ -98,19 +98,19 @@ static bool b64_decode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, si
         size_t pad = 0U;
         for ( size_t k = 0U; 4U > k; k++ )
         {
-            if ( '=' == in[i + k] && i + 4U == n && 2U <= k )
+            if ( ('=' == in[i + k]) && ((i + 4U) == n) && (2U <= k) )
             {
                 v[k] = 0;
                 pad++;
             }
-            else if ( 0U < pad || 0 > (v[k] = b64_value(in[i + k])) )
+            else if ( (0U < pad) || (0 > (v[k] = b64_value(in[i + k]))) )
             {
                 return false;
             }
         }
         uint32_t const w     = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) | (uint32_t)v[3];
         size_t const   bytes = 3U - pad;
-        if ( o + bytes > cap )
+        if ( (o + bytes) > cap )
         {
             return false;
         }
@@ -226,7 +226,7 @@ static wr_t body(fck_drv_smp_request_t *r)
 
 kode_status_t fck_drv_smp_request_echo(fck_drv_smp_request_t *r, uint8_t seq, const char *s)
 {
-    if ( NULL == r || NULL == s || ECHO_MAX < strlen(s) )
+    if ( (NULL == r) || (NULL == s) || (ECHO_MAX < strlen(s)) )
     {
         return KODE_DENIED;
     }
@@ -251,11 +251,11 @@ kode_status_t fck_drv_smp_request_state(fck_drv_smp_request_t *r, uint8_t seq)
 kode_status_t fck_drv_smp_request_upload(fck_drv_smp_request_t *r, uint8_t seq, const uint8_t *img, size_t len,
                                          size_t off, size_t *took)
 {
-    if ( NULL == r || NULL == img || NULL == took || 0U == len || off >= len )
+    if ( (NULL == r) || (NULL == img) || (NULL == took) || (0U == len) || (off >= len) )
     {
         return KODE_DENIED;
     }
-    size_t const k = (FCK_DRV_SMP_CHUNK > len - off) ? len - off : FCK_DRV_SMP_CHUNK;
+    size_t const k = (FCK_DRV_SMP_CHUNK > (len - off)) ? len - off : FCK_DRV_SMP_CHUNK;
     wr_t         w = body(r);
     head(&w, 5U, (0U == off) ? 4U : 2U);
     if ( 0U == off )
@@ -280,7 +280,7 @@ kode_status_t fck_drv_smp_request_upload(fck_drv_smp_request_t *r, uint8_t seq, 
 kode_status_t fck_drv_smp_request_test(fck_drv_smp_request_t *r, uint8_t seq, const uint8_t *hash,
                                        size_t hash_len)
 {
-    if ( NULL == r || NULL == hash || 0U == hash_len || FCK_DRV_SMP_HASH_MAX < hash_len )
+    if ( (NULL == r) || (NULL == hash) || (0U == hash_len) || (FCK_DRV_SMP_HASH_MAX < hash_len) )
     {
         return KODE_DENIED;
     }
@@ -319,7 +319,7 @@ kode_status_t fck_drv_smp_request_reset(fck_drv_smp_request_t *r, uint8_t seq)
 
 size_t fck_drv_smp_frame(const fck_drv_smp_request_t *r, uint8_t *out, size_t cap)
 {
-    if ( NULL == r || NULL == out || HDR > r->len || FCK_DRV_SMP_PACKET_MAX < r->len )
+    if ( (NULL == r) || (NULL == out) || (HDR > r->len) || (FCK_DRV_SMP_PACKET_MAX < r->len) )
     {
         return 0U;
     }
@@ -335,8 +335,8 @@ size_t fck_drv_smp_frame(const fck_drv_smp_request_t *r, uint8_t *out, size_t ca
     size_t       o   = 0U;
     for ( size_t off = 0U; off < n; off += FCK_DRV_SMP_BASE64_PER )
     {
-        size_t const k = (FCK_DRV_SMP_BASE64_PER > n - off) ? n - off : FCK_DRV_SMP_BASE64_PER;
-        if ( o + k + 3U > cap )
+        size_t const k = (FCK_DRV_SMP_BASE64_PER > (n - off)) ? n - off : FCK_DRV_SMP_BASE64_PER;
+        if ( (o + k + 3U) > cap )
         {
             return 0U;
         }
@@ -361,7 +361,7 @@ void fck_drv_smp_receive_init(fck_drv_smp_receive_t *rx)
 
 static bool starts(uint8_t a, uint8_t b)
 {
-    return (0x06U == a && 0x09U == b) || (0x04U == a && 0x14U == b);
+    return ((0x06U == a) && (0x09U == b)) || ((0x04U == a) && (0x14U == b));
 }
 
 /* One whole line that starts as a frame's piece does. */
@@ -378,7 +378,7 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
         return 0U;
     }
     size_t k = rx->ln - 2U;
-    while ( 0U < k && '\r' == rx->line[2U + k - 1U] )
+    while ( (0U < k) && ('\r' == rx->line[2U + k - 1U]) )
     {
         k--;
     }
@@ -395,7 +395,7 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
         return 0U;
     }
     size_t const want = (((size_t)rx->acc[0] << 8) | rx->acc[1]) + 2U;
-    if ( HDR + 4U > want || want > sizeof(rx->acc) )
+    if ( ((HDR + 4U) > want) || (want > sizeof(rx->acc)) )
     {
         rx->dropped++;
         rx->in_pkt = false;
@@ -408,7 +408,7 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
     rx->in_pkt         = false;
     size_t const   pn  = want - 4U;
     uint16_t const crc = (uint16_t)(((uint16_t)rx->acc[want - 2U] << 8) | rx->acc[want - 1U]);
-    if ( rx->an != want || crc16_xmodem(rx->acc + 2, pn) != crc || pn > cap )
+    if ( (rx->an != want) || (crc16_xmodem(rx->acc + 2, pn) != crc) || (pn > cap) )
     {
         rx->dropped++;
         return 0U;
@@ -419,7 +419,7 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
 
 size_t fck_drv_smp_receive_byte(fck_drv_smp_receive_t *rx, uint8_t b, uint8_t *out, size_t cap)
 {
-    if ( NULL == rx || NULL == out )
+    if ( (NULL == rx) || (NULL == out) )
     {
         return 0U;
     }
@@ -449,7 +449,7 @@ size_t fck_drv_smp_receive_byte(fck_drv_smp_receive_t *rx, uint8_t b, uint8_t *o
         return 0U;
     }
     size_t n = 0U;
-    if ( !rx->over && 2U <= rx->ln && starts(rx->line[0], rx->line[1]) )
+    if ( !rx->over && (2U <= rx->ln) && starts(rx->line[0], rx->line[1]) )
     {
         n = rx_line(rx, out, cap);
     }
@@ -599,7 +599,7 @@ typedef struct
 /* The initial byte and its argument. An indefinite length is *indef. */
 static bool rd_head(rd_t *r, uint8_t *major, uint64_t *arg, bool *indef)
 {
-    if ( r->bad || r->i >= r->n )
+    if ( r->bad || (r->i >= r->n) )
     {
         r->bad = true;
         return false;
@@ -622,7 +622,7 @@ static bool rd_head(rd_t *r, uint8_t *major, uint64_t *arg, bool *indef)
                                     : (26U == ai)   ? 4U
                                     : (27U == ai)   ? 8U
                                                     : 0U;
-    if ( 0U == k || r->i + k > r->n )
+    if ( (0U == k) || ((r->i + k) > r->n) )
     {
         r->bad = true;
         return false;
@@ -638,17 +638,17 @@ static bool rd_head(rd_t *r, uint8_t *major, uint64_t *arg, bool *indef)
 
 static bool at_break(const rd_t *r)
 {
-    return r->i < r->n && 0xFFU == r->p[r->i];
+    return (r->i < r->n) && (0xFFU == r->p[r->i]);
 }
 
 static bool is_key(const char *key, const char *name)
 {
-    return NULL != key && 0 == strcmp(key, name);
+    return (NULL != key) && (0 == strcmp(key, name));
 }
 
 static void keep_text(char *dst, size_t cap, const uint8_t *s, size_t n)
 {
-    size_t const k = (n < cap - 1U) ? n : cap - 1U;
+    size_t const k = (n < (cap - 1U)) ? n : cap - 1U;
     memcpy(dst, s, k);
     dst[k] = '\0';
 }
@@ -662,7 +662,7 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
     uint8_t  major;
     uint64_t v;
     bool     indef;
-    if ( DEPTH_MAX < depth || !rd_head(r, &major, &v, &indef) )
+    if ( (DEPTH_MAX < depth) || !rd_head(r, &major, &v, &indef) )
     {
         r->bad = true;
         return;
@@ -681,17 +681,17 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
                 return;   /* no key this file keeps is that large */
             }
             int32_t const s = (0U == major) ? (int32_t)v : -1 - (int32_t)v;
-            if ( (MAP_TOP == kind || MAP_ERR == kind) && is_key(key, "rc") )
+            if ( ((MAP_TOP == kind) || (MAP_ERR == kind)) && is_key(key, "rc") )
             {
                 o->has_rc = true;
                 o->rc     = s;
             }
-            else if ( MAP_TOP == kind && is_key(key, "off") && 0U == major )
+            else if ( (MAP_TOP == kind) && is_key(key, "off") && (0U == major) )
             {
                 o->has_off = true;
                 o->off     = (uint32_t)v;
             }
-            else if ( MAP_IMAGE == kind && is_key(key, "slot") && 0 <= s && INT8_MAX >= s )
+            else if ( (MAP_IMAGE == kind) && is_key(key, "slot") && (0 <= s) && (INT8_MAX >= s) )
             {
                 o->image[img].slot = (int8_t)s;
             }
@@ -699,30 +699,30 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
         }
         case 2U:
         case 3U: {
-            if ( indef || v > r->n - r->i )
+            if ( indef || (v > r->n - r->i) )
             {
                 r->bad = true;   /* chunked strings: no server here writes them */
                 return;
             }
             const uint8_t *const s = r->p + r->i;
             r->i += (size_t)v;
-            if ( 2U == major && MAP_IMAGE == kind && is_key(key, "hash") && FCK_DRV_SMP_HASH_MAX >= v )
+            if ( (2U == major) && (MAP_IMAGE == kind) && is_key(key, "hash") && (FCK_DRV_SMP_HASH_MAX >= v) )
             {
                 memcpy(o->image[img].hash, s, (size_t)v);
                 o->image[img].hash_len = (uint8_t)v;
             }
-            else if ( 3U == major && MAP_IMAGE == kind && is_key(key, "version") )
+            else if ( (3U == major) && (MAP_IMAGE == kind) && is_key(key, "version") )
             {
                 keep_text(o->image[img].version, sizeof(o->image[img].version), s, (size_t)v);
             }
-            else if ( 3U == major && MAP_TOP == kind && is_key(key, "r") )
+            else if ( (3U == major) && (MAP_TOP == kind) && is_key(key, "r") )
             {
                 keep_text(o->echo, sizeof(o->echo), s, (size_t)v);
             }
             return;
         }
         case 4U: {
-            bool const images = (MAP_TOP == kind && is_key(key, "images"));
+            bool const images = ((MAP_TOP == kind) && is_key(key, "images"));
             for ( uint64_t j = 0U; !r->bad && (indef ? !at_break(r) : j < v); j++ )
             {
                 if ( r->i >= r->n )
@@ -730,7 +730,7 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
                     r->bad = true;
                     return;
                 }
-                if ( images && 5U == (r->p[r->i] >> 5) && FCK_DRV_SMP_IMAGES_MAX > o->images )
+                if ( images && (5U == (r->p[r->i] >> 5)) && (FCK_DRV_SMP_IMAGES_MAX > o->images) )
                 {
                     uint8_t  m;
                     uint64_t mv;
@@ -752,7 +752,7 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
             return;
         }
         case 5U:
-            rd_entries(r, o, (MAP_TOP == kind && is_key(key, "err")) ? MAP_ERR : MAP_OTHER, img,
+            rd_entries(r, o, ((MAP_TOP == kind) && is_key(key, "err")) ? MAP_ERR : MAP_OTHER, img,
                        depth + 1, v, indef);
             return;
         case 6U:
@@ -764,7 +764,7 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
                 r->bad = true;   /* a break where a value should be */
                 return;
             }
-            if ( MAP_IMAGE == kind && (20U == v || 21U == v) )
+            if ( (MAP_IMAGE == kind) && ((20U == v) || (21U == v)) )
             {
                 bool const b = (21U == v);
                 if ( is_key(key, "active") )
@@ -802,7 +802,7 @@ static void rd_entries(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, 
     {
         if ( r->i >= r->n )
         {
-            if ( !(indef && 0 == depth) )
+            if ( !(indef && (0 == depth)) )
             {
                 r->bad = true;
             }
@@ -810,12 +810,12 @@ static void rd_entries(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, 
         }
         char          key[16] = "";
         uint8_t const ib      = r->p[r->i];
-        if ( 3U == (ib >> 5) && 31U != (ib & 31U) )
+        if ( (3U == (ib >> 5)) && (31U != (ib & 31U)) )
         {
             uint8_t  km;
             uint64_t kl;
             bool     ki;
-            if ( !rd_head(r, &km, &kl, &ki) || kl > r->n - r->i )
+            if ( !rd_head(r, &km, &kl, &ki) || (kl > r->n - r->i) )
             {
                 r->bad = true;
                 return;
@@ -832,7 +832,7 @@ static void rd_entries(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, 
         }
         rd_value(r, o, kind, img, ('\0' != key[0]) ? key : NULL, depth + 1);
     }
-    if ( indef && !r->bad && r->i < r->n )
+    if ( indef && !r->bad && (r->i < r->n) )
     {
         r->i++;   /* the break */
     }
@@ -840,7 +840,7 @@ static void rd_entries(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, 
 
 bool fck_drv_smp_parse(const uint8_t *pkt, size_t n, fck_drv_smp_response_t *out)
 {
-    if ( NULL == pkt || NULL == out || HDR > n || (((size_t)pkt[2] << 8) | pkt[3]) != n - HDR )
+    if ( (NULL == pkt) || (NULL == out) || (HDR > n) || ((((size_t)pkt[2] << 8) | pkt[3]) != (n - HDR)) )
     {
         return false;
     }
@@ -856,7 +856,7 @@ bool fck_drv_smp_parse(const uint8_t *pkt, size_t n, fck_drv_smp_response_t *out
         uint8_t  major;
         uint64_t v;
         bool     indef;
-        if ( !rd_head(&r, &major, &v, &indef) || 5U != major )
+        if ( !rd_head(&r, &major, &v, &indef) || (5U != major) )
         {
             return false;
         }
@@ -872,7 +872,7 @@ bool fck_drv_smp_parse(const uint8_t *pkt, size_t n, fck_drv_smp_response_t *out
 
 bool fck_drv_smp_answers(const fck_drv_smp_response_t *rsp, const fck_drv_smp_request_t *req)
 {
-    return NULL != rsp && NULL != req && HDR <= req->len && rsp->op == req->pkt[0] + 1U && rsp->group == (uint16_t)(((uint16_t)req->pkt[4] << 8) | req->pkt[5]) && rsp->seq == req->pkt[6] && rsp->id == req->pkt[7];
+    return (NULL != rsp) && (NULL != req) && (HDR <= req->len) && (rsp->op == (req->pkt[0] + 1U)) && (rsp->group == (uint16_t)(((uint16_t)req->pkt[4] << 8) | req->pkt[5])) && (rsp->seq == req->pkt[6]) && (rsp->id == req->pkt[7]);
 }
 
 const fck_drv_smp_image_t *fck_drv_smp_slot(const fck_drv_smp_response_t *rsp, int slot)
@@ -881,7 +881,7 @@ const fck_drv_smp_image_t *fck_drv_smp_slot(const fck_drv_smp_response_t *rsp, i
     {
         return NULL;
     }
-    for ( uint8_t k = 0U; k < rsp->images && FCK_DRV_SMP_IMAGES_MAX > k; k++ )
+    for ( uint8_t k = 0U; (k < rsp->images) && (FCK_DRV_SMP_IMAGES_MAX > k); k++ )
     {
         if ( rsp->image[k].slot == slot )
         {
@@ -910,28 +910,28 @@ static uint32_t le(const uint8_t *p, size_t n)
 static bool tlv_find(const uint8_t *img, size_t len, bool (*want)(uint32_t type), size_t max,
                      const uint8_t **val, size_t *val_len)
 {
-    if ( NULL == img || 32U > len || 0x96F3B83DU != le(img, 4U) )
+    if ( (NULL == img) || (32U > len) || (0x96F3B83DU != le(img, 4U)) )
     {
         return false;
     }
     size_t o = (size_t)le(img + 8, 2U) + (size_t)le(img + 12, 4U);
-    while ( o + 4U <= len )
+    while ( (o + 4U) <= len )
     {
         uint32_t const magic = le(img + o, 2U);
         size_t const   end   = o + le(img + o + 2U, 2U);
-        if ( (0x6907U != magic && 0x6908U != magic) || end > len || end < o + 4U )
+        if ( ((0x6907U != magic) && (0x6908U != magic)) || (end > len) || (end < (o + 4U)) )
         {
             return false;
         }
-        for ( size_t t = o + 4U; t + 4U <= end; )
+        for ( size_t t = o + 4U; (t + 4U) <= end; )
         {
             uint32_t const type = le(img + t, 2U);
             size_t const   l    = le(img + t + 2U, 2U);
-            if ( t + 4U + l > end )
+            if ( (t + 4U + l) > end )
             {
                 return false;
             }
-            if ( 0x6907U == magic && want(type) && 0U < l && l <= max )
+            if ( (0x6907U == magic) && want(type) && (0U < l) && (l <= max) )
             {
                 *val     = img + t + 4U;
                 *val_len = l;
@@ -947,13 +947,13 @@ static bool tlv_find(const uint8_t *img, size_t len, bool (*want)(uint32_t type)
 /* IMAGE_TLV_SHA256, _SHA384 and _SHA512. */
 static bool is_hash(uint32_t type)
 {
-    return 0x10U == type || 0x11U == type || 0x12U == type;
+    return (0x10U == type) || (0x11U == type) || (0x12U == type);
 }
 
 /* IMAGE_TLV_RSA2048_PSS, _ECDSA224, _ECDSA_SIG, _RSA3072_PSS and _ED25519. */
 static bool is_signature(uint32_t type)
 {
-    return 0x20U <= type && 0x24U >= type;
+    return (0x20U <= type) && (0x24U >= type);
 }
 
 static bool is_ed25519(uint32_t type)
@@ -963,7 +963,7 @@ static bool is_ed25519(uint32_t type)
 
 bool fck_drv_smp_image_hash(const uint8_t *img, size_t len, const uint8_t **hash, size_t *hash_len)
 {
-    if ( NULL == hash || NULL == hash_len )
+    if ( (NULL == hash) || (NULL == hash_len) )
     {
         return false;
     }
@@ -982,10 +982,10 @@ bool fck_drv_smp_image_suits(const uint8_t *img, size_t len, fck_drv_smp_loader_
     {
         /* It checks the SHA-256 and nothing else: a signature beside it
          * would be for another loader's hash. */
-        return 32U == n && !tlv_find(img, len, is_signature, 1024U, &v, &n);
+        return (32U == n) && !tlv_find(img, len, is_signature, 1024U, &v, &n);
     }
     /* A loader that answers no echo boots only an ED25519 signature. */
-    return FCK_DRV_SMP_LOADER_SIGNED == loader && 64U == n && tlv_find(img, len, is_ed25519, 1024U, &v, &n);
+    return (FCK_DRV_SMP_LOADER_SIGNED == loader) && (64U == n) && tlv_find(img, len, is_ed25519, 1024U, &v, &n);
 }
 
 /* The header's two sizes, checked against the bytes given: false for what is
@@ -1058,7 +1058,7 @@ bool fck_drv_smp_image_map(const uint8_t *img, size_t len, uint32_t *address)
     static const uint8_t MAGIC[8] = { 0x46U, 0x43U, 0x4BU, 0x4DU, 0x41U, 0x50U, 0x00U, 0x01U };
     size_t               code;
     size_t               code_len;
-    if ( NULL == address || !image_code(img, len, &code, &code_len) )
+    if ( (NULL == address) || !image_code(img, len, &code, &code_len) )
     {
         return false;
     }

@@ -34,7 +34,7 @@ static fck_aos_chip_t own_chip(fck_chip_t chip)
 
 static bool chip_ok(fck_chip_t chip)
 {
-    return FCK_C5 == chip || FCK_NRF == chip;
+    return (FCK_C5 == chip) || (FCK_NRF == chip);
 }
 
 kode_status_t fck_firmware_wait(fck_aos_chip_t chip, fck_aos_firmware_t *out)
@@ -117,7 +117,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
 
 kode_status_t fck_core_firmware(fck_chip_t chip, fck_firmware_t *out)
 {
-    if ( !chip_ok(chip) || NULL == out )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
@@ -222,7 +222,7 @@ uint8_t fck_header_position(uint8_t pos)
 kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *verb,
                                fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc)
 {
-    if ( !chip_ok(chip) || NULL == line )
+    if ( !chip_ok(chip) || (NULL == line) )
     {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or line is NULL");
     }

@@ -46,7 +46,7 @@ static uint32_t modem_distance(uint32_t a, uint32_t b)
 
 bool fck_drv_subghz_modem_baud(uint32_t baud, uint8_t *e, uint8_t *m, uint32_t *got)
 {
-    if ( NULL == e || NULL == m || NULL == got || FCK_DRV_SUBGHZ_MODEM_BAUD_MIN > baud || FCK_DRV_SUBGHZ_MODEM_BAUD_MAX < baud )
+    if ( (NULL == e) || (NULL == m) || (NULL == got) || (FCK_DRV_SUBGHZ_MODEM_BAUD_MIN > baud) || (FCK_DRV_SUBGHZ_MODEM_BAUD_MAX < baud) )
     {
         return false;
     }
@@ -70,7 +70,7 @@ bool fck_drv_subghz_modem_baud(uint32_t baud, uint8_t *e, uint8_t *m, uint32_t *
 
 bool fck_drv_subghz_modem_deviation(uint32_t hz, uint8_t *e, uint8_t *m, uint32_t *got)
 {
-    if ( NULL == e || NULL == m || NULL == got || FCK_DRV_SUBGHZ_MODEM_DEVIATION_MIN > hz || FCK_DRV_SUBGHZ_MODEM_DEVIATION_MAX < hz )
+    if ( (NULL == e) || (NULL == m) || (NULL == got) || (FCK_DRV_SUBGHZ_MODEM_DEVIATION_MIN > hz) || (FCK_DRV_SUBGHZ_MODEM_DEVIATION_MAX < hz) )
     {
         return false;
     }
@@ -94,7 +94,7 @@ bool fck_drv_subghz_modem_deviation(uint32_t hz, uint8_t *e, uint8_t *m, uint32_
 
 bool fck_drv_subghz_modem_filter(uint32_t hz, uint8_t *e, uint8_t *m, uint32_t *got)
 {
-    if ( NULL == e || NULL == m || NULL == got || FCK_DRV_SUBGHZ_MODEM_FILTER_MAX < hz )
+    if ( (NULL == e) || (NULL == m) || (NULL == got) || (FCK_DRV_SUBGHZ_MODEM_FILTER_MAX < hz) )
     {
         return false;
     }
@@ -102,7 +102,7 @@ bool fck_drv_subghz_modem_filter(uint32_t hz, uint8_t *e, uint8_t *m, uint32_t *
      * first that is not narrower than asked. The widest always is. */
     uint32_t const want = (FCK_DRV_SUBGHZ_MODEM_FILTER_MIN > hz) ? FCK_DRV_SUBGHZ_MODEM_FILTER_MIN : hz;
     uint32_t       k    = 15U;
-    while ( 0U < k && modem_filter_of(k / 4U, k % 4U) < want )
+    while ( (0U < k) && (modem_filter_of(k / 4U, k % 4U) < want) )
     {
         k--;
     }
@@ -123,11 +123,11 @@ bool fck_drv_subghz_modem_registers(const fck_drv_subghz_modem_t *s, fck_drv_sub
     uint32_t baud;
     uint32_t dev;
     uint32_t bw;
-    if ( NULL == s || NULL == r || 0U == s->length || FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX < s->length || !fck_drv_subghz_modem_baud(s->baud, &de, &dm, &baud) || !fck_drv_subghz_modem_deviation(s->deviation_hz, &ve, &vm, &dev) || !fck_drv_subghz_modem_filter(s->filter_hz, &fe, &fm, &bw) )
+    if ( (NULL == s) || (NULL == r) || (0U == s->length) || (FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX < s->length) || !fck_drv_subghz_modem_baud(s->baud, &de, &dm, &baud) || !fck_drv_subghz_modem_deviation(s->deviation_hz, &ve, &vm, &dev) || !fck_drv_subghz_modem_filter(s->filter_hz, &fe, &fm, &bw) )
     {
         return false;
     }
-    uint32_t fif    = bw / 2U / IF_STEP_HZ + 2U;
+    uint32_t fif    = (bw / 2U / IF_STEP_HZ) + 2U;
     fif             = (IF_MIN > fif) ? IF_MIN : (IF_MAX < fif) ? IF_MAX
                                                                : fif;
     bool const wide = WIDE_HZ <= bw;
@@ -138,11 +138,11 @@ bool fck_drv_subghz_modem_registers(const fck_drv_subghz_modem_t *s, fck_drv_sub
                      /* WHITE_DATA, CRC_EN, LENGTH_CONFIG 00: fixed [S15.3]. */
                      .pktctrl0 = (uint8_t)((s->whitening ? 0x40U : 0x00U) | (s->crc ? 0x04U : 0x00U)),
                      .fsctrl1  = (uint8_t)fif,
-                     .mdmcfg4  = (uint8_t)((uint32_t)fe << 6 | (uint32_t)fm << 4 | de),
+                     .mdmcfg4  = (uint8_t)(((uint32_t)fe << 6) | ((uint32_t)fm << 4) | de),
                      .mdmcfg3  = dm,
                      /* MOD_FORMAT 2-FSK (000) or GFSK (001), SYNC_MODE 30 of 32 (011). */
                      .mdmcfg2 = (uint8_t)((s->gfsk ? 0x10U : 0x00U) | 0x03U),
-                     .deviatn = (uint8_t)((uint32_t)ve << 4 | vm),
+                     .deviatn = (uint8_t)(((uint32_t)ve << 4) | vm),
                      /* SmartRF Studio's: the highest gain target for the slowest rates. */
                      .agcctrl2 = (2400U >= s->baud) ? 0x03U : 0x43U,
                      .frend1   = wide ? 0xB6U : 0x56U,
@@ -195,7 +195,7 @@ fck_drv_subghz_modem_status_t fck_drv_subghz_modem_status(uint8_t rssi, uint8_t 
     return (fck_drv_subghz_modem_status_t){
         .half               = (int16_t)((int32_t)(int8_t)rssi - RSSI_OFFSET_HALF),
         .link_quality       = (uint8_t)(crc_lqi & 0x7FU),
-        .crc_ok             = crc && 0U != (crc_lqi & 0x80U),
+        .crc_ok             = crc && (0U != (crc_lqi & 0x80U)),
         .frequency_error_hz = (int32_t)(((int64_t)(int8_t)freqest * (int64_t)XOSC_HZ) / 16384),
     };
 }

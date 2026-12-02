@@ -39,7 +39,7 @@ static kode_status_t relay_on(const fck_drv_c5_info_t *info, uint32_t seq)
 {
     fck_drv_c5_command_t on;
     fck_drv_c5_command_t off;
-    if ( KODE_OK != fck_drv_c5_command_gnss(&on, true) || KODE_OK != fck_drv_c5_command_gnss(&off, false) )
+    if ( (KODE_OK != fck_drv_c5_command_gnss(&on, true)) || (KODE_OK != fck_drv_c5_command_gnss(&off, false)) )
     {
         return fck_fail(KODE_ERROR, "the gnss command could not be built");
     }
@@ -58,7 +58,7 @@ kode_status_t fck_core_gnss_begin(void)
 {
     /* The C5 is kept for the length of the call, so that no other task's
      * command comes between the two the relay takes. */
-    kode_status_t st = fck_aos_hold(FCK_AOS_C5, 2U * FCK_DRV_C5_COMMAND_MS + FCK_FIRMWARE_WAIT_MS + HOLD_MARGIN_MS);
+    kode_status_t st = fck_aos_hold(FCK_AOS_C5, (2U * FCK_DRV_C5_COMMAND_MS) + FCK_FIRMWARE_WAIT_MS + HOLD_MARGIN_MS);
     if ( KODE_OK != st )
     {
         return st;
@@ -66,7 +66,7 @@ kode_status_t fck_core_gnss_begin(void)
     fck_drv_c5_info_t info;
     uint32_t          seq = 0U;
     st                    = fck_firmware_c5(&info, &seq);
-    if ( KODE_OK == st && !fck_drv_c5_has(&info, FCK_DRV_C5_GNSS_RELAY) )
+    if ( (KODE_OK == st) && !fck_drv_c5_has(&info, FCK_DRV_C5_GNSS_RELAY) )
     {
         /* Before the receiver is let out of reset: nobody would hear it. */
         st = fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no GNSS relay in what it says it does");
@@ -97,7 +97,7 @@ kode_status_t fck_core_gnss_read(fck_gnss_fix_t *out, uint32_t ms)
     fck_drv_nmea_fix_t f;
     uint32_t           age_ms = 0U;
     kode_status_t      st     = fck_aos_gnss_fix(ms, &f, &age_ms);
-    if ( KODE_TIMEOUT == st && 0U == ms )
+    if ( (KODE_TIMEOUT == st) && (0U == ms) )
     {
         st = fck_fail(KODE_DENIED, "the receiver has no fix yet, and ms is 0: nothing is waited for");       /* nothing has come yet: nothing to wait for */
     }
@@ -146,7 +146,7 @@ kode_status_t fck_core_gnss_end(void)
         fck_drv_link_message_t const m = { .tag = "C5INFO", .body = a.body };
         fck_drv_c5_info_t            info;
         fck_drv_c5_command_t         off;
-        if ( fck_drv_c5_parse_info(&m, &info) && fck_drv_c5_is_compatible(&info) && KODE_OK == fck_drv_c5_command_gnss(&off, false) )
+        if ( fck_drv_c5_parse_info(&m, &info) && fck_drv_c5_is_compatible(&info) && (KODE_OK == fck_drv_c5_command_gnss(&off, false)) )
         {
             (void)run(a.seq, &off);
         }

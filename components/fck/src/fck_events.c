@@ -108,7 +108,7 @@ static uint32_t          s_slow;
 
 static int name_index(const char *event)
 {
-    if ( NULL == event || FCK_EVENT_NAME_MAX <= strnlen(event, FCK_EVENT_NAME_MAX) )
+    if ( (NULL == event) || (FCK_EVENT_NAME_MAX <= strnlen(event, FCK_EVENT_NAME_MAX)) )
     {
         return -1;
     }
@@ -190,7 +190,7 @@ static bool events_sink(fck_aos_event_t ev, uint32_t arg, void *ctx)
     taskENTER_CRITICAL(&s_mux);
     bool const interested = 0U != ((s_interest >> (unsigned)idx) & 1U);
     taskEXIT_CRITICAL(&s_mux);
-    if ( !interested || NULL == s_queue )
+    if ( !interested || (NULL == s_queue) )
     {
         return true;        /* nobody to tell: not a loss */
     }
@@ -318,7 +318,7 @@ bool fck_event_add_listener(const char *event, fck_listener_t fn)
         return false;
     }
     int const idx = name_index(event);
-    if ( 0 > idx || NULL == fn )
+    if ( (0 > idx) || (NULL == fn) )
     {
         (void)fck_fail(KODE_DENIED, "event is not one of the names in fck.h, or fn is NULL");
         return false;
@@ -335,7 +335,7 @@ bool fck_event_add_listener(const char *event, fck_listener_t fn)
     {
         if ( s_listener[i].used )
         {
-            if ( s_listener[i].name == (uint8_t)idx && s_listener[i].fn == fn )
+            if ( (s_listener[i].name == (uint8_t)idx) && (s_listener[i].fn == fn) )
             {
                 st = KODE_EXISTS;
             }
@@ -345,7 +345,7 @@ bool fck_event_add_listener(const char *event, fck_listener_t fn)
             free_slot = (int)i;
         }
     }
-    if ( KODE_OK == st && 0 > free_slot )
+    if ( (KODE_OK == st) && (0 > free_slot) )
     {
         st = KODE_NO_RESOURCES;
     }
@@ -377,7 +377,7 @@ bool fck_event_remove_listener(const char *event, fck_listener_t fn)
         return false;
     }
     int const idx = name_index(event);
-    if ( 0 > idx || NULL == fn )
+    if ( (0 > idx) || (NULL == fn) )
     {
         (void)fck_fail(KODE_DENIED, "event is not one of the names in fck.h, or fn is NULL");
         return false;
@@ -386,7 +386,7 @@ bool fck_event_remove_listener(const char *event, fck_listener_t fn)
     taskENTER_CRITICAL(&s_mux);
     for ( size_t i = 0U; FCK_LISTENERS_MAX > i; i++ )
     {
-        if ( s_listener[i].used && s_listener[i].name == (uint8_t)idx && s_listener[i].fn == fn )
+        if ( s_listener[i].used && (s_listener[i].name == (uint8_t)idx) && (s_listener[i].fn == fn) )
         {
             s_listener[i].used = false;
             found              = true;
@@ -438,7 +438,7 @@ bool fck_event_wait(const char *event, uint32_t ms, fck_event_t *out)
         return false;
     }
     int const idx = name_index(event);
-    if ( 0 > idx || 0U == ms || FCK_AOS_CALL_MS_MAX < ms )
+    if ( (0 > idx) || (0U == ms) || (FCK_AOS_CALL_MS_MAX < ms) )
     {
         (void)fck_fail(KODE_DENIED, "event is not one of the names in fck.h, or ms is 0 or above FCK_AOS_CALL_MS_MAX");
         return false;
@@ -458,7 +458,7 @@ bool fck_event_wait(const char *event, uint32_t ms, fck_event_t *out)
     uint32_t const mark = fck_aos_cancel_mark();
     int            slot = -1;
     taskENTER_CRITICAL(&s_mux);
-    for ( size_t i = 0U; 0 > slot && WAITERS_MAX > i; i++ )
+    for ( size_t i = 0U; (0 > slot) && (WAITERS_MAX > i); i++ )
     {
         if ( !s_waiter[i].used )
         {

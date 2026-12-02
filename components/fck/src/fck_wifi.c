@@ -113,7 +113,7 @@ static void on_ap(void *ctx, const fck_drv_link_message_t *m)
         return;
     }
     size_t at = x->n;
-    while ( 0U < at && x->list[at - 1U].rssi < a.rssi )
+    while ( (0U < at) && (x->list[at - 1U].rssi < a.rssi) )
     {
         at--;
     }
@@ -133,7 +133,7 @@ static void on_ap(void *ctx, const fck_drv_link_message_t *m)
 kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if ( NULL == out || 0U == cap || (unsigned)FCK_BAND_5G < (unsigned)band || KODE_OK != fck_drv_c5_command_scan(&c, (fck_drv_c5_band_t)band) )
+    if ( (NULL == out) || (0U == cap) || ((unsigned)FCK_BAND_5G < (unsigned)band) || (KODE_OK != fck_drv_c5_command_scan(&c, (fck_drv_c5_band_t)band)) )
     {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, or band is not an fck_band_t");
     }
@@ -231,7 +231,7 @@ kode_status_t fck_core_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wif
                                      size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if ( NULL == out || (unsigned)FCK_BAND_5G < (unsigned)band || cap < chan_room(band) || FCK_WIFI_CHANNELS_CAP_MAX < cap || KODE_OK != fck_drv_c5_command_channel(&c, (fck_drv_c5_band_t)band, dwell_ms) )
+    if ( (NULL == out) || ((unsigned)FCK_BAND_5G < (unsigned)band) || (cap < chan_room(band)) || (FCK_WIFI_CHANNELS_CAP_MAX < cap) || (KODE_OK != fck_drv_c5_command_channel(&c, (fck_drv_c5_band_t)band, dwell_ms)) )
     {
         return fck_fail(KODE_DENIED, "out is NULL, band is not an fck_band_t, cap is below the band's channels or above FCK_WIFI_CHANNELS_CAP_MAX, or dwell_ms is out of range");
     }
@@ -253,7 +253,7 @@ kode_status_t fck_core_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wif
         return fck_fail(KODE_NO_RESOURCES, "no memory for the list");
     }
     st = run(seq, &c, on_chan, &x, NULL);
-    if ( KODE_OK == st && x.more )
+    if ( (KODE_OK == st) && x.more )
     {
         st = fck_fail(KODE_NO_RESOURCES, "the band has more channels than cap holds");
     }
@@ -313,7 +313,7 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
                                    size_t *n, fck_wifi_frames_statistics_t *stats)
 {
     fck_drv_c5_command_t c;
-    if ( NULL == out || 0U == cap || KODE_OK != fck_drv_c5_command_frames(&c, channel, ms) )
+    if ( (NULL == out) || (0U == cap) || (KODE_OK != fck_drv_c5_command_frames(&c, channel, ms)) )
     {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, channel is not 1 to 177, or ms is not 20 to 5000");
     }
@@ -355,7 +355,7 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
             st = fck_fail(st, "the C5's firmware ended `frames` with an rc this SDK does not know");
         }
     }
-    if ( KODE_OK == st && !x.done )
+    if ( (KODE_OK == st) && !x.done )
     {
         st = fck_fail(KODE_IO_ERROR, "the C5's firmware ended `frames` without its summary");
     }
@@ -409,7 +409,7 @@ static void on_ble(void *ctx, const fck_drv_link_message_t *m)
         return;
     }
     size_t at = x->n;
-    while ( 0U < at && x->list[at - 1U].rssi < b.rssi )
+    while ( (0U < at) && (x->list[at - 1U].rssi < b.rssi) )
     {
         at--;
     }
@@ -442,7 +442,7 @@ static void on_ble(void *ctx, const fck_drv_link_message_t *m)
 kode_status_t fck_core_ble_scan(uint8_t duration_s, fck_ble_device_t *out, size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if ( NULL == out || 0U == cap || KODE_OK != fck_drv_c5_command_ble_scan(&c, duration_s) )
+    if ( (NULL == out) || (0U == cap) || (KODE_OK != fck_drv_c5_command_ble_scan(&c, duration_s)) )
     {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, or duration_s is out of range");
     }
@@ -468,7 +468,7 @@ kode_status_t fck_core_ble_scan(uint8_t duration_s, fck_ble_device_t *out, size_
     /* rc 1: the firmware could not start the scan, or cut it short, and
      * what it heard until then is still listed. The call fails, and hands
      * over what there is. */
-    if ( KODE_OK == st || failed )
+    if ( (KODE_OK == st) || failed )
     {
         memcpy(out, x.list, x.n * sizeof(out[0]));
         if ( NULL != n )

@@ -109,13 +109,13 @@ static kode_status_t call(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
         {
             return KODE_TIMEOUT;
         }
-        uint32_t const wait = (READ_SLICE_MS > ms - gone) ? ms - gone : READ_SLICE_MS;
+        uint32_t const wait = (READ_SLICE_MS > (ms - gone)) ? ms - gone : READ_SLICE_MS;
         size_t const   got  = fck_drv_uart_read_wait(io->uart, s.in, sizeof(s.in), wait);
         text_feed(s.in, got);
         for ( size_t k = 0U; k < got; k++ )
         {
             size_t const pn = fck_drv_smp_receive_byte(&s.rx, s.in[k], s.pkt, sizeof(s.pkt));
-            if ( 0U != pn && fck_drv_smp_parse(s.pkt, pn, &s.rsp) && fck_drv_smp_answers(&s.rsp, &s.req) )
+            if ( (0U != pn) && fck_drv_smp_parse(s.pkt, pn, &s.rsp) && fck_drv_smp_answers(&s.rsp, &s.req) )
             {
                 return KODE_OK;
             }
@@ -125,14 +125,14 @@ static kode_status_t call(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 
 static bool rc_ok(void)
 {
-    return !s.rsp.has_rc || 0 == s.rsp.rc;
+    return !s.rsp.has_rc || (0 == s.rsp.rc);
 }
 
 /* KODE_OK when the answer came and says done; KODE_ERROR when it refused. */
 static kode_status_t call_ok(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 {
     kode_status_t const st = call(io, ms);
-    if ( KODE_OK == st && !rc_ok() )
+    if ( (KODE_OK == st) && !rc_ok() )
     {
         s.refused = s.rsp.rc;
         return KODE_ERROR;
@@ -144,7 +144,7 @@ static kode_status_t echo(const fck_drv_nrf_dfu_io_t *io)
 {
     (void)fck_drv_smp_request_echo(&s.req, s.seq++, ECHO_TEXT);
     kode_status_t const st = call_ok(io, ECHO_MS);
-    return (KODE_OK == st && 0 != strcmp(s.rsp.echo, ECHO_TEXT)) ? KODE_ERROR : st;
+    return ((KODE_OK == st) && (0 != strcmp(s.rsp.echo, ECHO_TEXT))) ? KODE_ERROR : st;
 }
 
 static kode_status_t state(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
@@ -184,7 +184,7 @@ static bool image_ok(const uint8_t *img, size_t len, const uint8_t **hash, size_
         return false;
     }
     rep->has_map = fck_drv_smp_image_map(img, len, &rep->map);
-    if ( rep->has_map && FCK_BSP_NRF_IMAGE_START != rep->map )
+    if ( rep->has_map && (FCK_BSP_NRF_IMAGE_START != rep->map) )
     {
         rep->image = FCK_DRV_SMP_IMAGE_MAP;
         return false;
@@ -206,8 +206,8 @@ static const fck_drv_smp_image_t *slot0_is(const fck_drv_smp_response_t *st, con
                                            size_t hash_len)
 {
     const fck_drv_smp_image_t *const i = fck_drv_smp_slot(st, 0);
-    return (NULL != i && i->hash_len == hash_len && 0 == memcmp(i->hash, hash, hash_len)) ? i
-                                                                                          : NULL;
+    return ((NULL != i) && (i->hash_len == hash_len) && (0 == memcmp(i->hash, hash, hash_len))) ? i
+                                                                                                : NULL;
 }
 
 static void keep_version(char *dst, size_t cap, const fck_drv_smp_response_t *st)
@@ -234,17 +234,17 @@ static kode_status_t upload(const fck_drv_nrf_dfu_io_t *io, const uint8_t *img, 
         {
             return st;
         }
-        bool const moved = KODE_OK == st && rc_ok() && s.rsp.has_off && s.rsp.off > off && s.rsp.off <= len;
+        bool const moved = (KODE_OK == st) && rc_ok() && s.rsp.has_off && (s.rsp.off > off) && (s.rsp.off <= len);
         if ( !moved )
         {
             /* A piece lost on the way, or an answer to it: the next one
              * goes again from where the server last said. */
             if ( UPLOAD_TRIES <= ++tries )
             {
-                s.refused = (KODE_OK == st && s.rsp.has_rc) ? s.rsp.rc : -1;
+                s.refused = ((KODE_OK == st) && s.rsp.has_rc) ? s.rsp.rc : -1;
                 return (KODE_OK == st) ? KODE_ERROR : st;
             }
-            if ( KODE_OK == st && rc_ok() && s.rsp.has_off && s.rsp.off < len )
+            if ( (KODE_OK == st) && rc_ok() && s.rsp.has_off && (s.rsp.off < len) )
             {
                 off = s.rsp.off;
             }
@@ -377,7 +377,7 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
     report_start(rep);
     const uint8_t *hash;
     size_t         hash_len;
-    if ( NULL == io || !image_ok(img, len, &hash, &hash_len, rep) )
+    if ( (NULL == io) || !image_ok(img, len, &hash, &hash_len, rep) )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_IMAGE, KODE_DENIED);
     }
@@ -427,7 +427,7 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
     }
     rep->loader_known = true;
     bool const first  = (FCK_DRV_SMP_LOADER_SIGNED == rep->loader);
-    if ( !fck_drv_smp_image_suits(img, len, rep->loader) || (first && FCK_BSP_NRF_FIRST_IMAGE_MAX < len) )
+    if ( !fck_drv_smp_image_suits(img, len, rep->loader) || (first && (FCK_BSP_NRF_FIRST_IMAGE_MAX < len)) )
     {
         rep->image = fck_drv_smp_image_suits(img, len, rep->loader) ? FCK_DRV_SMP_IMAGE_LARGER
                                                                     : FCK_DRV_SMP_IMAGE_LOADER;
@@ -460,7 +460,7 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
          * that does not come within STATE_MS is not a failure - MCUboot
          * validates the whole image on each list, and a large one takes
          * long - so the write goes on as it did before. */
-        if ( KODE_OK == state(io, STATE_MS) && NULL == slot0_is(&s.rsp, hash, hash_len) )
+        if ( (KODE_OK == state(io, STATE_MS)) && (NULL == slot0_is(&s.rsp, hash, hash_len)) )
         {
             return report_end(rep, FCK_DRV_NRF_DFU_STEP_UPLOAD, KODE_ERROR);
         }

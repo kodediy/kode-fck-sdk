@@ -10,7 +10,7 @@
 kode_status_t fck_drv_system_on_restart(fck_drv_system_fn fn)
 {
     esp_err_t const err = esp_register_shutdown_handler((shutdown_handler_t)fn);
-    if ( ESP_OK == err || ESP_ERR_INVALID_STATE == err )
+    if ( (ESP_OK == err) || (ESP_ERR_INVALID_STATE == err) )
     {
         return KODE_OK;    /* INVALID_STATE: this one is registered already */
     }

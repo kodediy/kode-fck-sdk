@@ -19,7 +19,7 @@
 
 static bool port_ok(int port)
 {
-    return 0 <= port && (int)UART_NUM_MAX > port;
+    return (0 <= port) && ((int)UART_NUM_MAX > port);
 }
 
 kode_status_t fck_drv_uart_open(int port, int tx, int rx, uint32_t baud)
@@ -44,7 +44,7 @@ kode_status_t fck_drv_uart_open(int port, int tx, int rx, uint32_t baud)
     {
         return KODE_ERROR;
     }
-    if ( ESP_OK != uart_param_config((uart_port_t)port, &c) || ESP_OK != uart_set_pin((uart_port_t)port, tx, rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) )
+    if ( (ESP_OK != uart_param_config((uart_port_t)port, &c)) || (ESP_OK != uart_set_pin((uart_port_t)port, tx, rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE)) )
     {
         (void)uart_driver_delete((uart_port_t)port);
         return KODE_ERROR;
