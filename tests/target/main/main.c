@@ -130,7 +130,7 @@ void app_main(void)
         return;
     }
     KLOG_I(TAG, "%u calls linked; looking for an F*CK on J3", (unsigned)(sizeof(ALL) / sizeof(ALL[0])));
-    if (!fck_wait_present(5000U)) {
+    if (!fck_wait_present(15000U)) {   /* J3 may be switched off and on first (overview.md) */
         KLOG_W(TAG, "no F*CK on J3");
         return;
     }
