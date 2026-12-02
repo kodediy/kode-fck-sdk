@@ -38,13 +38,14 @@ extern "C" {
 #endif
 
 /** @brief The bus and the chip. Its fields are private. */
-typedef struct {
-    void          *bus;
-    void          *dev;
-    int            scl;
-    int            sda;
-    uint8_t        out;   /* last written to OUTPUT, from 0xFF */
-    uint8_t        cfg;   /* last written to CONFIG, from 0xFF */
+typedef struct
+{
+    void   *bus;
+    void   *dev;
+    int     scl;
+    int     sda;
+    uint8_t out;   /* last written to OUTPUT, from 0xFF */
+    uint8_t cfg;   /* last written to CONFIG, from 0xFF */
 } fck_drv_tca6408a_t;
 
 /**
@@ -115,7 +116,7 @@ kode_status_t fck_drv_tca6408a_mask(fck_drv_tca6408a_t *t, uint8_t mask, bool dr
  * covers it.
  */
 kode_status_t fck_drv_tca6408a_mask_patient(fck_drv_tca6408a_t *t, const fck_drv_pins_t *hw, uint8_t mask,
-                                   bool drive, bool level, uint32_t ms);
+                                            bool drive, bool level, uint32_t ms);
 
 /**
  * @brief Put the GNSS receiver in reset when the bus cannot be used to do it.

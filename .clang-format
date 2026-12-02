@@ -1,0 +1,58 @@
+# The house style of kode-sdk (kodediy/kode-sdk), which this SDK follows: braces on lines of their own,
+# a space inside the parentheses of if, for, while and switch, case labels indented in their switch.
+# What clang-format does not do is the rest of it, kept by hand and by review: the constant on the left
+# of a comparison (`NULL == p`, `3U > i`), every operator's precedence spelled out with parentheses
+# (MISRA C 12.1), and an ignored result cast to void.
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterExternBlock: false
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+IndentExternBlock: NoIndent
+SpacesInParens: Custom
+SpacesInParensOptions:
+  InConditionalStatements: true
+  Other: false
+IndentCaseLabels: true
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignConsecutiveMacros: AcrossEmptyLinesAndComments
+AlignTrailingComments:
+  Kind: Leave
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+PointerAlignment: Right
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: IndentOnly
+MaxEmptyLinesToKeep: 2
+KeepEmptyLines:
+  AtStartOfBlock: false
+IndentPPDirectives: None
+SpaceBeforeParens: ControlStatements
+Cpp11BracedListStyle: false
+BreakBeforeBinaryOperators: None
+InsertBraces: true

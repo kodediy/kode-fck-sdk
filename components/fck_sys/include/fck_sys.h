@@ -154,7 +154,8 @@ extern "C" {
 #define FCK_SIG_FIRST ((QSignal)(MAX_SIG + CONFIG_FCK_SIG_OFFSET))
 
 /** @brief The signals an app sees, in 90 numbers. The owner's own start 90 above FCK_SIG_FIRST. */
-enum FckSysSignals {
+enum FckSysSignals
+{
     /* News, to the subscribers (fck_sys_subscribe()): an fck_sys_news_t. */
     FCK_MODULE_FOUND_SIG = FCK_SIG_FIRST,
     FCK_MODULE_LOST_SIG,
@@ -223,7 +224,8 @@ _Static_assert(CONFIG_FCK_SIG_OFFSET >= 1000, "CONFIG_FCK_SIG_OFFSET must leave 
  *
  * The numbers are those of the owner's classes and stay as they are.
  */
-typedef enum {
+typedef enum
+{
     FCK_WHY_NONE = 0,       /**< It went well.                                                       */
     FCK_WHY_NOT_BEGUN,      /**< fck_sys_begin() / fck_begin() has not run, or the end has.          */
     FCK_WHY_LEAVING,        /**< The way home, a rest or a restart has begun.                        */
@@ -260,7 +262,8 @@ const char *fck_why_text(fck_why_t why);
  * call wrote into a buffer lent to it (items, or bytes for a command's reply); @c value is the
  * call's own number, said where each request says it.
  */
-typedef struct {
+typedef struct
+{
     QEvt          super;
     kode_status_t rc;
     fck_why_t     why;
@@ -270,16 +273,18 @@ typedef struct {
 } fck_sys_answer_t;
 
 /** @brief fck_sys_answer_t.flags: the reply of a command was longer than the buffer lent. */
-#define FCK_SYS_ANSWER_TRUNCATED  1UL
+#define FCK_SYS_ANSWER_TRUNCATED 1UL
 
 /** @brief The news: FCK_MODULE_FOUND_SIG ... FCK_SEND_CANCELLED_SIG. @c value as the table above says. */
-typedef struct {
+typedef struct
+{
     QEvt    super;
     int32_t value;
 } fck_sys_news_t;
 
 /** @brief One network (FCK_WIFI_SCAN_ENTRY_SIG): @c index counts from 0 in the order the scan gave them. */
-typedef struct {
+typedef struct
+{
     QEvt               super;
     uint16_t           index;
     fck_wifi_network_t network;
@@ -293,7 +298,8 @@ typedef struct {
  * takes the event. The event is gone when that step returns, so an Active Object that wants a
  * device later copies it.
  */
-typedef struct {
+typedef struct
+{
     QEvt             super;
     uint16_t         index;
     fck_ble_device_t device;

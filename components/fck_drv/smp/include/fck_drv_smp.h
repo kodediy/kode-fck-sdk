@@ -39,23 +39,24 @@ extern "C" {
 #endif
 
 /** One line on the wire: its two start bytes, base64 and '\n'. */
-#define FCK_DRV_SMP_LINE_MAX    127U
+#define FCK_DRV_SMP_LINE_MAX   127U
 /** The base64 characters on one line: whole quads, 2 + 120 + 1 <= 127. */
-#define FCK_DRV_SMP_BASE64_PER     120U
+#define FCK_DRV_SMP_BASE64_PER 120U
 /** The longest packet, header and CBOR, either way. */
-#define FCK_DRV_SMP_PACKET_MAX     384U
+#define FCK_DRV_SMP_PACKET_MAX 384U
 /** The image bytes one upload request carries: the firmware's SMP buffer is
  *  256 bytes. */
-#define FCK_DRV_SMP_CHUNK       128U
+#define FCK_DRV_SMP_CHUNK      128U
 /** The bytes one request takes on the wire, at most. */
-#define FCK_DRV_SMP_WIRE_MAX    544U
+#define FCK_DRV_SMP_WIRE_MAX   544U
 /** Image slots one state answer is read for. */
-#define FCK_DRV_SMP_IMAGES_MAX  4U
+#define FCK_DRV_SMP_IMAGES_MAX 4U
 /** The longest image hash: SHA-512. */
-#define FCK_DRV_SMP_HASH_MAX    64U
+#define FCK_DRV_SMP_HASH_MAX   64U
 
 /** @brief A request, built and checked, ready for fck_drv_smp_frame(). */
-typedef struct {
+typedef struct
+{
     uint8_t pkt[FCK_DRV_SMP_PACKET_MAX];
     size_t  len;
 } fck_drv_smp_request_t;
@@ -84,13 +85,13 @@ kode_status_t fck_drv_smp_request_state(fck_drv_smp_request_t *r, uint8_t seq);
  * @return KODE_DENIED for no image, or @p off at or past its end.
  */
 kode_status_t fck_drv_smp_request_upload(fck_drv_smp_request_t *r, uint8_t seq, const uint8_t *img, size_t len,
-                                 size_t off, size_t *took);
+                                         size_t off, size_t *took);
 
 /** @brief Mark the image whose hash is @p hash for one boot on trial: the
  *         next reset swaps it in, and the one after swaps it back unless it
  *         was confirmed. */
 kode_status_t fck_drv_smp_request_test(fck_drv_smp_request_t *r, uint8_t seq, const uint8_t *hash,
-                               size_t hash_len);
+                                       size_t hash_len);
 
 /** @brief Make the running image the one that stays. */
 kode_status_t fck_drv_smp_request_confirm(fck_drv_smp_request_t *r, uint8_t seq);
@@ -109,7 +110,8 @@ size_t fck_drv_smp_frame(const fck_drv_smp_request_t *r, uint8_t *out, size_t ca
 
 /** @brief What reads the wire back into packets. Zero it, or use
  *         fck_drv_smp_receive_init(), before the first byte. */
-typedef struct {
+typedef struct
+{
     uint8_t  line[FCK_DRV_SMP_LINE_MAX + 1U];
     size_t   ln;
     bool     over;       /* the line is longer than any frame: skipped     */
@@ -137,12 +139,13 @@ size_t fck_drv_smp_receive_byte(fck_drv_smp_receive_t *rx, uint8_t b, uint8_t *o
 /** The longest line of text kept; the rest of a longer one is dropped. It holds an image's
  *  `#NRFINFO` up to its `devid=`, `reset=` and `uptime_ms=` (a 63-character line cut the
  *  `devid=` short). */
-#define FCK_DRV_SMP_TEXT_MAX    95U
+#define FCK_DRV_SMP_TEXT_MAX 95U
 
 /** @brief What reads the wire back into the text a console prints around
  *         the packets. Zero it, or use fck_drv_smp_text_init(), before the
  *         first byte. */
-typedef struct {
+typedef struct
+{
     char    line[FCK_DRV_SMP_TEXT_MAX + 1U];
     size_t  n;
     uint8_t prev;     /* the byte before, for a frame's two start bytes */
@@ -151,7 +154,8 @@ typedef struct {
 } fck_drv_smp_text_t;
 
 /** @brief What a line of text was, to an nRF that has just been reset. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_SMP_LINE_NONE = 0,    /**< No line ended here, or one with nothing
                                    *   to say: empty, a packet's piece, or
                                    *   Zephyr's "*** Using", which MCUboot and
@@ -184,7 +188,8 @@ void fck_drv_smp_text_init(fck_drv_smp_text_t *t);
 fck_drv_smp_line_t fck_drv_smp_text_byte(fck_drv_smp_text_t *t, uint8_t b, char *out, size_t cap);
 
 /** @brief One slot of an image state answer. */
-typedef struct {
+typedef struct
+{
     int8_t  slot;                      /**< -1 when the entry had none.     */
     char    version[24];               /**< "1.0.0".                        */
     uint8_t hash[FCK_DRV_SMP_HASH_MAX];
@@ -196,18 +201,19 @@ typedef struct {
 } fck_drv_smp_image_t;
 
 /** @brief An answer, read. */
-typedef struct {
-    uint8_t         op;          /**< The request's op + 1.                 */
-    uint16_t        group;
-    uint8_t         seq;
-    uint8_t         id;
-    bool            has_rc;
-    int32_t         rc;          /**< 0 done; mcumgr's error otherwise. Both
-                                  *   rc and err.rc (SMP version 2) are read. */
-    bool            has_off;
-    uint32_t        off;         /**< Upload: where the next piece goes.    */
-    char            echo[65];    /**< Echo: what came back.                 */
-    uint8_t         images;      /**< State: the entries read.              */
+typedef struct
+{
+    uint8_t  op;          /**< The request's op + 1.                 */
+    uint16_t group;
+    uint8_t  seq;
+    uint8_t  id;
+    bool     has_rc;
+    int32_t  rc;          /**< 0 done; mcumgr's error otherwise. Both
+                           *   rc and err.rc (SMP version 2) are read. */
+    bool                has_off;
+    uint32_t            off;         /**< Upload: where the next piece goes.    */
+    char                echo[65];    /**< Echo: what came back.                 */
+    uint8_t             images;      /**< State: the entries read.              */
     fck_drv_smp_image_t image[FCK_DRV_SMP_IMAGES_MAX];
 } fck_drv_smp_response_t;
 
@@ -242,7 +248,8 @@ const fck_drv_smp_image_t *fck_drv_smp_slot(const fck_drv_smp_response_t *rsp, i
 bool fck_drv_smp_image_hash(const uint8_t *img, size_t len, const uint8_t **hash, size_t *hash_len);
 
 /** @brief How an MCUboot decides whether to boot an image. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_SMP_LOADER_HASH = 0,  /**< By its SHA-256 alone, no key: the
                                    *   module's one-slot MCUboot (fck_bsp.h).
                                    *   It answers SMP's echo.                */
@@ -269,7 +276,8 @@ bool fck_drv_smp_image_suits(const uint8_t *img, size_t len, fck_drv_smp_loader_
 
 /** @brief What fck_drv_smp_image_check() found that keeps an image from
  *         starting in a slot, or that it found nothing. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_SMP_IMAGE_FITS = 0,      /**< Nothing it says of itself rules it out.  */
     FCK_DRV_SMP_IMAGE_NOT_MCUBOOT,   /**< Shorter than MCUboot's 32-byte header, or
                                       *   another magic.                         */

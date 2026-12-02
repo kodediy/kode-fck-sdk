@@ -32,16 +32,17 @@ extern "C" {
 #endif
 
 /** What one packet may carry: the FIFO's 64 bytes, less the two appended. */
-#define FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX     61U
-#define FCK_DRV_SUBGHZ_MODEM_BAUD_MIN       600U
-#define FCK_DRV_SUBGHZ_MODEM_BAUD_MAX       250000U
-#define FCK_DRV_SUBGHZ_MODEM_DEVIATION_MIN  1586U     /* E 0, M 0 */
-#define FCK_DRV_SUBGHZ_MODEM_DEVIATION_MAX  380859U   /* E 7, M 7 */
-#define FCK_DRV_SUBGHZ_MODEM_FILTER_MIN     58035U    /* E 3, M 3 */
-#define FCK_DRV_SUBGHZ_MODEM_FILTER_MAX     812500U   /* E 0, M 0 */
+#define FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX    61U
+#define FCK_DRV_SUBGHZ_MODEM_BAUD_MIN      600U
+#define FCK_DRV_SUBGHZ_MODEM_BAUD_MAX      250000U
+#define FCK_DRV_SUBGHZ_MODEM_DEVIATION_MIN 1586U     /* E 0, M 0 */
+#define FCK_DRV_SUBGHZ_MODEM_DEVIATION_MAX 380859U   /* E 7, M 7 */
+#define FCK_DRV_SUBGHZ_MODEM_FILTER_MIN    58035U    /* E 3, M 3 */
+#define FCK_DRV_SUBGHZ_MODEM_FILTER_MAX    812500U   /* E 0, M 0 */
 
 /** @brief A packet receiver. */
-typedef struct {
+typedef struct
+{
     bool     gfsk;           /**< GFSK; 2-FSK otherwise.                    */
     uint32_t baud;
     uint32_t deviation_hz;
@@ -53,7 +54,8 @@ typedef struct {
 } fck_drv_subghz_modem_t;
 
 /** @brief The registers that change with the receiver, over the base block. */
-typedef struct {
+typedef struct
+{
     uint8_t sync1;
     uint8_t sync0;
     uint8_t pktlen;
@@ -109,7 +111,8 @@ bool fck_drv_subghz_modem_occupied_hz(const fck_drv_subghz_modem_t *s, uint32_t 
 bool fck_drv_subghz_modem_may_transmit(const fck_drv_subghz_modem_t *s, uint32_t hz);
 
 /** @brief What the chip appended to a packet, and its FREQEST read after it. */
-typedef struct {
+typedef struct
+{
     int16_t half;              /**< RSSI at the sync word, in half-dB.          */
     uint8_t link_quality;      /**< LQI, 0 to 127: lower is cleaner.            */
     bool    crc_ok;            /**< false too when CRC is off.                  */

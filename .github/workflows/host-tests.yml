@@ -66,6 +66,13 @@ jobs:
       # An example and the target build each compile against the
       # kode-sdk their own manifest pins, and the README shows an app which one
       # to use. One bump, every pin: no IDF, no network.
+      # The house style of kode-sdk (.clang-format), at the clang-format
+      # version tools/check_format.sh names.
+      - name: The C is in the house style
+        run: |
+          pip install --quiet clang-format==23.1.5 || exit 1
+          tools/check_format.sh || exit 1
+
       - name: Every project pins the same kode-sdk
         run: tools/check_example_pins.sh || exit 1
 
