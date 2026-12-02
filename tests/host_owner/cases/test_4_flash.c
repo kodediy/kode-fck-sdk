@@ -377,7 +377,7 @@ TEST_CASE("an image the nRF held already is `same`, and nothing is said to have 
     TEST_ASSERT_EQUAL(KODE_OK, fck_core_flash(FCK_NRF, &img, 1U, &rep));
     TEST_ASSERT_TRUE(rep.same);
     TEST_ASSERT_EQUAL_UINT32(0U, rep.written);
-    TEST_ASSERT_EQUAL_STRING("the slot held 1.0.0", rep.note);
+    TEST_ASSERT_EQUAL_STRING("the slot holds 1.0.0 already: nothing written", rep.note);
 }
 
 TEST_CASE("the slot is written through MCUboot's recovery, and a slot that held nothing leaves no note", "[flash][nrf]")

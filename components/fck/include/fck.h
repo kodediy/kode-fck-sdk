@@ -437,7 +437,8 @@ bool fck_power(fck_chip_t chip, bool on);
  *
  * Every chip of the module is open: anyone can write their own firmware into
  * either, and the Kode can write it again (the C5 through its ROM loader, the
- * nRF through MCUboot), so a firmware that does not start is never the end of
+ * nRF through MCUboot, which the factory's seal keeps out of the image's reach:
+ * firmware/README.md), so a firmware that does not start is never the end of
  * the module. Only fuses close a chip for good - Secure Boot, flash
  * encryption or the ROM loader off on the C5, which c5/'s template refuses to
  * build; the UICR on the nRF - and nothing this SDK sends to a firmware burns
@@ -564,7 +565,9 @@ typedef struct {
     char             note[112];/**< The worst the writer saw, in its own words
      *                              (a block sent again, an MD5 that did not
      *                              match); for the nRF, the version the slot
-     *                              held before, why the image was refused,
+     *                              held before (with "already: nothing
+     *                              written" when it was the same image),
+     *                              why the image was refused,
      *                              that it said nothing once started, or a
      *                              warning that it never names where its
      *                              code starts in the slot (built for
@@ -607,6 +610,11 @@ typedef struct {
  *    is, and fck_rescue_probe() says what the nRF carries.
  *    An MCUboot that answers no echo is written too, and only with an image
  *    signed for it (ED25519 and SHA-512, Nordic's public development key).
+ *    A write of the nRF cut half way - the module unplugged, the power gone -
+ *    leaves MCUboot in its recovery, with no image to boot: the nRF then says
+ *    nothing (fck_firmware() times out), fck_rescue_probe() finds MCUboot and
+ *    no image, and fck_flash() again writes it. Nothing else is needed: on a
+ *    Kode, two writes cut at 4 s and at 12 s were each written again so.
  *
  * The P4's UART interrupt must be in IRAM (CONFIG_UART_ISR_IN_IRAM=y) if the
  * app writes the P4's own flash - kode_fs, NVS - while this runs: a byte lost

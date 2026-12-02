@@ -82,6 +82,9 @@ west build -p always -b nrf54l15dk/nrf54l15/cpuapp --sysbuild -d build-fck-nrf <
 | How an image is taken | by its SHA-256 alone: "signed" is imgtool's word, and the file carries no signature. Anyone builds one |
 | How it is written | through MCUboot's serial recovery, for 3 s after a reset, and by nothing else. MCUboot itself changes over SWD only |
 | How the Kode tells it | it answers SMP's echo |
+| The factory's seal | `UICR.BOOTCONF` (0x00FFD080) = 0x001F200D: the nRF closes MCUboot's 31 KB itself at every reset, before anything runs |
+
+**The seal is the factory's, and `west flash` does not write it.** Without it MCUboot still closes its own region before it starts the image (`CONFIG_NCS_MCUBOOT_DISABLE_SELF_RWX`), but the region is open to SWD, and to MCUboot itself while it runs. Measured on a sealed module (02-12-2026): a write over SWD into 0x0-0x7C00 changes nothing, the rest of the RRAM takes it, and the image starts 3.56 s after a reset. A module written by hand is sealed the same way: 0x001F200D written at 0x00FFD080 through the RRAMC (`CONFIG`, at 0x5004B500, set to 1 for the write), after an ERASEALL and before the reset. Only an ERASEALL opens it again.
 
 The image carries where it was linked in a tag, `FCKMAP` (twelve bytes: the magic `46 43 4B 4D 41 50 00 01` and the address, 0x0000E800), and prints it as `map=`. `fck_flash()` refuses an image whose tag names another address, since MCUboot checks a hash and not a map, and such an image would start and hang.
 
