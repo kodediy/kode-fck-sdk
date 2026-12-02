@@ -37,4 +37,4 @@ tools/check_ram.sh tests/target/build tests/target/ram_budget.txt
 for p in module console_actions wifi radio subghz gnss wardriving; do idf.py -C examples/$p build; done
 ```
 
-Test cases are moved between suites, never deleted: the total does not go down. `tools/check_misra.sh` (cppcheck on `PATH`, see `tools/build_cppcheck.sh`) takes a baseline file that is not in the repository.
+Test cases are moved between suites, never deleted: the total does not go down. MISRA C: `tools/check_misra.sh tests/target/build tools/misra_baseline.txt components` (cppcheck 2.22.0 on `PATH`, see `tools/build_cppcheck.sh`), after a build of `tests/target`. No file may hold more findings of a rule than `tools/misra_baseline.txt` says, and CI checks it (`target-build.yml`). A pull request that fixes findings lowers the baseline with `--update`, in the same pull request; one that adds a finding fixes it, or deviates it where it stands with `/* cppcheck-suppress <id> ; <reason> */`. The count only goes down.

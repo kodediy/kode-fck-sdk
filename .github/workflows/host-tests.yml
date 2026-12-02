@@ -47,8 +47,8 @@ jobs:
       # the cheapest signal in the file. The tests of the RAM and MISRA gates
       # stand in for the toolchain and for cppcheck, so they run here, without
       # either. The RAM gate runs in target-build.yml, on the image it judges;
-      # MISRA is judged against the baseline the project keeps, as kode-sdk's
-      # is, and that baseline is not in this repository.
+      # MISRA is judged in target-build.yml, on the flags tests/target is
+      # compiled with, against tools/misra_baseline.txt.
       - name: Run the tools' own tests
         run: |
           set -e
