@@ -131,6 +131,18 @@ TEST_CASE("with no callback nothing is relayed, and one set late hears what come
     TEST_ASSERT_EQUAL_UINT32((uint32_t)FCK_AOS_EVENT_GONE, (uint32_t)g.ev[0]);
 }
 
+TEST_CASE("J3 is borrowed by position, 1 to 14 in order, from a kode-sdk that names pins by position", "[events]")
+{
+    /* This fake kode_sys.h is v0.1.5's: no KODE_SYS_EXP_IO_FIRST. From v0.1.6 the same lines are asked
+     * for by IO (fck_aos.c, POSITIONS), which tests/target builds against the real header. */
+    uint8_t pins[16] = { 0U };
+    sim_begin_empty();
+    TEST_ASSERT_EQUAL_size_t(FCK_BSP_POSITIONS, sim_exp_lent(pins, sizeof(pins)));
+    for (uint8_t k = 0U; k < (uint8_t)FCK_BSP_POSITIONS; k++) {
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE((uint8_t)(k + 1U), pins[k], "the pins are J3's positions, in order");
+    }
+}
+
 TEST_CASE("header_position is a position itself while the module is there, else 0", "[events]")
 {
     sim_begin_empty();

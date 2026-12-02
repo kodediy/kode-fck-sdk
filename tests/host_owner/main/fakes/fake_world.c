@@ -634,9 +634,26 @@ void sim_exp_no_radio(bool none)
     s_no_radio = none;
 }
 
+/* The pins of the last kode_sys_exp_lend(), as asked. */
+static uint8_t s_lent[16];
+static size_t  s_lent_n;
+
+size_t sim_exp_lent(uint8_t *out, size_t max)
+{
+    size_t const n = (s_lent_n < max) ? s_lent_n : max;
+    for (size_t i = 0U; i < n; i++) {
+        out[i] = s_lent[i];
+    }
+    return s_lent_n;
+}
+
 kode_status_t kode_sys_exp_lend(const uint8_t *pos, size_t n, const char *tag, uint8_t *gpio)
 {
     (void)tag;
+    s_lent_n = n;
+    for (size_t i = 0U; (i < n) && (i < sizeof(s_lent)); i++) {
+        s_lent[i] = pos[i];
+    }
     if (s_lend_rc != KODE_OK) {
         return s_lend_rc;
     }

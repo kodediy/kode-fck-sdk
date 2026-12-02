@@ -556,7 +556,7 @@ bool fck_sys_is_present(void);
  */
 kode_status_t fck_sys_status_read(fck_status_t *out);
 
-/** @brief Immediate. The J3 position of one of the module's lines, 0 if there is none: see fck_header_position(). */
+/** @brief Immediate. The J3 pin of one of the module's lines, as kode_sys_exp_*() names it; 0 if there is none: see fck_header_position(). */
 uint8_t fck_sys_header_position(uint8_t pos);
 
 /**

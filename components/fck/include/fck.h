@@ -346,11 +346,15 @@ bool fck_wait_present(uint32_t ms);
 bool fck_status(fck_status_t *out);
 
 /**
- * @brief Returns at once. The J3 position of one of the module's lines, for kode_sys_exp_*().
+ * @brief Returns at once. The J3 pin of one of the module's lines, as kode_sys_exp_*() names it.
  *        0 while the module is not there, or for a position J3 does
- *        not have. (The module is held upright: a position is itself.)
+ *        not have. (The module is held upright: a line sits on its own position.)
+ *
+ * kode-sdk up to v0.1.5 names J3's pins by position, and this answers @p pos itself. From
+ * v0.1.6 it names them by the IO printed beside each hole, and this answers that IO:
+ * positions 1-7 are IO8-IO14, and 8-14 are IO21, 19, 20, 17, 18, 15 and 16.
  * @param pos An FCK_BSP_POSITION_* name.
- * @return @p pos while the module is there and J3 has the position (1 to 14); 0 otherwise.
+ * @return The pin while the module is there and J3 has the position; 0 otherwise.
  */
 uint8_t fck_header_position(uint8_t pos);
 
