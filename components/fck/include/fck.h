@@ -612,9 +612,10 @@ typedef struct {
  *    signed for it (ED25519 and SHA-512, Nordic's public development key).
  *    A write of the nRF cut half way - the module unplugged, the power gone -
  *    leaves MCUboot in its recovery, with no image to boot: the nRF then says
- *    nothing (fck_firmware() times out), fck_rescue_probe() finds MCUboot and
- *    no image, and fck_flash() again writes it. Nothing else is needed: on a
- *    Kode, two writes cut at 4 s and at 12 s were each written again so.
+ *    nothing (fck_firmware() times out; fck_rescue_probe() tells it from an
+ *    image that never prints), and fck_flash() again writes it. Nothing else
+ *    is needed: on a Kode, two writes cut at 4 s and at 12 s were each
+ *    written again so.
  *
  * The P4's UART interrupt must be in IRAM (CONFIG_UART_ISR_IN_IRAM=y) if the
  * app writes the P4's own flash - kode_fs, NVS - while this runs: a byte lost
