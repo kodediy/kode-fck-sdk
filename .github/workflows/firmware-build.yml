@@ -55,3 +55,20 @@ jobs:
               idf.py -C "$p" -B "build/$p" build             || exit 1
               tools/check_firmware.sh --c5-build "build/$p"  || exit 1
             done
+
+      # What was built, kept for a week whether the check passed or not: a
+      # hash that moved is told by comparing these with the release's images.
+      - name: Keep the images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c5-images
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            build/firmware/fck-c5/*.bin
+            build/firmware/fck-c5/*.map
+            build/firmware/fck-c5/bootloader/bootloader.bin
+            build/firmware/fck-c5/partition_table/partition-table.bin
+            build/firmware/fck-c5/config/sdkconfig.json
+            build/firmware/fck-c5/project_description.json
