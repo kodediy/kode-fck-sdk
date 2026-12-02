@@ -52,9 +52,9 @@ extern "C" {
 #endif
 
 /** A run shorter than this is a glitch, merged into the runs around it. */
-#define FCK_DRV_OOK_GLITCH_US   70U
+#define FCK_DRV_OOK_GLITCH_US    70U
 /** Fewer runs than this, once merged, is a click, not a signal. */
-#define FCK_DRV_OOK_RUNS_MIN    16U
+#define FCK_DRV_OOK_RUNS_MIN     16U
 /** How far over the noise, in half-dB, the power starts a capture (10 dB)
  *  and keeps it going (7 dB). */
 #define FCK_DRV_OOK_TRIGGER_HALF 20
@@ -102,11 +102,12 @@ size_t fck_drv_ook_deglitch(int32_t *runs, size_t n, uint32_t min_us);
 
 /** A reading below this, in half-dB (-125 dBm), is a bad read, not the
  *  channel. */
-#define FCK_DRV_OOK_BOGUS_HALF  (-250)
+#define FCK_DRV_OOK_BOGUS_HALF (-250)
 
 /** @brief The noise followed: in sixteenths of a half-dB, and the readings
  *         since its last step. */
-typedef struct {
+typedef struct
+{
     int32_t floor16;
     uint8_t k;
 } fck_drv_ook_floor_t;
@@ -137,35 +138,37 @@ static inline int16_t fck_drv_ook_floor_half(const fck_drv_ook_floor_t *f)
 /* ---- Fixed codes --------------------------------------------------------------- */
 
 /** @brief The fixed codes. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_OOK_EV1527 = 0,   /**< 24 bits.   */
     FCK_DRV_OOK_PT2262 = 1,   /**< 24 bits.   */
     FCK_DRV_OOK_HT12E  = 2,   /**< 12 bits.   */
 } fck_drv_ook_protocol_t;
 
 /** The bits of one PT2262 or EV1527 frame. */
-#define FCK_DRV_OOK_BITS        24U
+#define FCK_DRV_OOK_BITS       24U
 /** The base pulse a PT2262 or EV1527 frame is read and written with. The
  *  HT12E has its own band (fck_drv_ook_te_ok()). */
-#define FCK_DRV_OOK_TE_MIN_US   100U
-#define FCK_DRV_OOK_TE_MAX_US   1200U
+#define FCK_DRV_OOK_TE_MIN_US  100U
+#define FCK_DRV_OOK_TE_MAX_US  1200U
 /** The most runs any frame takes: 24 bits and the two a frame adds - the
  *  sync of a PT2262 or EV1527, the start pulse and the pilot of an HT12E. */
-#define FCK_DRV_OOK_FRAME_RUNS  (2U * FCK_DRV_OOK_BITS + 2U)
+#define FCK_DRV_OOK_FRAME_RUNS (2U * FCK_DRV_OOK_BITS + 2U)
 
 /** @brief One code a capture carries. */
-typedef struct {
+typedef struct
+{
     fck_drv_ook_protocol_t proto;
-    uint8_t         bits;      /**< 12 or 24, as the protocol has it
-     *                              (fck_drv_ook_bits_ok()).               */
-    uint32_t        key;       /**< MSB first, as sent.                    */
-    uint16_t        te_us;     /**< The base pulse, averaged over the
-                                *   frames that carried this code.        */
-    uint8_t         frames;    /**< Frames that carried it.               */
+    uint8_t                bits;      /**< 12 or 24, as the protocol has it
+                                       *                              (fck_drv_ook_bits_ok()).               */
+    uint32_t key;       /**< MSB first, as sent.                    */
+    uint16_t te_us;     /**< The base pulse, averaged over the
+                         *   frames that carried this code.        */
+    uint8_t frames;    /**< Frames that carried it.               */
 } fck_drv_ook_code_t;
 
 /** The frames one capture is read for, at most. */
-#define FCK_DRV_OOK_FRAMES_MAX  16U
+#define FCK_DRV_OOK_FRAMES_MAX 16U
 
 /**
  * @brief The codes a capture carries, the one most of its frames carry
@@ -279,28 +282,30 @@ size_t fck_drv_ook_encode(fck_drv_ook_protocol_t proto, uint8_t bits, uint32_t k
 /* ---- Rolling codes: read, never written ------------------------------------------ */
 
 /** @brief The rolling codes read. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_OOK_KEELOQ    = 0,   /**< HCS200, HCS300, HCS301...: 64 to 66 bits.  */
     FCK_DRV_OOK_SOMFY_RTS = 1,   /**< Somfy RTS: 56 bits.                        */
 } fck_drv_ook_rolling_protocol_t;
 
 /** @brief One rolling code a capture carries. */
-typedef struct {
+typedef struct
+{
     fck_drv_ook_rolling_protocol_t proto;
-    uint8_t   bits;           /**< Bits read: KeeLoq 64 to 66, Somfy 56.     */
-    uint64_t  data;           /**< The bits as they were received, the first
-                               *   one highest - KeeLoq's first 64, Somfy's
-                               *   56.                                       */
-    uint32_t  serial;         /**< KeeLoq's 28 bits, Somfy's 24.             */
-    uint8_t   button;         /**< 4 bits.                                   */
-    uint32_t  hop;            /**< KeeLoq's encrypted half, as it came; 0 for
-                               *   Somfy.                                    */
-    uint16_t  counter;        /**< Somfy's rolling counter; 0 for KeeLoq,
-                               *   whose counter is in the hop.             */
-    bool      counter_read;   /**< counter is the remote's: Somfy.           */
-    bool      battery_low;    /**< KeeLoq's VLOW bit, when 65 bits came.     */
-    uint16_t  te_us;          /**< The base pulse, averaged over the frames. */
-    uint8_t   frames;         /**< Frames that carried it.                   */
+    uint8_t                        bits;           /**< Bits read: KeeLoq 64 to 66, Somfy 56.     */
+    uint64_t                       data;           /**< The bits as they were received, the first
+                                                    *   one highest - KeeLoq's first 64, Somfy's
+                                                    *   56.                                       */
+    uint32_t serial;         /**< KeeLoq's 28 bits, Somfy's 24.             */
+    uint8_t  button;         /**< 4 bits.                                   */
+    uint32_t hop;            /**< KeeLoq's encrypted half, as it came; 0 for
+                              *   Somfy.                                    */
+    uint16_t counter;        /**< Somfy's rolling counter; 0 for KeeLoq,
+                              *   whose counter is in the hop.             */
+    bool     counter_read;   /**< counter is the remote's: Somfy.           */
+    bool     battery_low;    /**< KeeLoq's VLOW bit, when 65 bits came.     */
+    uint16_t te_us;          /**< The base pulse, averaged over the frames. */
+    uint8_t  frames;         /**< Frames that carried it.                   */
 } fck_drv_ook_rolling_t;
 
 /**

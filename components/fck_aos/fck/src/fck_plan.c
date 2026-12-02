@@ -41,16 +41,20 @@ bool fck_plan_gone(uint32_t misses)
 
 bool fck_plan_command_line_ok(const char *line)
 {
-    if (line == NULL) {
+    if ( line == NULL )
+    {
         return false;
     }
     size_t n = 0U;
-    for (; line[n] != '\0'; n++) {
+    for ( ; line[n] != '\0'; n++ )
+    {
         uint32_t const c = (uint32_t)(unsigned char)line[n];
-        if ((c == 0x0AU) && (line[n + 1U] == '\0')) {
+        if ( (c == 0x0AU) && (line[n + 1U] == '\0') )
+        {
             break;
         }
-        if ((c < 0x20U) || (c > 0x7EU) || (n >= FCK_PLAN_COMMAND_LINE_MAX)) {
+        if ( (c < 0x20U) || (c > 0x7EU) || (n >= FCK_PLAN_COMMAND_LINE_MAX) )
+        {
             return false;
         }
     }
@@ -61,11 +65,13 @@ uint32_t fck_plan_fix_age_ms(uint32_t now, uint32_t at, uint32_t tick_hz)
 {
     uint32_t age = UINT32_MAX;
 
-    if (tick_hz != 0U) {
+    if ( tick_hz != 0U )
+    {
         /* Unsigned, so the counter's wrap between the two is counted through. */
         uint32_t const ticks = now - at;
         uint64_t const ms    = ((uint64_t)ticks * 1000U) / tick_hz;
-        if (ms < (uint64_t)UINT32_MAX) {
+        if ( ms < (uint64_t)UINT32_MAX )
+        {
             age = (uint32_t)ms;
         }
     }
@@ -75,16 +81,20 @@ uint32_t fck_plan_fix_age_ms(uint32_t now, uint32_t at, uint32_t tick_hz)
 kode_status_t fck_plan_fix_verdict(bool first, bool latest, bool present, bool same_module,
                                    bool running, bool have, bool newer)
 {
-    if (!present) {
+    if ( !present )
+    {
         return first ? KODE_DENIED : KODE_IO_ERROR;
     }
-    if (!same_module) {
+    if ( !same_module )
+    {
         return KODE_IO_ERROR;
     }
-    if (!running) {
+    if ( !running )
+    {
         return KODE_DENIED;
     }
-    if (have && (latest || newer)) {
+    if ( have && (latest || newer) )
+    {
         return KODE_OK;
     }
     return KODE_TIMEOUT;

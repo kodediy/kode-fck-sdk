@@ -36,10 +36,11 @@ extern "C" {
 #endif
 
 /** @brief What one sentence was. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_NMEA_BAD = 0,  /**< Not a sentence: no '$', no checksum, a checksum
-                        *   that does not match, a byte out of place, or a
-                        *   GGA or RMC whose fields do not read.           */
+                            *   that does not match, a byte out of place, or a
+                            *   GGA or RMC whose fields do not read.           */
     FCK_DRV_NMEA_OTHER,    /**< A sound sentence this file does not read.     */
     FCK_DRV_NMEA_GGA,      /**< Read into the fix.                            */
     FCK_DRV_NMEA_RMC,      /**< Read into the fix.                            */
@@ -53,16 +54,17 @@ typedef enum {
  * still sends both sentences, with no position and quality 0; RMC usually
  * keeps the date and the time once it has them.
  */
-typedef struct {
-    uint8_t  quality;    /**< GGA's fix quality: 0 none, 1 GNSS, 2 differential,
-                          *   4 RTK fixed, 5 RTK float, 6 estimated.         */
-    uint8_t  sats;       /**< GGA: the satellites used in the fix.          */
-    bool     valid;      /**< RMC: status A, a fix the receiver vouches for. */
-    double   lat;        /**< Degrees, north positive. NAN without one.     */
-    double   lon;        /**< Degrees, east positive. NAN without one.      */
-    double   alt_m;      /**< GGA: above mean sea level. NAN without one.   */
-    double   hdop;       /**< GGA: the horizontal dilution of precision.
-                          *   The ME31GR02 says 100.00 with no fix.         */
+typedef struct
+{
+    uint8_t quality;    /**< GGA's fix quality: 0 none, 1 GNSS, 2 differential,
+                         *   4 RTK fixed, 5 RTK float, 6 estimated.         */
+    uint8_t sats;       /**< GGA: the satellites used in the fix.          */
+    bool    valid;      /**< RMC: status A, a fix the receiver vouches for. */
+    double  lat;        /**< Degrees, north positive. NAN without one.     */
+    double  lon;        /**< Degrees, east positive. NAN without one.      */
+    double  alt_m;      /**< GGA: above mean sea level. NAN without one.   */
+    double  hdop;       /**< GGA: the horizontal dilution of precision.
+                         *   The ME31GR02 says 100.00 with no fix.         */
     double   speed_kn;   /**< RMC: over the ground, in knots.               */
     double   course_deg; /**< RMC: over the ground, from true north.        */
     bool     has_time;   /**< hour, min, sec and ms hold a UTC time.        */
@@ -77,12 +79,13 @@ typedef struct {
 } fck_drv_nmea_fix_t;
 
 /** @brief A reader: the fix so far, and what it has been fed. */
-typedef struct {
+typedef struct
+{
     fck_drv_nmea_fix_t fix;
-    uint32_t       gga;     /**< GGA sentences read.                        */
-    uint32_t       rmc;     /**< RMC sentences read.                        */
-    uint32_t       other;   /**< Sound sentences of any other kind.        */
-    uint32_t       bad;     /**< Sentences refused.                         */
+    uint32_t           gga;     /**< GGA sentences read.                        */
+    uint32_t           rmc;     /**< RMC sentences read.                        */
+    uint32_t           other;   /**< Sound sentences of any other kind.        */
+    uint32_t           bad;     /**< Sentences refused.                         */
 } fck_drv_nmea_t;
 
 /** @brief Start empty: no fix, every number NAN or 0, every count 0. */

@@ -21,10 +21,10 @@
 #define FCK_FIRMWARE_WAIT_MS 7500U
 
 /** @brief What fck_error() says of a call fck_cancel() ended. */
-#define FCK_WHY_CANCELLED "cancelled by fck_cancel()"
+#define FCK_WHY_CANCELLED    "cancelled by fck_cancel()"
 
 /** @brief What fck_error() says of a send the way home, a rest or fck_end() cut. */
-#define FCK_WHY_CUT "cancelled: the send was cut by the way home, a rest or fck_end()"
+#define FCK_WHY_CUT          "cancelled: the send was cut by the way home, a rest or fck_end()"
 
 /**
  * @brief Record @p why (a literal) as the reason of the calling task's failure, and

@@ -25,16 +25,17 @@ extern "C" {
 #endif
 
 /** @brief Asks in a row with no answer after which the module has left. */
-#define FCK_PLAN_GONE_MISSES    2U
+#define FCK_PLAN_GONE_MISSES      2U
 /** @brief Clean NAKs (or other chips) that call a header "not an F*CK". */
-#define FCK_PLAN_RULEOUT_LOOKS  2U
+#define FCK_PLAN_RULEOUT_LOOKS    2U
 /** @brief Looks between two asks of a header that was ruled out. */
-#define FCK_PLAN_REASK_LOOKS    10U
+#define FCK_PLAN_REASK_LOOKS      10U
 /** @brief The longest command line, its terminator not counted. */
 #define FCK_PLAN_COMMAND_LINE_MAX 255U
 
 /** @brief What answered at the expander's address. */
-typedef enum {
+typedef enum
+{
     FCK_PLAN_ID_FCK,      /**< The F*CK's expander.                              */
     FCK_PLAN_ID_OTHER,    /**< A chip that is not: it does not keep a register.  */
     FCK_PLAN_ID_UNSURE,   /**< Nothing could be asked, or the answers stopped.   */

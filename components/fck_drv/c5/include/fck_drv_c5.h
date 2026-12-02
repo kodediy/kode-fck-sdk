@@ -74,25 +74,25 @@ extern "C" {
 #endif
 
 /** The firmware's name, as #C5INFO's fw= carries it. */
-#define FCK_DRV_C5_OFFICIAL_FIRMWARE       "fck-c5"
+#define FCK_DRV_C5_OFFICIAL_FIRMWARE     "fck-c5"
 
 /** Another name the official firmware prints, taken as the same:
  *  fck_drv_c5_is_official(). */
-#define FCK_DRV_C5_OFFICIAL_FIRMWARE_OLD   "c5_fck_agent"
+#define FCK_DRV_C5_OFFICIAL_FIRMWARE_OLD "c5_fck_agent"
 
 /** The longest command the firmware keeps. A longer line is not cut and run: it
  *  refuses it whole with rc 2, so a builder refuses one. */
-#define FCK_DRV_C5_COMMAND_MAX        255U
+#define FCK_DRV_C5_COMMAND_MAX           255U
 
 /** Any command not timed below: the firmware answers at once. It is also how
  *  long `info` gets before the C5 counts as running something else. */
-#define FCK_DRV_C5_COMMAND_MS         3000U
+#define FCK_DRV_C5_COMMAND_MS            3000U
 /** `scan`. The firmware's protocol puts `scan all` at about 5 s; this leaves
  *  room for a firmware that scans more channels. */
-#define FCK_DRV_C5_SCAN_MS        20000U
+#define FCK_DRV_C5_SCAN_MS               20000U
 /** `chan`, per channel tried, on top of its dwell; and its margin. */
-#define FCK_DRV_C5_CHANNEL_HOP_MS    100U
-#define FCK_DRV_C5_CHANNEL_SLACK_MS  8000U
+#define FCK_DRV_C5_CHANNEL_HOP_MS        100U
+#define FCK_DRV_C5_CHANNEL_SLACK_MS      8000U
 /** `frames`, on top of its listening time. The firmware prints each frame of its
  *  digest as it comes, and a busy channel fills the queue to the UART faster
  *  than 115200 baud empties it (11.5 kB/s, 8.8 ms for the longest line, `#F `
@@ -101,56 +101,57 @@ extern "C" {
  *  lines of the longest kind, more than a queue of the firmware's can hold, and
  *  leaves what the channel settling and the summary take; it is only a limit,
  *  since the command ends at its `#DONE`. Worked out from the line lengths. */
-#define FCK_DRV_C5_FRAMES_SLACK_MS   3000U
+#define FCK_DRV_C5_FRAMES_SLACK_MS       3000U
 /** `ble scan`, on top of its seconds. The first one also starts the BLE
  *  stack, and the firmware waits up to 2 s for the scan to report its end. */
-#define FCK_DRV_C5_BLE_SLACK_MS   8000U
+#define FCK_DRV_C5_BLE_SLACK_MS          8000U
 /** From EN let go to the firmware's #C5INFO: the ROM, the bootloader, Wi-Fi
  *  up. */
-#define FCK_DRV_C5_BOOT_MS        5000U
+#define FCK_DRV_C5_BOOT_MS               5000U
 
 /** `chan`'s dwell per channel: what the firmware takes, and its default. */
-#define FCK_DRV_C5_DWELL_MIN_MS   20U
-#define FCK_DRV_C5_DWELL_MAX_MS   5000U
-#define FCK_DRV_C5_DWELL_DEFAULT_MS   250U
+#define FCK_DRV_C5_DWELL_MIN_MS          20U
+#define FCK_DRV_C5_DWELL_MAX_MS          5000U
+#define FCK_DRV_C5_DWELL_DEFAULT_MS      250U
 /** `frames`' listening time is `chan`'s dwell: the same bounds and default. */
-#define FCK_DRV_C5_FRAMES_MS_MIN     FCK_DRV_C5_DWELL_MIN_MS
-#define FCK_DRV_C5_FRAMES_MS_MAX     FCK_DRV_C5_DWELL_MAX_MS
-#define FCK_DRV_C5_FRAMES_MS_DEFAULT FCK_DRV_C5_DWELL_DEFAULT_MS
+#define FCK_DRV_C5_FRAMES_MS_MIN         FCK_DRV_C5_DWELL_MIN_MS
+#define FCK_DRV_C5_FRAMES_MS_MAX         FCK_DRV_C5_DWELL_MAX_MS
+#define FCK_DRV_C5_FRAMES_MS_DEFAULT     FCK_DRV_C5_DWELL_DEFAULT_MS
 /** The channels `frames` takes: the highest 5 GHz channel is 177. The firmware
  *  keeps to its own table, and answers any other with rc 1 or 2. */
-#define FCK_DRV_C5_FRAMES_CHANNEL_MAX 177U
+#define FCK_DRV_C5_FRAMES_CHANNEL_MAX    177U
 /** `ble scan`'s seconds: what the firmware takes, and its default. */
-#define FCK_DRV_C5_BLE_SECONDS_MIN   1U
-#define FCK_DRV_C5_BLE_SECONDS_MAX   60U
+#define FCK_DRV_C5_BLE_SECONDS_MIN       1U
+#define FCK_DRV_C5_BLE_SECONDS_MAX       60U
 #define FCK_DRV_C5_BLE_SECONDS_DEFAULT   5U
 /** The longest NMEA body `gtx` sends. */
-#define FCK_DRV_C5_GNSS_TRANSMIT_MAX        190U
+#define FCK_DRV_C5_GNSS_TRANSMIT_MAX     190U
 
 /** At most this many APs and advertisers are listed per command; a human
  *  line says how many more there were. */
-#define FCK_DRV_C5_NETWORK_MAX         64U
-#define FCK_DRV_C5_BLE_MAX        128U
+#define FCK_DRV_C5_NETWORK_MAX           64U
+#define FCK_DRV_C5_BLE_MAX               128U
 /** A frame of `frames` is its 24-byte MAC header and a head of 0 to 46 bytes
  *  after it; the room for the head has two more. */
-#define FCK_DRV_C5_FRAME_HEADER_LEN  24U
-#define FCK_DRV_C5_FRAME_HEAD_MAX    48U
-#define FCK_DRV_C5_FRAME_HEAD_SENT_MAX 46U
+#define FCK_DRV_C5_FRAME_HEADER_LEN      24U
+#define FCK_DRV_C5_FRAME_HEAD_MAX        48U
+#define FCK_DRV_C5_FRAME_HEAD_SENT_MAX   46U
 /** The bytes of one advertisement, which is what a #BLE's data= holds at most:
  *  the firmware scans with the legacy PDUs only, and one of those carries 31. */
-#define FCK_DRV_C5_BLE_DATA_MAX   31U
+#define FCK_DRV_C5_BLE_DATA_MAX          31U
 /** The most channels `chan` lists per band: the firmware's candidates, before
  *  it drops those its driver refuses (2.4 GHz 1 to 13; 5 GHz 36 to 64, 100
  *  to 144 and 149 to 165). `scan` and `frames` take more: 2.4 GHz 14 and
  *  5 GHz 169 to 177 from fck-c5 0.3. */
-#define FCK_DRV_C5_CHANNEL_2G_MAX    13U
-#define FCK_DRV_C5_CHANNEL_5G_MAX    25U
+#define FCK_DRV_C5_CHANNEL_2G_MAX        13U
+#define FCK_DRV_C5_CHANNEL_5G_MAX        25U
 /** The RSSI of a channel where nothing was heard, and of an advertiser none
  *  of whose reports carried one. */
-#define FCK_DRV_C5_RSSI_NONE      (-127)
+#define FCK_DRV_C5_RSSI_NONE             (-127)
 
 /** @brief A band, for `scan` and `chan`, and the band an AP or channel is on. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_BAND_ALL = 0,  /**< 2.4 GHz, then 5 GHz. Only in a command.  */
     FCK_DRV_C5_BAND_2G,       /**< 2.4 GHz.                                 */
     FCK_DRV_C5_BAND_5G,       /**< 5 GHz.                                   */
@@ -161,14 +162,15 @@ typedef enum {
  *
  * Filled by the builders below; the owner reads it and changes nothing.
  */
-typedef struct {
-    char     line[FCK_DRV_C5_COMMAND_MAX + 2U]; /**< The command and its '\n'.          */
-    size_t   len;                       /**< The bytes of @c line to write.      */
-    char     verb[FCK_DRV_LINK_TAG_MAX + 1U]; /**< The word its #DONE carries, for
-                                         *   fck_drv_link_begin().                  */
+typedef struct
+{
+    char   line[FCK_DRV_C5_COMMAND_MAX + 2U]; /**< The command and its '\n'.          */
+    size_t len;                       /**< The bytes of @c line to write.      */
+    char   verb[FCK_DRV_LINK_TAG_MAX + 1U]; /**< The word its #DONE carries, for
+                                             *   fck_drv_link_begin().                  */
     uint32_t ms;                        /**< The longest the firmware takes to
                                          *   answer it.                         */
-    bool     emits;                     /**< It may make the C5 transmit: `scan`. */
+    bool emits;                     /**< It may make the C5 transmit: `scan`. */
 } fck_drv_c5_command_t;
 
 /**
@@ -222,7 +224,7 @@ kode_status_t fck_drv_c5_command_scan(fck_drv_c5_command_t *c, fck_drv_c5_band_t
  * @return KODE_DENIED for a bad band or dwell.
  */
 kode_status_t fck_drv_c5_command_channel(fck_drv_c5_command_t *c, fck_drv_c5_band_t band,
-                              uint16_t dwell_ms);
+                                         uint16_t dwell_ms);
 
 /**
  * @brief `ble scan`: the advertisers heard, strongest first, one #BLE each,
@@ -314,27 +316,28 @@ extern const char *const fck_drv_c5_async[];
  *        fck_drv_c5_info_t.caps. What each promises is the firmware's to say
  *        (firmware/fck-c5, FW_CAPS). */
 /** @{ */
-#define FCK_DRV_C5_CAP_SCAN    (1U << 0)   /**< "scan": `scan`, on its table.      */
-#define FCK_DRV_C5_CAP_CHAN    (1U << 1)   /**< "chan": `chan`.                      */
-#define FCK_DRV_C5_CAP_BLE     (1U << 2)   /**< "ble": `ble scan`.                   */
-#define FCK_DRV_C5_CAP_GNSS    (1U << 3)   /**< "gnss": `gnss on|off`, and a `gnss
-                                            *   on` while it is on is harmless.      */
-#define FCK_DRV_C5_CAP_WP      (1U << 4)   /**< "wp": `wp`.                          */
-#define FCK_DRV_C5_CAP_GTX     (1U << 5)   /**< "gtx": `gtx`, `gtx -n`, `gtx loop`.  */
-#define FCK_DRV_C5_CAP_HEALTH  (1U << 6)   /**< "health": `health`.                  */
-#define FCK_DRV_C5_CAP_BLEADV  (1U << 7)   /**< "bleadv": `ble scan` says what each
-                                            *   advertiser sent.                    */
-#define FCK_DRV_C5_CAP_FRAMES  (1U << 8)   /**< "frames": `frames`.                  */
+#define FCK_DRV_C5_CAP_SCAN   (1U << 0)   /**< "scan": `scan`, on its table.      */
+#define FCK_DRV_C5_CAP_CHAN   (1U << 1)   /**< "chan": `chan`.                      */
+#define FCK_DRV_C5_CAP_BLE    (1U << 2)   /**< "ble": `ble scan`.                   */
+#define FCK_DRV_C5_CAP_GNSS   (1U << 3)   /**< "gnss": `gnss on|off`, and a `gnss \
+                                           *   on` while it is on is harmless.      */
+#define FCK_DRV_C5_CAP_WP     (1U << 4)   /**< "wp": `wp`.                          */
+#define FCK_DRV_C5_CAP_GTX    (1U << 5)   /**< "gtx": `gtx`, `gtx -n`, `gtx loop`.  */
+#define FCK_DRV_C5_CAP_HEALTH (1U << 6)   /**< "health": `health`.                  */
+#define FCK_DRV_C5_CAP_BLEADV (1U << 7)   /**< "bleadv": `ble scan` says what each \
+                                           *   advertiser sent.                    */
+#define FCK_DRV_C5_CAP_FRAMES (1U << 8)   /**< "frames": `frames`.                  */
 /** @} */
 
 /** @brief #C5INFO: what runs on the C5, at boot and on `info`. */
-typedef struct {
-    char    fw[24];     /**< "fck-c5" (or "c5_fck_agent"), or another's.  */
-    char    ver[12];    /**< As printed: "0.1". "" when absent.             */
-    bool    has_version; /**< ver= was there and reads as a version: the
-                         *   three numbers below are it. When false they
-                         *   are 0, and so is the first of "0.1": a 0 there
-                         *   is a number, never "no version".               */
+typedef struct
+{
+    char fw[24];     /**< "fck-c5" (or "c5_fck_agent"), or another's.  */
+    char ver[12];    /**< As printed: "0.1". "" when absent.             */
+    bool has_version; /**< ver= was there and reads as a version: the
+                       *   three numbers below are it. When false they
+                       *   are 0, and so is the first of "0.1": a 0 there
+                       *   is a number, never "no version".               */
     uint8_t ver_major;  /**< 0 for "0.1".                                   */
     uint8_t ver_minor;  /**< 1 for "0.1".                                   */
     uint8_t ver_patch;  /**< 2 for "0.1.2"; 0 when there is none.           */
@@ -343,26 +346,26 @@ typedef struct {
     uint8_t mac[6];     /**< Its base MAC; all zero when absent.            */
     char    reg[8];     /**< The region its table is for: "ALL" from
                          *   fck-c5 0.3, "EU" before. "" before 2.0.        */
-    char    lim[16];    /**< "ok" once Wi-Fi is up with every limit in
-                         *   force. Otherwise what stopped it: the step of
-                         *   the bring-up it has not passed ("wifi-loop",
-                         *   "wifi-init", "wifi-mode", "wifi-start") or the
-                         *   first limit the driver refused ("country",
-                         *   "bw20", "no11b", "power", "power-readback").
-                         *   Anything but "ok" and `scan` is not sent, and
-                         *   the firmware refuses it too. "" before 2.0.    */
-    bool    has_caps;   /**< It printed caps=: what it can be asked is read
-                         *   there (fck_drv_c5_has()), and its version
-                         *   decides nothing.                               */
+    char lim[16];    /**< "ok" once Wi-Fi is up with every limit in
+                      *   force. Otherwise what stopped it: the step of
+                      *   the bring-up it has not passed ("wifi-loop",
+                      *   "wifi-init", "wifi-mode", "wifi-start") or the
+                      *   first limit the driver refused ("country",
+                      *   "bw20", "no11b", "power", "power-readback").
+                      *   Anything but "ok" and `scan` is not sent, and
+                      *   the firmware refuses it too. "" before 2.0.    */
+    bool has_caps;   /**< It printed caps=: what it can be asked is read
+                      *   there (fck_drv_c5_has()), and its version
+                      *   decides nothing.                               */
     uint16_t caps;      /**< The words of caps= this file knows,
                          *   FCK_DRV_C5_CAP_*; a word it does not know is
                          *   left out. 0 without caps=.                     */
     uint32_t uptime_ms; /**< Since it started; 0 when absent. The one
                          *   word that moves between two `info` of a boot. */
-    char    rst[12];    /**< Why it started: "poweron", "ext", "sw",
-                         *   "panic", "task_wdt" (its watchdog found the
-                         *   command loop hung), "brownout"... "" when
-                         *   absent.                                        */
+    char rst[12];    /**< Why it started: "poweron", "ext", "sw",
+                      *   "panic", "task_wdt" (its watchdog found the
+                      *   command loop hung), "brownout"... "" when
+                      *   absent.                                        */
 } fck_drv_c5_info_t;
 
 /**
@@ -377,7 +380,8 @@ typedef struct {
 bool fck_drv_c5_parse_info(const fck_drv_link_message_t *m, fck_drv_c5_info_t *out);
 
 /** @brief #C5HEALTH: what `health` answers. */
-typedef struct {
+typedef struct
+{
     uint32_t uptime_ms; /**< Since the C5 started.                          */
     char     rst[12];   /**< Why it started, as fck_drv_c5_info_t.rst.      */
     uint32_t heap;      /**< Free heap now, in bytes.                       */
@@ -420,22 +424,23 @@ bool fck_drv_c5_is_compatible(const fck_drv_c5_info_t *info);
 bool fck_drv_c5_is_unlimited(const fck_drv_c5_info_t *info);
 
 /** @brief What a firmware can be asked: each by its word in caps=. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_SCAN = 0,      /**< `scan`: caps has "scan".                     */
     FCK_DRV_C5_CHANNEL,       /**< `chan`: "chan".                              */
     FCK_DRV_C5_BLE_SCAN,      /**< `ble scan`: "ble".                           */
     FCK_DRV_C5_WAKE_PIN,      /**< `wp`: "wp".                                  */
     FCK_DRV_C5_GNSS_TRANSMIT, /**< `gtx -n` and `gtx loop`: "gtx".              */
     FCK_DRV_C5_GNSS_REPEAT,   /**< A `gnss on` while it is on is harmless:
-                           *   "gnss" promises it. Without it, send `gnss
-                           *   off` first.                                  */
+                               *   "gnss" promises it. Without it, send `gnss
+                               *   off` first.                                  */
     FCK_DRV_C5_GNSS_RELAY,    /**< `gnss on` and `gnss off`: "gnss".            */
     FCK_DRV_C5_HEALTH,        /**< `health`: "health".                          */
     FCK_DRV_C5_BLE_ADVERTISEMENT, /**< `ble scan` lists what each advertiser sent
-                           *   (#BLE's evt=, first=, last= and data=):
-                           *   "bleadv". Without it a #BLE carries none.   */
+                                   *   (#BLE's evt=, first=, last= and data=):
+                                   *   "bleadv". Without it a #BLE carries none.   */
     FCK_DRV_C5_FRAMES,        /**< `frames`: the frames of a digest, one #F each,
-                           *   and a #FRAMES: "frames". It only listens.   */
+                               *   and a #FRAMES: "frames". It only listens.   */
 } fck_drv_c5_feature_t;
 
 /**
@@ -459,10 +464,11 @@ typedef enum {
 bool fck_drv_c5_has(const fck_drv_c5_info_t *info, fck_drv_c5_feature_t f);
 
 /** @brief How a line an app wrote for the C5 goes out (fck_drv_c5_gate()). */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_GATE_REFUSE = 0, /**< Not at all.                                */
     FCK_DRV_C5_GATE_OFFICIAL,      /**< As fck_drv_c5_command() built it, with its verb and
-     *                           its time.                                  */
+                                    *                           its time.                                  */
     FCK_DRV_C5_GATE_AS_IS,      /**< As written, with the caller's verb.        */
 } fck_drv_c5_gate_t;
 
@@ -496,10 +502,11 @@ typedef enum {
  *             c->verb for c->ms. Left alone otherwise.
  */
 fck_drv_c5_gate_t fck_drv_c5_gate(const fck_drv_c5_info_t *info, const char *text, const char *verb,
-                          fck_drv_c5_command_t *c);
+                                  fck_drv_c5_command_t *c);
 
 /** @brief An AP's security, with the firmware's names (fck_drv_c5_security_name()). */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_SECURITY_OPEN = 0,       /**< "open"          */
     FCK_DRV_C5_SECURITY_WEP,            /**< "wep"           */
     FCK_DRV_C5_SECURITY_WPA_PSK,        /**< "wpa_psk"       */
@@ -516,20 +523,21 @@ typedef enum {
     FCK_DRV_C5_SECURITY_WPA2_WPA3_ENTERPRISE,  /**< "wpa2_wpa3_ent" */
     FCK_DRV_C5_SECURITY_WPA_ENTERPRISE,        /**< "wpa_ent"       */
     FCK_DRV_C5_SECURITY_UNKNOWN,        /**< "unknown", or a name this file does not
-                                 *   know yet.                              */
+                                         *   know yet.                              */
 } fck_drv_c5_security_t;
 
 /** @brief The firmware's name for @p a; "unknown" for a value out of range. */
 const char *fck_drv_c5_security_name(fck_drv_c5_security_t a);
 
 /** @brief #AP: one access point from `scan`. */
-typedef struct {
-    char          ssid[33];  /**< NUL-terminated; "" for a hidden network.  */
-    uint8_t       ssid_len;  /**< Its bytes, without the terminator.         */
-    uint8_t       bssid[6];
-    uint8_t       ch;        /**< The primary channel.                       */
-    fck_drv_c5_band_t band;      /**< FCK_DRV_C5_BAND_2G or FCK_DRV_C5_BAND_5G.          */
-    int8_t        rssi;      /**< dBm.                                       */
+typedef struct
+{
+    char                  ssid[33];  /**< NUL-terminated; "" for a hidden network.  */
+    uint8_t               ssid_len;  /**< Its bytes, without the terminator.         */
+    uint8_t               bssid[6];
+    uint8_t               ch;        /**< The primary channel.                       */
+    fck_drv_c5_band_t     band;      /**< FCK_DRV_C5_BAND_2G or FCK_DRV_C5_BAND_5G.          */
+    int8_t                rssi;      /**< dBm.                                       */
     fck_drv_c5_security_t auth;
 } fck_drv_c5_network_t;
 
@@ -537,19 +545,20 @@ typedef struct {
 bool fck_drv_c5_parse_network(const fck_drv_link_message_t *m, fck_drv_c5_network_t *out);
 
 /** @brief #CHAN: one channel from `chan`. */
-typedef struct {
-    uint8_t       ch;
+typedef struct
+{
+    uint8_t           ch;
     fck_drv_c5_band_t band;      /**< FCK_DRV_C5_BAND_2G or FCK_DRV_C5_BAND_5G.          */
-    uint32_t      frames;    /**< mgmt + data + ctrl, every frame heard while
-                              *   tuned there: on 2.4 GHz, the neighbouring
-                              *   channels' too.                            */
-    uint32_t      mgmt;
-    uint32_t      data;
-    uint32_t      ctrl;
-    int8_t        rssi_max;  /**< dBm; FCK_DRV_C5_RSSI_NONE when frames is 0.    */
-    int8_t        rssi_avg;  /**< The mean of the frames' dBm.               */
-    uint16_t      dwell_ms;  /**< How long it counted, by its own 100 Hz tick:
-                              *   240 to 250 for 250. 0 when absent.         */
+    uint32_t          frames;    /**< mgmt + data + ctrl, every frame heard while
+                                  *   tuned there: on 2.4 GHz, the neighbouring
+                                  *   channels' too.                            */
+    uint32_t mgmt;
+    uint32_t data;
+    uint32_t ctrl;
+    int8_t   rssi_max;  /**< dBm; FCK_DRV_C5_RSSI_NONE when frames is 0.    */
+    int8_t   rssi_avg;  /**< The mean of the frames' dBm.               */
+    uint16_t dwell_ms;  /**< How long it counted, by its own 100 Hz tick:
+                         *   240 to 250 for 250. 0 when absent.         */
 } fck_drv_c5_channel_t;
 
 /** @brief Read a #CHAN. Requires ch, the four counts and both RSSIs. */
@@ -558,7 +567,8 @@ bool fck_drv_c5_parse_channel(const fck_drv_link_message_t *m, fck_drv_c5_channe
 /** @brief The advertising PDU a report came in (#BLE's evt=), numbered as the
  *         controller numbers them. A scan response (4) is not here: the firmware
  *         only listens, and never asks for one. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_BLE_EVENT_CONNECTABLE = 0,   /**< ADV_IND.                        */
     FCK_DRV_C5_BLE_EVENT_DIRECTED,          /**< ADV_DIRECT_IND: it carries no data. */
     FCK_DRV_C5_BLE_EVENT_SCANNABLE,         /**< ADV_SCAN_IND.                   */
@@ -568,24 +578,25 @@ typedef enum {
 } fck_drv_c5_ble_event_t;
 
 /** @brief #BLE: one advertiser from `ble scan`. */
-typedef struct {
-    uint8_t  addr[6];    /**< As printed: the most significant byte first.  */
-    bool     random;     /**< A random address, which many devices rotate.  */
-    int8_t   rssi;       /**< dBm, of its latest report; FCK_DRV_C5_RSSI_NONE
-                          *   when none carried one.                         */
-    char     name[32];   /**< The complete local name, or else the short one,
-                          *   NUL-terminated; "" when it sends none.         */
-    uint8_t  name_len;
-    uint16_t adv;        /**< Its reports heard; no duplicate filter.       */
+typedef struct
+{
+    uint8_t addr[6];    /**< As printed: the most significant byte first.  */
+    bool    random;     /**< A random address, which many devices rotate.  */
+    int8_t  rssi;       /**< dBm, of its latest report; FCK_DRV_C5_RSSI_NONE
+                         *   when none carried one.                         */
+    char name[32];   /**< The complete local name, or else the short one,
+                      *   NUL-terminated; "" when it sends none.         */
+    uint8_t                name_len;
+    uint16_t               adv;        /**< Its reports heard; no duplicate filter.       */
     fck_drv_c5_ble_event_t event;   /**< Of its latest report (evt=).        */
-    uint32_t first_ms;   /**< When its first report was heard, from the scan's
-                          *   start (first=); 0 when absent.                 */
+    uint32_t               first_ms;   /**< When its first report was heard, from the scan's
+                                        *   start (first=); 0 when absent.                 */
     uint32_t last_ms;    /**< When its latest was (last=); 0 when absent.    */
     uint8_t  data[FCK_DRV_C5_BLE_DATA_MAX];  /**< What its latest report that
-                          *   carried anything carried, as sent (data=, in
-                          *   hexadecimal on the line): AD structures.       */
-    uint8_t  data_len;   /**< 0 with no data=, and with one that is not whole
-                          *   bytes of one advertisement.                    */
+                                              *   carried anything carried, as sent (data=, in
+                                              *   hexadecimal on the line): AD structures.       */
+    uint8_t data_len;   /**< 0 with no data=, and with one that is not whole
+                         *   bytes of one advertisement.                    */
 } fck_drv_c5_ble_t;
 
 /** @brief Read a #BLE. Requires addr and rssi; what 2.2 added is read when it
@@ -602,7 +613,8 @@ bool fck_drv_c5_parse_ble(const fck_drv_link_message_t *m, fck_drv_c5_ble_t *out
  * a probe request (subtype 4), the name's tag or nothing; a deauthentication
  * or disassociation (subtype 12 or 10), its 2 bytes of reason; a data frame
  * (type 2), nothing. Nothing past that ever leaves the C5. */
-typedef struct {
+typedef struct
+{
     uint8_t  fc[2];        /**< Frame control, as on the air.                 */
     uint8_t  channel;      /**< The channel the radio says it was received on. */
     int8_t   rssi;         /**< dBm.                                           */
@@ -612,7 +624,7 @@ typedef struct {
     uint8_t  addr3[6];
     uint8_t  head_len;     /**< 0 to FCK_DRV_C5_FRAME_HEAD_SENT_MAX.           */
     uint8_t  head[FCK_DRV_C5_FRAME_HEAD_MAX];  /**< After the MAC header; zeros
-                            *   past head_len.                                 */
+                                                *   past head_len.                                 */
 } fck_drv_c5_frame_t;
 
 /**
@@ -630,7 +642,8 @@ typedef struct {
 bool fck_drv_c5_parse_frame(const fck_drv_link_message_t *m, fck_drv_c5_frame_t *out);
 
 /** @brief #FRAMES: the end of `frames`, with the counts of everything it heard. */
-typedef struct {
+typedef struct
+{
     uint8_t  ch;           /**< The channel it listened on.                    */
     uint32_t ms;           /**< How long it listened, by the C5's clock.       */
     uint32_t heard;        /**< mgmt + data + ctrl: every frame the radio handed over,
@@ -654,7 +667,8 @@ typedef struct {
 bool fck_drv_c5_parse_frames_summary(const fck_drv_link_message_t *m, fck_drv_c5_frames_summary_t *out);
 
 /** @brief #SCANDONE, #CHANDONE and #BLEDONE: the end of a listing. */
-typedef struct {
+typedef struct
+{
     uint32_t n;    /**< How many lines it listed.                           */
     uint32_t ms;   /**< How long it took, by the C5's clock.                */
 } fck_drv_c5_summary_t;
@@ -663,7 +677,8 @@ typedef struct {
 bool fck_drv_c5_parse_summary(const fck_drv_link_message_t *m, fck_drv_c5_summary_t *out);
 
 /** @brief #WP: the two wake lines between the C5 and the expander. */
-typedef struct {
+typedef struct
+{
     bool host_wp_c5;   /**< C5 IO0: what the expander's P1 drives to it.     */
     bool c5_wp_host;   /**< C5 IO23: what it drives to the expander's P0.    */
     bool driven;       /**< IO23 is an output (`wp 0`, `wp 1`), not let go.  */
@@ -673,11 +688,12 @@ typedef struct {
 bool fck_drv_c5_parse_wake_pin(const fck_drv_link_message_t *m, fck_drv_c5_wake_pin_t *out);
 
 /** @brief #PPS: one 1PPS rising edge of the GNSS receiver, while relayed. */
-typedef struct {
+typedef struct
+{
     uint32_t n;      /**< Pulses since the `gnss on` that found the relay
                       *   off, from 1. Only with a fix.                    */
-    int64_t  t_ms;   /**< The C5's uptime at the edge, taken in its
-                      *   interrupt: consecutive edges are 1000 ms apart.   */
+    int64_t t_ms;   /**< The C5's uptime at the edge, taken in its
+                     *   interrupt: consecutive edges are 1000 ms apart.   */
 } fck_drv_c5_pps_t;
 
 /** @brief Read a #PPS. Requires n and t_ms. */
@@ -699,11 +715,11 @@ bool fck_drv_c5_parse_gnss_transmit_loop(const fck_drv_link_message_t *m, bool *
 /* ---- What the C5 prints from a reset on --------------------------------------- */
 
 /** The most of the image's first line fck_drv_c5_boot_t keeps. */
-#define FCK_DRV_C5_BOOT_LINE_MAX  95U
+#define FCK_DRV_C5_BOOT_LINE_MAX 95U
 
 /** The ROM starting this many times with no line from an image in between, or
  *  finding no image this many times, says that nothing in the flash starts. */
-#define FCK_DRV_C5_BOOT_LOOP      3U
+#define FCK_DRV_C5_BOOT_LOOP     3U
 
 /**
  * @brief What the C5 printed on its UART0 from a reset on: its ROM, ESP-IDF's
@@ -736,22 +752,23 @@ bool fck_drv_c5_parse_gnss_transmit_loop(const fck_drv_link_message_t *m, bool *
  * This reads those lines as they come, in pieces of any size, and keeps what
  * they say. Plain C: fck_drv_c5_rom_listen() reads the UART and feeds it.
  */
-typedef struct {
+typedef struct
+{
     uint32_t restarts;    /**< Times the ROM started ("ESP-ROM:").            */
     uint32_t no_image;    /**< Times it found no image ("invalid header").    */
     bool     entry;       /**< It jumped into a second-stage bootloader.     */
     bool     bootloader;  /**< ESP-IDF's second-stage bootloader printed.    */
     char     line[FCK_DRV_C5_BOOT_LINE_MAX + 1U]; /**< The image's first line
-                           *   of its own - not an ESP-IDF log line - cut to
-                           *   fit, escape sequences left out; "" until one
-                           *   comes.                                        */
-    char     log_line[FCK_DRV_C5_BOOT_LINE_MAX + 1U]; /**< Its first ESP-IDF
-                           *   log line, the bootloader's left out, kept the
-                           *   same way; "" until one comes.                 */
+                                                   *   of its own - not an ESP-IDF log line - cut to
+                                                   *   fit, escape sequences left out; "" until one
+                                                   *   comes.                                        */
+    char log_line[FCK_DRV_C5_BOOT_LINE_MAX + 1U]; /**< Its first ESP-IDF
+                                                   *   log line, the bootloader's left out, kept the
+                                                   *   same way; "" until one comes.                 */
     /* The line being put together: not for the caller. */
-    char     part[128];
-    size_t   n;
-    bool     escape;
+    char   part[128];
+    size_t n;
+    bool   escape;
 } fck_drv_c5_boot_t;
 
 /** @brief Start reading from a reset. */

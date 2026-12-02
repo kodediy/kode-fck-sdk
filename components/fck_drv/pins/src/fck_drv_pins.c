@@ -11,9 +11,9 @@
 #include "freertos/task.h"
 
 /* How long a line is given to settle against a pull before it is read. */
-#define LINES_SETTLE_US   300U
+#define LINES_SETTLE_US 300U
 /* EN low long enough to discharge C503 (1 uF against R502's 10 k). */
-#define C5_RESET_MS       60U
+#define C5_RESET_MS     60U
 
 /* Set once, by fck_drv_pins_c5_park(); the P4's restart is what clears it. */
 static volatile bool s_c5_parked;
@@ -48,7 +48,8 @@ static void line_low(int gpio)
 
 void fck_drv_pins_rest(const fck_drv_pins_t *hw)
 {
-    for (uint8_t pos = 1U; pos <= FCK_BSP_POSITIONS; pos++) {
+    for ( uint8_t pos = 1U; pos <= FCK_BSP_POSITIONS; pos++ )
+    {
         line_input(fck_drv_pins_gpio(hw, pos), pos == FCK_BSP_POSITION_CC_CS, false);
     }
 }
@@ -76,25 +77,31 @@ bool fck_drv_pins_scl_held(const fck_drv_pins_t *hw)
 
 void fck_drv_pins_c5_reset(const fck_drv_pins_t *hw, bool to_loader, bool hold)
 {
-    if (s_c5_parked) {
+    if ( s_c5_parked )
+    {
         return;
     }
     int boot = fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_BOOT);
-    if (to_loader) {
+    if ( to_loader )
+    {
         line_low(boot);
-    } else {
+    }
+    else
+    {
         line_input(boot, true, false);
     }
     line_low(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_EN));
     vTaskDelay(pdMS_TO_TICKS(C5_RESET_MS));
-    if (!hold) {
+    if ( !hold )
+    {
         fck_drv_pins_c5_run(hw);
     }
 }
 
 void fck_drv_pins_c5_run(const fck_drv_pins_t *hw)
 {
-    if (s_c5_parked) {
+    if ( s_c5_parked )
+    {
         return;
     }
     line_input(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_EN), true, false);
@@ -102,7 +109,8 @@ void fck_drv_pins_c5_run(const fck_drv_pins_t *hw)
 
 void fck_drv_pins_c5_release_boot(const fck_drv_pins_t *hw)
 {
-    if (s_c5_parked) {
+    if ( s_c5_parked )
+    {
         return;
     }
     line_input(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_BOOT), true, false);
@@ -113,10 +121,12 @@ void fck_drv_pins_c5_park(const fck_drv_pins_t *hw)
     s_c5_parked = true;
     /* Twice: a call that passed its check before the flag was set may still
      * be writing a line, and it ends well within the tick between the two. */
-    for (int i = 0; i < 2; i++) {
+    for ( int i = 0; i < 2; i++ )
+    {
         line_input(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_BOOT), true, false);
         line_low(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_EN));
-        if (i == 0) {
+        if ( i == 0 )
+        {
             vTaskDelay(1);
         }
     }

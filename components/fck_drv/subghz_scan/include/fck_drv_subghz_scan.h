@@ -26,28 +26,28 @@ extern "C" {
 #endif
 
 /** Sweeps that only learn the noise, before any can find. */
-#define FCK_DRV_SUBGHZ_SCAN_LEARN_SWEEPS  3U
+#define FCK_DRV_SUBGHZ_SCAN_LEARN_SWEEPS   3U
 /** A rise, in half-dB over a frequency's noise, worth a narrow look (10
  *  dB), and one strong enough to trust on its own (25 dB). */
-#define FCK_DRV_SUBGHZ_SCAN_RISE_HALF     20
-#define FCK_DRV_SUBGHZ_SCAN_STRONG_HALF   50
+#define FCK_DRV_SUBGHZ_SCAN_RISE_HALF      20
+#define FCK_DRV_SUBGHZ_SCAN_STRONG_HALF    50
 /** Two rises at most this far apart, and this close in time, are the same
  *  remote pressed twice: trusted. */
-#define FCK_DRV_SUBGHZ_SCAN_SAME_HZ       150000U
-#define FCK_DRV_SUBGHZ_SCAN_SAME_US       1500000U
+#define FCK_DRV_SUBGHZ_SCAN_SAME_HZ        150000U
+#define FCK_DRV_SUBGHZ_SCAN_SAME_US        1500000U
 /** The narrow sweep: +/- 300 kHz in 20 kHz steps, twice, the peak kept. */
-#define FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ  300000U
-#define FCK_DRV_SUBGHZ_SCAN_FINE_STEP_HZ  20000U
-#define FCK_DRV_SUBGHZ_SCAN_FINE_POINTS   31U
-#define FCK_DRV_SUBGHZ_SCAN_FINE_LAPS     2U
+#define FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ   300000U
+#define FCK_DRV_SUBGHZ_SCAN_FINE_STEP_HZ   20000U
+#define FCK_DRV_SUBGHZ_SCAN_FINE_POINTS    31U
+#define FCK_DRV_SUBGHZ_SCAN_FINE_LAPS      2U
 /** The peak must stand this far over the narrow sweep's median (6 dB). */
 #define FCK_DRV_SUBGHZ_SCAN_FINE_OVER_HALF 12
 /** A peak this close to a frequency of the list is that frequency. */
-#define FCK_DRV_SUBGHZ_SCAN_SNAP_HZ       40000U
+#define FCK_DRV_SUBGHZ_SCAN_SNAP_HZ        40000U
 
 /** A reading that is not there, in half-dB: a point the receiver never
  *  reached RX on, or a noise not learned yet. Below any real reading. */
-#define FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE         (-300)
+#define FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE     (-300)
 
 /**
  * @brief The antenna leg @p hz is listened on, by fck_bsp.h's table: the
@@ -67,7 +67,7 @@ bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander);
 
 /** The width an OOK remote's signal is taken to occupy: keyed at a te of
  *  100 us or more, its sidebands stay well within it. */
-#define FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ   50000U
+#define FCK_DRV_SUBGHZ_SCAN_OOK_WIDTH_HZ 50000U
 
 /**
  * @brief Whether the module may send an OOK remote's signal on @p hz:
@@ -97,7 +97,7 @@ bool fck_drv_subghz_scan_may_transmit_width(uint32_t hz, uint32_t occupied_hz);
  * any of them through and nothing like a runaway: the runs of a call are
  * bounded one by one, not as a sum.
  */
-#define FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX  3000U
+#define FCK_DRV_SUBGHZ_SCAN_SEND_MS_MAX 3000U
 
 /**
  * @brief How long a call puts the carrier on: the positive runs of @p runs
@@ -125,24 +125,24 @@ const uint32_t *fck_drv_subghz_scan_remotes(size_t *n);
 
 /** The frequencies a listen with no frequency hops over, and how long it
  *  waits on each. */
-#define FCK_DRV_SUBGHZ_SCAN_HOPS              6U
-#define FCK_DRV_SUBGHZ_SCAN_HOP_MS            40U
+#define FCK_DRV_SUBGHZ_SCAN_HOPS                6U
+#define FCK_DRV_SUBGHZ_SCAN_HOP_MS              40U
 /** A remote strong and near bleeds a few dB into the hops beside it on its
  *  leg (310, 315 and 318 MHz are 3 to 5 MHz apart): before staying where it
  *  was heard, the hops this close are each listened to for this long... */
-#define FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_HZ      10000000U
-#define FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_MS      25U
+#define FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_HZ        10000000U
+#define FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_MS        25U
 /** ...and the one this much louder (6 dB) is where it stays. */
 #define FCK_DRV_SUBGHZ_SCAN_NEIGHBOUR_OVER_HALF 12
 /** A capture no code reads is a remote from this many runs on - one frame
  *  of 24 bits and its sync are 50 -, and a click of noise below. */
-#define FCK_DRV_SUBGHZ_SCAN_WORTH_RUNS        48U
+#define FCK_DRV_SUBGHZ_SCAN_WORTH_RUNS          48U
 /** Hopping, the listen stays on a hop only where it reads a code, and hops
  *  again this long after the last code read there. A capture with no code
  *  does not hold it: otherwise a device sending on 310 MHz every half
  *  second would hold a listen there for good, deaf to a remote on 433.92
  *  and on 868.35 MHz. */
-#define FCK_DRV_SUBGHZ_SCAN_STAY_MS           5000U
+#define FCK_DRV_SUBGHZ_SCAN_STAY_MS             5000U
 
 /** @brief The hops, in the order they are listened to: 433.92, 315 and
  *         868.35 MHz first, the remotes' own, then 310, 318 and 390. */
@@ -170,7 +170,8 @@ bool fck_drv_subghz_scan_worth(size_t runs, bool decoded);
  * the last one, and goes back to hopping then - or as soon as the hop's leg
  * cannot be had (fck_drv_subghz_scan_leg_open()).
  */
-typedef struct {
+typedef struct
+{
     uint32_t hz;       /**< Where it listens; 0: hopping.               */
     bool     hops;     /**< Started hopping: @c hz is held by a code.   */
     int64_t  until_us; /**< Started hopping: held on @c hz until then.  */
@@ -224,14 +225,15 @@ int16_t fck_drv_subghz_scan_rise(int16_t *noise, int16_t half);
  * @return false when refused; @p hz and @p peak_half are left alone.
  */
 bool fck_drv_subghz_scan_peak(const int16_t *half, size_t n, uint32_t first_hz, uint32_t step_hz,
-                   uint32_t *hz, int16_t *peak_half);
+                              uint32_t *hz, int16_t *peak_half);
 
 /** @brief @p hz, or the frequency of the list within FCK_DRV_SUBGHZ_SCAN_SNAP_HZ of
  *         it. */
 uint32_t fck_drv_subghz_scan_snap(uint32_t hz);
 
 /** @brief The rises taken for one remote, in a row. Zeroed to start. */
-typedef struct {
+typedef struct
+{
     uint32_t hits;
     uint32_t fines;   /**< Of them, the ones a narrow sweep peaked for. */
     uint64_t sum;     /**< Of those peaks.                              */
@@ -255,7 +257,7 @@ typedef struct {
  * @return true when found; @p lock's hz is where.
  */
 bool fck_drv_subghz_scan_lock(fck_drv_subghz_scan_lock_t *lock, uint32_t hz, bool narrowed, int16_t rise,
-                   int64_t t_us);
+                              int64_t t_us);
 
 #ifdef __cplusplus
 }

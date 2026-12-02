@@ -26,7 +26,8 @@ extern "C" {
 /** @brief What kode-sdk lent the module: the P4 GPIO behind each position
  *         (kode_sys_exp_lend()), and the I2C and SPI controllers its drivers run
  *         on (kode_sys_exp_ctrl()). */
-typedef struct {
+typedef struct
+{
     uint8_t gpio[FCK_BSP_POSITIONS]; /**< Index 0 for position 1.            */
     int     i2c_port;                /**< An i2c_port_num_t: the expander's. */
     int     spi_host;                /**< A spi_host_device_t: the CC1101's.  */

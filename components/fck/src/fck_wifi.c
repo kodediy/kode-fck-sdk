@@ -73,8 +73,9 @@ static kode_status_t run(uint32_t seq, const fck_drv_c5_command_t *c, fck_drv_li
 {
     int32_t             rc = -1;
     kode_status_t const st = fck_aos_command_if_same_firmware(FCK_AOS_C5, seq, c->line, c->verb, fn, ctx,
-                                                c->ms, &rc);
-    if (failed != NULL) {
+                                                              c->ms, &rc);
+    if ( failed != NULL )
+    {
         *failed = (st == KODE_OK) && (rc == 1);
     }
     return (st == KODE_OK) ? fck_drv_c5_status(rc) : st;
@@ -82,10 +83,11 @@ static kode_status_t run(uint32_t seq, const fck_drv_c5_command_t *c, fck_drv_li
 
 /* ---- Networks ------------------------------------------------------------------------ */
 
-typedef struct {
+typedef struct
+{
     fck_wifi_network_t *list;
-    size_t         keep;   /* what list holds */
-    size_t         n;
+    size_t              keep;   /* what list holds */
+    size_t              n;
 } aps_t;
 
 static void ap_copy(fck_wifi_network_t *o, const fck_drv_c5_network_t *a)
@@ -104,22 +106,26 @@ static void ap_copy(fck_wifi_network_t *o, const fck_drv_c5_network_t *a)
  * is full the weakest goes. Equal strengths stay in the firmware's order. */
 static void on_ap(void *ctx, const fck_drv_link_message_t *m)
 {
-    aps_t *const x = ctx;
-    fck_drv_c5_network_t  a;
-    if (!fck_drv_c5_parse_network(m, &a)) {
+    aps_t *const         x = ctx;
+    fck_drv_c5_network_t a;
+    if ( !fck_drv_c5_parse_network(m, &a) )
+    {
         return;
     }
     size_t at = x->n;
-    while (at > 0U && x->list[at - 1U].rssi < a.rssi) {
+    while ( at > 0U && x->list[at - 1U].rssi < a.rssi )
+    {
         at--;
     }
-    if (at >= x->keep) {
+    if ( at >= x->keep )
+    {
         return;
     }
     size_t const last = (x->n < x->keep) ? x->n : x->keep - 1U;
     memmove(&x->list[at + 1U], &x->list[at], (last - at) * sizeof(x->list[0]));
     ap_copy(&x->list[at], &a);
-    if (x->n < x->keep) {
+    if ( x->n < x->keep )
+    {
         x->n++;
     }
 }
@@ -127,17 +133,19 @@ static void on_ap(void *ctx, const fck_drv_link_message_t *m)
 kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if (out == NULL || cap == 0U || (unsigned)band > (unsigned)FCK_BAND_5G
-        || fck_drv_c5_command_scan(&c, (fck_drv_c5_band_t)band) != KODE_OK) {
+    if ( out == NULL || cap == 0U || (unsigned)band > (unsigned)FCK_BAND_5G || fck_drv_c5_command_scan(&c, (fck_drv_c5_band_t)band) != KODE_OK )
+    {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, or band is not an fck_band_t");
     }
     fck_drv_c5_info_t info;
-    uint32_t      seq = 0U;
-    kode_status_t st  = fck_firmware_c5(&info, &seq);
-    if (st != KODE_OK) {
+    uint32_t          seq = 0U;
+    kode_status_t     st  = fck_firmware_c5(&info, &seq);
+    if ( st != KODE_OK )
+    {
         return st;
     }
-    if (!fck_drv_c5_has(&info, FCK_DRV_C5_SCAN)) {
+    if ( !fck_drv_c5_has(&info, FCK_DRV_C5_SCAN) )
+    {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no scan in what it says it does");
     }
     /* `scan` is the one command that makes the C5 transmit: probe requests, on the
@@ -145,19 +153,23 @@ kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_
      * (rc 1) while its table is not in force. */
     aps_t x = { .keep = (cap < FCK_WIFI_NETWORK_MAX) ? cap : FCK_WIFI_NETWORK_MAX };
     x.list  = malloc(x.keep * sizeof(x.list[0]));
-    if (x.list == NULL) {
+    if ( x.list == NULL )
+    {
         return fck_fail(KODE_NO_RESOURCES, "no memory for the list");
     }
     bool failed = false;
-    st = run(seq, &c, on_ap, &x, &failed);
-    if (failed) {
+    st          = run(seq, &c, on_ap, &x, &failed);
+    if ( failed )
+    {
         /* rc 1: its own refusal with lim= not "ok", or a scan its driver
          * did not end in time and it stopped. Nothing is handed over. */
         st = fck_fail(KODE_IO_ERROR, "the C5's firmware said the scan failed: a setting its driver refused, or a scan that did not end in time");
     }
-    if (st == KODE_OK) {
+    if ( st == KODE_OK )
+    {
         memcpy(out, x.list, x.n * sizeof(out[0]));
-        if (n != NULL) {
+        if ( n != NULL )
+        {
             *n = x.n;
         }
     }
@@ -167,21 +179,24 @@ kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_
 
 /* ---- Channels ------------------------------------------------------------------------ */
 
-typedef struct {
+typedef struct
+{
     fck_wifi_channel_t *list;
-    size_t           keep;
-    size_t           n;
-    bool             more;   /* the firmware listed more than list holds */
+    size_t              keep;
+    size_t              n;
+    bool                more;   /* the firmware listed more than list holds */
 } chans_t;
 
 static void on_chan(void *ctx, const fck_drv_link_message_t *m)
 {
-    chans_t *const x = ctx;
-    fck_drv_c5_channel_t  c;
-    if (!fck_drv_c5_parse_channel(m, &c)) {
+    chans_t *const       x = ctx;
+    fck_drv_c5_channel_t c;
+    if ( !fck_drv_c5_parse_channel(m, &c) )
+    {
         return;
     }
-    if (x->n >= x->keep) {
+    if ( x->n >= x->keep )
+    {
         x->more = true;
         return;
     }
@@ -201,46 +216,52 @@ static void on_chan(void *ctx, const fck_drv_link_message_t *m)
 /* The most channels `chan` can list for a band. */
 static size_t chan_room(fck_band_t band)
 {
-    switch (band) {
-    case FCK_BAND_2G:
-        return FCK_WIFI_CHANNEL_2G_MAX;
-    case FCK_BAND_5G:
-        return FCK_WIFI_CHANNEL_5G_MAX;
-    default:
-        return FCK_WIFI_CHANNEL_MAX;
+    switch ( band )
+    {
+        case FCK_BAND_2G:
+            return FCK_WIFI_CHANNEL_2G_MAX;
+        case FCK_BAND_5G:
+            return FCK_WIFI_CHANNEL_5G_MAX;
+        default:
+            return FCK_WIFI_CHANNEL_MAX;
     }
 }
 
 kode_status_t fck_core_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wifi_channel_t *out,
-                                size_t cap, size_t *n)
+                                     size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if (out == NULL || (unsigned)band > (unsigned)FCK_BAND_5G || cap < chan_room(band)
-        || cap > FCK_WIFI_CHANNELS_CAP_MAX
-        || fck_drv_c5_command_channel(&c, (fck_drv_c5_band_t)band, dwell_ms) != KODE_OK) {
+    if ( out == NULL || (unsigned)band > (unsigned)FCK_BAND_5G || cap < chan_room(band) || cap > FCK_WIFI_CHANNELS_CAP_MAX || fck_drv_c5_command_channel(&c, (fck_drv_c5_band_t)band, dwell_ms) != KODE_OK )
+    {
         return fck_fail(KODE_DENIED, "out is NULL, band is not an fck_band_t, cap is below the band's channels or above FCK_WIFI_CHANNELS_CAP_MAX, or dwell_ms is out of range");
     }
     fck_drv_c5_info_t info;
-    uint32_t      seq = 0U;
-    kode_status_t st  = fck_firmware_c5(&info, &seq);
-    if (st != KODE_OK) {
+    uint32_t          seq = 0U;
+    kode_status_t     st  = fck_firmware_c5(&info, &seq);
+    if ( st != KODE_OK )
+    {
         return st;
     }
-    if (!fck_drv_c5_has(&info, FCK_DRV_C5_CHANNEL)) {
+    if ( !fck_drv_c5_has(&info, FCK_DRV_C5_CHANNEL) )
+    {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no channel survey in what it says it does");
     }
     chans_t x = { .keep = cap };
     x.list    = calloc(x.keep, sizeof(x.list[0]));     /* cap is bounded above, and calloc checks the product anyway */
-    if (x.list == NULL) {
+    if ( x.list == NULL )
+    {
         return fck_fail(KODE_NO_RESOURCES, "no memory for the list");
     }
     st = run(seq, &c, on_chan, &x, NULL);
-    if (st == KODE_OK && x.more) {
+    if ( st == KODE_OK && x.more )
+    {
         st = fck_fail(KODE_NO_RESOURCES, "the band has more channels than cap holds");
     }
-    if (st == KODE_OK) {
+    if ( st == KODE_OK )
+    {
         memcpy(out, x.list, x.n * sizeof(out[0]));
-        if (n != NULL) {
+        if ( n != NULL )
+        {
             *n = x.n;
         }
     }
@@ -250,11 +271,12 @@ kode_status_t fck_core_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wif
 
 /* ---- Frames -------------------------------------------------------------------------- */
 
-typedef struct {
-    fck_wifi_frame_t *list;
-    size_t            keep;   /* what list holds */
-    size_t            n;
-    bool              done;   /* the firmware's #FRAMES came */
+typedef struct
+{
+    fck_wifi_frame_t           *list;
+    size_t                      keep;   /* what list holds */
+    size_t                      n;
+    bool                        done;   /* the firmware's #FRAMES came */
     fck_drv_c5_frames_summary_t sum;
 } frames_t;
 
@@ -262,10 +284,12 @@ typedef struct {
  * came, and the first keep of them: a later one is only counted, in the summary's sent. */
 static void on_frame(void *ctx, const fck_drv_link_message_t *m)
 {
-    frames_t *const x = ctx;
+    frames_t *const    x = ctx;
     fck_drv_c5_frame_t f;
-    if (fck_drv_c5_parse_frame(m, &f)) {
-        if (x->n < x->keep) {
+    if ( fck_drv_c5_parse_frame(m, &f) )
+    {
+        if ( x->n < x->keep )
+        {
             fck_wifi_frame_t *const o = &x->list[x->n++];
             (void)memset(o, 0, sizeof(*o));
             (void)memcpy(o->fc, f.fc, sizeof(o->fc));
@@ -278,7 +302,9 @@ static void on_frame(void *ctx, const fck_drv_link_message_t *m)
             o->head_len = f.head_len;
             (void)memcpy(o->head, f.head, f.head_len);
         }
-    } else if (fck_drv_c5_parse_frames_summary(m, &x->sum)) {
+    }
+    else if ( fck_drv_c5_parse_frames_summary(m, &x->sum) )
+    {
         x->done = true;
     }
 }
@@ -287,47 +313,61 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
                                    size_t *n, fck_wifi_frames_statistics_t *stats)
 {
     fck_drv_c5_command_t c;
-    if (out == NULL || cap == 0U || fck_drv_c5_command_frames(&c, channel, ms) != KODE_OK) {
+    if ( out == NULL || cap == 0U || fck_drv_c5_command_frames(&c, channel, ms) != KODE_OK )
+    {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, channel is not 1 to 177, or ms is not 20 to 5000");
     }
     fck_drv_c5_info_t info;
     uint32_t          seq = 0U;
     kode_status_t     st  = fck_firmware_c5(&info, &seq);
-    if (st != KODE_OK) {
+    if ( st != KODE_OK )
+    {
         return st;
     }
     /* It only listens: asked of any firmware that has `frames`. */
-    if (!fck_drv_c5_has(&info, FCK_DRV_C5_FRAMES)) {
+    if ( !fck_drv_c5_has(&info, FCK_DRV_C5_FRAMES) )
+    {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no frame listener in what it says it does");
     }
     frames_t x = { .keep = (cap < FCK_WIFI_FRAME_MAX) ? cap : FCK_WIFI_FRAME_MAX };
     x.list     = malloc(x.keep * sizeof(x.list[0]));
-    if (x.list == NULL) {
+    if ( x.list == NULL )
+    {
         return fck_fail(KODE_NO_RESOURCES, "no memory for the list");
     }
     /* As run(), but what the firmware's rc means is said in words: an app tells a firmware that does not
      * know `frames` (or refused its arguments) from a listen that failed. */
     int32_t rc = -1;
     st         = fck_aos_command_if_same_firmware(FCK_AOS_C5, seq, c.line, c.verb, on_frame, &x, c.ms, &rc);
-    if (st == KODE_OK) {
+    if ( st == KODE_OK )
+    {
         st = fck_drv_c5_status(rc);
-        if (rc == 2) {
+        if ( rc == 2 )
+        {
             st = fck_fail(st, "the C5's firmware answered rc 2 to `frames`: it does not know the command, or took the channel or the time for bad");
-        } else if (rc == 1) {
+        }
+        else if ( rc == 1 )
+        {
             st = fck_fail(st, "the C5's firmware answered rc 1 to `frames`: it could not listen on that channel");
-        } else if (st != KODE_OK) {
+        }
+        else if ( st != KODE_OK )
+        {
             st = fck_fail(st, "the C5's firmware ended `frames` with an rc this SDK does not know");
         }
     }
-    if (st == KODE_OK && !x.done) {
+    if ( st == KODE_OK && !x.done )
+    {
         st = fck_fail(KODE_IO_ERROR, "the C5's firmware ended `frames` without its summary");
     }
-    if (st == KODE_OK) {
+    if ( st == KODE_OK )
+    {
         (void)memcpy(out, x.list, x.n * sizeof(out[0]));
-        if (n != NULL) {
+        if ( n != NULL )
+        {
             *n = x.n;
         }
-        if (stats != NULL) {
+        if ( stats != NULL )
+        {
             *stats = (fck_wifi_frames_statistics_t){
                 .channel        = x.sum.ch,
                 .ms             = x.sum.ms,
@@ -351,26 +391,30 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
 
 /* ---- Bluetooth LE -------------------------------------------------------------------- */
 
-typedef struct {
+typedef struct
+{
     fck_ble_device_t *list;
-    size_t         keep;
-    size_t         n;
+    size_t            keep;
+    size_t            n;
 } devs_t;
 
 /* As on_ap(): the firmware sorts too, but the order the call promises is not
  * left to what runs on the C5. */
 static void on_ble(void *ctx, const fck_drv_link_message_t *m)
 {
-    devs_t *const x = ctx;
-    fck_drv_c5_ble_t  b;
-    if (!fck_drv_c5_parse_ble(m, &b)) {
+    devs_t *const    x = ctx;
+    fck_drv_c5_ble_t b;
+    if ( !fck_drv_c5_parse_ble(m, &b) )
+    {
         return;
     }
     size_t at = x->n;
-    while (at > 0U && x->list[at - 1U].rssi < b.rssi) {
+    while ( at > 0U && x->list[at - 1U].rssi < b.rssi )
+    {
         at--;
     }
-    if (at >= x->keep) {
+    if ( at >= x->keep )
+    {
         return;
     }
     size_t const last = (x->n < x->keep) ? x->n : x->keep - 1U;
@@ -389,7 +433,8 @@ static void on_ble(void *ctx, const fck_drv_link_message_t *m)
     o->last_ms     = b.last_ms;
     (void)memcpy(o->data, b.data, sizeof(o->data));
     o->data_len = b.data_len;
-    if (x->n < x->keep) {
+    if ( x->n < x->keep )
+    {
         x->n++;
     }
 }
@@ -397,36 +442,43 @@ static void on_ble(void *ctx, const fck_drv_link_message_t *m)
 kode_status_t fck_core_ble_scan(uint8_t duration_s, fck_ble_device_t *out, size_t cap, size_t *n)
 {
     fck_drv_c5_command_t c;
-    if (out == NULL || cap == 0U || fck_drv_c5_command_ble_scan(&c, duration_s) != KODE_OK) {
+    if ( out == NULL || cap == 0U || fck_drv_c5_command_ble_scan(&c, duration_s) != KODE_OK )
+    {
         return fck_fail(KODE_DENIED, "out is NULL, cap is 0, or duration_s is out of range");
     }
     fck_drv_c5_info_t info;
-    uint32_t      seq = 0U;
-    kode_status_t st  = fck_firmware_c5(&info, &seq);
-    if (st != KODE_OK) {
+    uint32_t          seq = 0U;
+    kode_status_t     st  = fck_firmware_c5(&info, &seq);
+    if ( st != KODE_OK )
+    {
         return st;
     }
-    if (!fck_drv_c5_has(&info, FCK_DRV_C5_BLE_SCAN)) {
+    if ( !fck_drv_c5_has(&info, FCK_DRV_C5_BLE_SCAN) )
+    {
         return fck_fail(KODE_DENIED, "the C5's firmware lacks the command: no BLE scan in what it says it does");
     }
     devs_t x = { .keep = (cap < FCK_BLE_DEVICE_MAX) ? cap : FCK_BLE_DEVICE_MAX };
     x.list   = malloc(x.keep * sizeof(x.list[0]));
-    if (x.list == NULL) {
+    if ( x.list == NULL )
+    {
         return fck_fail(KODE_NO_RESOURCES, "no memory for the list");
     }
     bool failed = false;
-    st = run(seq, &c, on_ble, &x, &failed);
+    st          = run(seq, &c, on_ble, &x, &failed);
     /* rc 1: the firmware could not start the scan, or cut it short, and
      * what it heard until then is still listed. The call fails, and hands
      * over what there is. */
-    if (st == KODE_OK || failed) {
+    if ( st == KODE_OK || failed )
+    {
         memcpy(out, x.list, x.n * sizeof(out[0]));
-        if (n != NULL) {
+        if ( n != NULL )
+        {
             *n = x.n;
         }
     }
     free(x.list);
-    if (failed) {
+    if ( failed )
+    {
         st = fck_fail(KODE_IO_ERROR, "the C5's firmware said the BLE scan failed or was cut short: out holds what it heard until then");
     }
     return st;
@@ -442,7 +494,8 @@ kode_status_t fck_core_ble_scan(uint8_t duration_s, fck_ble_device_t *out, size_
 #define AD_MANUFACTURER_DATA      0xFFU
 
 /** One field of an advertisement: its type and the bytes after it. */
-typedef struct {
+typedef struct
+{
     uint8_t        type;
     const uint8_t *bytes;
     size_t         len;
@@ -456,11 +509,13 @@ typedef struct {
 static bool ad_next(const fck_ble_device_t *device, size_t *at, ad_field_t *field)
 {
     const size_t end = device->data_len;
-    if ((end > FCK_BLE_DATA_MAX) || (*at >= end)) {
+    if ( (end > FCK_BLE_DATA_MAX) || (*at >= end) )
+    {
         return false;
     }
     const size_t len = device->data[*at];
-    if ((len == 0U) || (len > ((end - *at) - 1U))) {
+    if ( (len == 0U) || (len > ((end - *at) - 1U)) )
+    {
         return false;
     }
     field->type  = device->data[*at + 1U];
@@ -479,10 +534,12 @@ static uint16_t le16(const uint8_t *bytes)
 static void ad_give(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap, size_t *n)
 {
     const size_t give = (len < cap) ? len : cap;
-    if (give > 0U) {
+    if ( give > 0U )
+    {
         (void)memcpy(out, bytes, give);
     }
-    if (n != NULL) {
+    if ( n != NULL )
+    {
         *n = give;
     }
 }
@@ -490,14 +547,18 @@ static void ad_give(const uint8_t *bytes, size_t len, uint8_t *out, size_t cap, 
 bool fck_ble_manufacturer_data(const fck_ble_device_t *device, uint16_t *company, uint8_t *out, size_t cap,
                                size_t *n)
 {
-    if ((device == NULL) || ((out == NULL) && (cap > 0U))) {
+    if ( (device == NULL) || ((out == NULL) && (cap > 0U)) )
+    {
         return false;
     }
     size_t     at = 0U;
     ad_field_t f;
-    while (ad_next(device, &at, &f)) {
-        if ((f.type == AD_MANUFACTURER_DATA) && (f.len >= 2U)) {
-            if (company != NULL) {
+    while ( ad_next(device, &at, &f) )
+    {
+        if ( (f.type == AD_MANUFACTURER_DATA) && (f.len >= 2U) )
+        {
+            if ( company != NULL )
+            {
                 *company = le16(f.bytes);
             }
             ad_give(&f.bytes[2], f.len - 2U, out, cap, n);
@@ -509,13 +570,16 @@ bool fck_ble_manufacturer_data(const fck_ble_device_t *device, uint16_t *company
 
 bool fck_ble_service_data(const fck_ble_device_t *device, uint16_t uuid, uint8_t *out, size_t cap, size_t *n)
 {
-    if ((device == NULL) || ((out == NULL) && (cap > 0U))) {
+    if ( (device == NULL) || ((out == NULL) && (cap > 0U)) )
+    {
         return false;
     }
     size_t     at = 0U;
     ad_field_t f;
-    while (ad_next(device, &at, &f)) {
-        if ((f.type == AD_SERVICE_DATA_16) && (f.len >= 2U) && (le16(f.bytes) == uuid)) {
+    while ( ad_next(device, &at, &f) )
+    {
+        if ( (f.type == AD_SERVICE_DATA_16) && (f.len >= 2U) && (le16(f.bytes) == uuid) )
+        {
             ad_give(&f.bytes[2], f.len - 2U, out, cap, n);
             return true;
         }
@@ -525,27 +589,33 @@ bool fck_ble_service_data(const fck_ble_device_t *device, uint16_t uuid, uint8_t
 
 bool fck_ble_services(const fck_ble_device_t *device, uint16_t *out, size_t cap, size_t *n)
 {
-    if ((device == NULL) || ((out == NULL) && (cap > 0U))) {
+    if ( (device == NULL) || ((out == NULL) && (cap > 0U)) )
+    {
         return false;
     }
     size_t     at    = 0U;
     size_t     given = 0U;
     bool       any   = false;
     ad_field_t f;
-    while (ad_next(device, &at, &f)) {
-        if ((f.type != AD_SERVICES_16_INCOMPLETE) && (f.type != AD_SERVICES_16_COMPLETE)) {
+    while ( ad_next(device, &at, &f) )
+    {
+        if ( (f.type != AD_SERVICES_16_INCOMPLETE) && (f.type != AD_SERVICES_16_COMPLETE) )
+        {
             continue;
         }
         /* Whole UUIDs only: an odd byte left at the end of a list is not one. */
-        for (size_t i = 0U; (i + 2U) <= f.len; i += 2U) {
+        for ( size_t i = 0U; (i + 2U) <= f.len; i += 2U )
+        {
             any = true;
-            if (given < cap) {
+            if ( given < cap )
+            {
                 out[given] = le16(&f.bytes[i]);
                 given++;
             }
         }
     }
-    if (any && (n != NULL)) {
+    if ( any && (n != NULL) )
+    {
         *n = given;
     }
     return any;
@@ -553,14 +623,18 @@ bool fck_ble_services(const fck_ble_device_t *device, uint16_t *out, size_t cap,
 
 bool fck_ble_appearance(const fck_ble_device_t *device, uint16_t *appearance)
 {
-    if (device == NULL) {
+    if ( device == NULL )
+    {
         return false;
     }
     size_t     at = 0U;
     ad_field_t f;
-    while (ad_next(device, &at, &f)) {
-        if ((f.type == AD_APPEARANCE) && (f.len == 2U)) {
-            if (appearance != NULL) {
+    while ( ad_next(device, &at, &f) )
+    {
+        if ( (f.type == AD_APPEARANCE) && (f.len == 2U) )
+        {
+            if ( appearance != NULL )
+            {
                 *appearance = le16(f.bytes);
             }
             return true;

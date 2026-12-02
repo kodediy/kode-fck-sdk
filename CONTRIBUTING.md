@@ -37,4 +37,6 @@ tools/check_ram.sh tests/target/build tests/target/ram_budget.txt
 for p in module console_actions wifi radio subghz gnss wardriving; do idf.py -C examples/$p build; done
 ```
 
+Style: kode-sdk's. `tools/check_format.sh` (clang-format 23.1.5, `.clang-format`) lays the C under `components/` out: braces on lines of their own, a space inside the parentheses of `if`, `for`, `while` and `switch`, case labels indented; CI checks it, and `--fix` applies it. The rest is by hand: the constant on the left of a comparison (`NULL == p`, `3U > i`), every operator's precedence in parentheses, and an ignored result cast to `(void)`.
+
 Test cases are moved between suites, never deleted: the total does not go down. MISRA C: `tools/check_misra.sh tests/target/build tools/misra_baseline.txt components` (cppcheck 2.22.0 on `PATH`, see `tools/build_cppcheck.sh`), after a build of `tests/target`. No file may hold more findings of a rule than `tools/misra_baseline.txt` says, and CI checks it (`target-build.yml`). A pull request that fixes findings lowers the baseline with `--update`, in the same pull request; one that adds a finding fixes it, or deviates it where it stands with `/* cppcheck-suppress <id> ; <reason> */`. The count only goes down.
