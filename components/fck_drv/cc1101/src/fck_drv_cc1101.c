@@ -1182,7 +1182,7 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
     if ( KODE_OK == st )
     {
         size_t const k = (got < cap) ? got : cap;
-        memcpy(runs, edges, k * sizeof(int32_t));
+        (void)memcpy(runs, edges, k * sizeof(int32_t));
         *n = k;
     }
     heap_caps_free(edges);

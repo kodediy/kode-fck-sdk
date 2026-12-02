@@ -41,7 +41,7 @@ static void note_set(fck_flash_report_t *rep, const char *text)
  * chip said it ran so far. */
 static void report_start(fck_flash_report_t *rep, fck_chip_t chip)
 {
-    memset(rep, 0, sizeof(*rep));
+    (void)memset(rep, 0, sizeof(*rep));
     rep->step            = FCK_FLASH_CHECK;
     rep->failed          = -1;
     rep->rc              = -1;
@@ -295,6 +295,10 @@ static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_repor
                            j.dfu.same ? "the slot holds %s already: nothing written" : "the slot held %s",
                            j.dfu.before);
         }
+        else
+        {
+            /* what the slot held is not known: no note */
+        }
         if ( !j.dfu.has_map && !j.dfu.holds_start )
         {
             /* A warning, not a refusal: see fck_drv_smp_image_holds(). */
@@ -320,7 +324,7 @@ kode_status_t fck_core_flash(fck_chip_t chip, const fck_image_t *img, size_t n,
     rep = (NULL != rep) ? rep : &dummy;
     if ( ((FCK_C5 != chip) && (FCK_NRF != chip)) || (NULL == img) )
     {
-        memset(rep, 0, sizeof(*rep));
+        (void)memset(rep, 0, sizeof(*rep));
         rep->failed = -1;
         rep->rc     = -1;
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or img is NULL");

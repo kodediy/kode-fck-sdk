@@ -68,6 +68,10 @@ static kode_status_t take(uint32_t ms, fck_drv_nrf_feature_t need, uint32_t *seq
         {
             st = fck_fail(KODE_DENIED, "the nRF's firmware lacks the command: its caps= does not list it");
         }
+        else
+        {
+            /* it speaks the SDK's words and lists the command */
+        }
         *seq = a.seq;
     }
     if ( KODE_OK != st )
@@ -192,7 +196,7 @@ kode_status_t fck_core_radio_spectrum(uint16_t first_mhz, uint16_t last_mhz, uin
     st = give(st);
     if ( KODE_OK == st )
     {
-        memcpy(dbm, x.dbm, x.n);
+        (void)memcpy(dbm, x.dbm, x.n);
         if ( NULL != n )
         {
             *n = x.n;
@@ -218,6 +222,10 @@ static void on_sniff(void *ctx, const fck_drv_link_message_t *m)
     else if ( fck_drv_nrf_parse_sniff_done(m, &x->sum) )
     {
         x->done = true;
+    }
+    else
+    {
+        /* another line: not the sniff's */
     }
 }
 
@@ -259,7 +267,7 @@ static size_t fold(fck_radio_frame_t *out, size_t cap, size_t k)
             j = weakest;
         }
         out[j].len = f->len;
-        memcpy(out[j].data, f->data, f->len);
+        (void)memcpy(out[j].data, f->data, f->len);
         out[j].rssi = f->rssi;
         out[j].seen = f->cnt;
     }
@@ -320,7 +328,7 @@ kode_status_t fck_core_radio_sniff(uint16_t mhz, uint32_t ms, int8_t rssi_min, f
             st = fck_fail(KODE_DENIED, "the sniff command could not be built");
             break;
         }
-        memset(&s_frames, 0, sizeof(s_frames));
+        (void)memset(&s_frames, 0, sizeof(s_frames));
         sniff_t x = { 0 };
         st        = run(seq, &part, on_sniff, &x, NULL);
         if ( KODE_OK == st )
@@ -527,6 +535,10 @@ kode_status_t fck_core_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms,
         {
             st = fck_fail(KODE_IO_ERROR, "the firmware ended the ping without its summary");
         }
+        else
+        {
+            /* st says what failed */
+        }
         left = (uint16_t)(left - k);
     }
     if ( KODE_OK == st )
@@ -603,6 +615,10 @@ kode_status_t fck_core_radio_echo_start(uint16_t mhz, int8_t dbm)
             /* Not the responder that was asked for: none at all, then. */
             (void)run(seq, &off, NULL, NULL, NULL);
             st = fck_fail(KODE_IO_ERROR, "the firmware did not confirm the responder that was asked for");
+        }
+        else
+        {
+            /* the responder asked for, or st says what failed */
         }
     }
     return give(st);

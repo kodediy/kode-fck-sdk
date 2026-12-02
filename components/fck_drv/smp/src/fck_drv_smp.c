@@ -107,6 +107,10 @@ static bool b64_decode(const uint8_t *in, size_t n, uint8_t *out, size_t cap, si
             {
                 return false;
             }
+            else
+            {
+                /* a base64 digit, in v[k] */
+            }
         }
         uint32_t const w     = ((uint32_t)v[0] << 18) | ((uint32_t)v[1] << 12) | ((uint32_t)v[2] << 6) | (uint32_t)v[3];
         size_t const   bytes = 3U - pad;
@@ -327,7 +331,7 @@ size_t fck_drv_smp_frame(const fck_drv_smp_request_t *r, uint8_t *out, size_t ca
     uint8_t b64[((FCK_DRV_SMP_PACKET_MAX + 4U + 2U) / 3U) * 4U];
     raw[0] = (uint8_t)((r->len + 2U) >> 8);
     raw[1] = (uint8_t)(r->len + 2U);
-    memcpy(raw + 2, r->pkt, r->len);
+    (void)memcpy(raw + 2, r->pkt, r->len);
     uint16_t const c = crc16_xmodem(r->pkt, r->len);
     raw[2U + r->len] = (uint8_t)(c >> 8);
     raw[3U + r->len] = (uint8_t)c;
@@ -342,7 +346,7 @@ size_t fck_drv_smp_frame(const fck_drv_smp_request_t *r, uint8_t *out, size_t ca
         }
         out[o++] = (0U == off) ? 0x06U : 0x04U;
         out[o++] = (0U == off) ? 0x09U : 0x14U;
-        memcpy(out + o, b64 + off, k);
+        (void)memcpy(out + o, b64 + off, k);
         o += k;
         out[o++] = '\n';
     }
@@ -355,7 +359,7 @@ void fck_drv_smp_receive_init(fck_drv_smp_receive_t *rx)
 {
     if ( NULL != rx )
     {
-        memset(rx, 0, sizeof(*rx));
+        (void)memset(rx, 0, sizeof(*rx));
     }
 }
 
@@ -376,6 +380,10 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
     {
         rx->dropped++;
         return 0U;
+    }
+    else
+    {
+        /* the rest of the packet being read */
     }
     size_t k = rx->ln - 2U;
     while ( (0U < k) && ('\r' == rx->line[2U + k - 1U]) )
@@ -413,7 +421,7 @@ static size_t rx_line(fck_drv_smp_receive_t *rx, uint8_t *out, size_t cap)
         rx->dropped++;
         return 0U;
     }
-    memcpy(out, rx->acc + 2, pn);
+    (void)memcpy(out, rx->acc + 2, pn);
     return pn;
 }
 
@@ -649,7 +657,7 @@ static bool is_key(const char *key, const char *name)
 static void keep_text(char *dst, size_t cap, const uint8_t *s, size_t n)
 {
     size_t const k = (n < (cap - 1U)) ? n : cap - 1U;
-    memcpy(dst, s, k);
+    (void)memcpy(dst, s, k);
     dst[k] = '\0';
 }
 
@@ -695,6 +703,10 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
             {
                 o->image[img].slot = (int8_t)s;
             }
+            else
+            {
+                /* a key this file does not keep */
+            }
             return;
         }
         case 2U:
@@ -708,7 +720,7 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
             r->i += (size_t)v;
             if ( (2U == major) && (MAP_IMAGE == kind) && is_key(key, "hash") && (FCK_DRV_SMP_HASH_MAX >= v) )
             {
-                memcpy(o->image[img].hash, s, (size_t)v);
+                (void)memcpy(o->image[img].hash, s, (size_t)v);
                 o->image[img].hash_len = (uint8_t)v;
             }
             else if ( (3U == major) && (MAP_IMAGE == kind) && is_key(key, "version") )
@@ -718,6 +730,10 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
             else if ( (3U == major) && (MAP_TOP == kind) && is_key(key, "r") )
             {
                 keep_text(o->echo, sizeof(o->echo), s, (size_t)v);
+            }
+            else
+            {
+                /* a key this file does not keep */
             }
             return;
         }
@@ -783,6 +799,10 @@ static void rd_value(rd_t *r, fck_drv_smp_response_t *o, map_t kind, int img, co
                 {
                     o->image[img].bootable = b;
                 }
+                else
+                {
+                    /* a key this file does not keep */
+                }
             }
             return;
     }
@@ -845,7 +865,7 @@ bool fck_drv_smp_parse(const uint8_t *pkt, size_t n, fck_drv_smp_response_t *out
         return false;
     }
     fck_drv_smp_response_t o;
-    memset(&o, 0, sizeof(o));
+    (void)memset(&o, 0, sizeof(o));
     o.op    = pkt[0];
     o.group = (uint16_t)(((uint16_t)pkt[4] << 8) | pkt[5]);
     o.seq   = pkt[6];

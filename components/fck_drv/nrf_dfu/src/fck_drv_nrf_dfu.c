@@ -305,7 +305,7 @@ static kode_status_t mcuboot_reset(const fck_drv_nrf_dfu_io_t *io)
 
 static void report_start(fck_drv_nrf_dfu_report_t *rep)
 {
-    memset(rep, 0, sizeof(*rep));
+    (void)memset(rep, 0, sizeof(*rep));
     rep->rc   = -1;
     rep->ms   = now_ms();
     s.refused = -1;

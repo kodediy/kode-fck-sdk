@@ -765,6 +765,10 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
         {
             vlow = one;
         }
+        else
+        {
+            /* the 66th bit: counted, not kept */
+        }
         bits++;
         k += 2U;
         if ( guard )
@@ -781,7 +785,7 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
     {
         first_highest |= ((word >> b) & 1U) << (63U - b);
     }
-    memset(c, 0, sizeof(*c));
+    (void)memset(c, 0, sizeof(*c));
     c->proto       = FCK_DRV_OOK_KEELOQ;
     c->bits        = (uint8_t)bits;
     c->data        = first_highest;
@@ -938,7 +942,7 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
     {
         return 0U;
     }
-    memset(c, 0, sizeof(*c));
+    (void)memset(c, 0, sizeof(*c));
     c->proto        = FCK_DRV_OOK_SOMFY_RTS;
     c->bits         = (uint8_t)SOMFY_BITS;
     c->data         = v;

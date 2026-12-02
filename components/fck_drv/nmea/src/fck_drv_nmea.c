@@ -322,7 +322,7 @@ void fck_drv_nmea_init(fck_drv_nmea_t *n)
     {
         return;
     }
-    memset(n, 0, sizeof(*n));
+    (void)memset(n, 0, sizeof(*n));
     n->fix.lat        = NAN;
     n->fix.lon        = NAN;
     n->fix.alt_m      = NAN;

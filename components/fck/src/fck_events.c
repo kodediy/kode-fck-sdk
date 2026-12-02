@@ -344,6 +344,10 @@ bool fck_event_add_listener(const char *event, fck_listener_t fn)
         {
             free_slot = (int)i;
         }
+        else
+        {
+            /* free, and an earlier free slot is kept */
+        }
     }
     if ( (KODE_OK == st) && (0 > free_slot) )
     {

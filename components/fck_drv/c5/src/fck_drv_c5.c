@@ -161,6 +161,10 @@ static uint32_t chan_ms(const char *text)
         {
             dwell = ((long)FCK_DRV_C5_DWELL_MAX_MS < v) ? FCK_DRV_C5_DWELL_MAX_MS : (uint32_t)v;
         }
+        else
+        {
+            /* another word: the firmware judges it, and the time is the same */
+        }
     }
     return (tried * (dwell + FCK_DRV_C5_CHANNEL_HOP_MS)) + FCK_DRV_C5_CHANNEL_SLACK_MS;
 }
@@ -248,12 +252,16 @@ kode_status_t fck_drv_c5_command(fck_drv_c5_command_t *c, const char *text)
     {
         ms = frames_ms(text);
     }
+    else
+    {
+        /* any other command takes FCK_DRV_C5_COMMAND_MS */
+    }
 
-    memcpy(c->line, text, n);
+    (void)memcpy(c->line, text, n);
     c->line[n]      = '\n';
     c->line[n + 1U] = '\0';
     c->len          = n + 1U;
-    memcpy(c->verb, verb, vlen);
+    (void)memcpy(c->verb, verb, vlen);
     c->verb[vlen] = '\0';
     c->ms         = ms;
     c->emits      = emits;
@@ -488,7 +496,7 @@ static bool version(const char *s, uint8_t out[3])
     {
         return false;
     }
-    memcpy(out, v, sizeof(v));
+    (void)memcpy(out, v, sizeof(v));
     return true;
 }
 
@@ -499,7 +507,7 @@ bool fck_drv_c5_parse_info(const fck_drv_link_message_t *m, fck_drv_c5_info_t *o
         return false;
     }
     fck_drv_c5_info_t i;
-    memset(&i, 0, sizeof(i));
+    (void)memset(&i, 0, sizeof(i));
     if ( !fck_drv_link_message_text(m, "fw", i.fw, sizeof(i.fw), NULL) || ('\0' == i.fw[0]) )
     {
         return false;
@@ -540,7 +548,7 @@ bool fck_drv_c5_parse_health(const fck_drv_link_message_t *m, fck_drv_c5_health_
         return false;
     }
     fck_drv_c5_health_t h;
-    memset(&h, 0, sizeof(h));
+    (void)memset(&h, 0, sizeof(h));
     if ( !fck_drv_link_message_unsigned(m, "uptime_ms", &h.uptime_ms) || !fck_drv_link_message_unsigned(m, "heap", &h.heap) || !fck_drv_link_message_unsigned(m, "heap_min", &h.heap_min) )
     {
         return false;
@@ -749,7 +757,7 @@ bool fck_drv_c5_parse_network(const fck_drv_link_message_t *m, fck_drv_c5_networ
         return false;
     }
     fck_drv_c5_network_t ap;
-    memset(&ap, 0, sizeof(ap));
+    (void)memset(&ap, 0, sizeof(ap));
     size_t  len = 0U;
     int32_t rssi;
     if ( !fck_drv_link_message_text(m, "ssid", ap.ssid, sizeof(ap.ssid), &len) || !fck_drv_link_message_mac(m, "bssid", ap.bssid) || !channel(m, &ap.ch, &ap.band) || !fck_drv_link_message_integer(m, "rssi", &rssi) )
@@ -770,7 +778,7 @@ bool fck_drv_c5_parse_channel(const fck_drv_link_message_t *m, fck_drv_c5_channe
         return false;
     }
     fck_drv_c5_channel_t c;
-    memset(&c, 0, sizeof(c));
+    (void)memset(&c, 0, sizeof(c));
     int32_t max;
     int32_t avg;
     int32_t dwell;
@@ -846,7 +854,7 @@ bool fck_drv_c5_parse_ble(const fck_drv_link_message_t *m, fck_drv_c5_ble_t *out
         return false;
     }
     fck_drv_c5_ble_t b;
-    memset(&b, 0, sizeof(b));
+    (void)memset(&b, 0, sizeof(b));
     int32_t rssi;
     int32_t adv;
     char    type[4];
@@ -936,6 +944,10 @@ static bool base64_decode(const char *text, size_t length, uint8_t *out, size_t 
             else if ( (0U != pads) || (!base64_digit(c, &v[i])) )
             {
                 return false;       /* a character that is none, or one after the padding */
+            }
+            else
+            {
+                /* a base64 digit, in v[i] */
             }
         }
         size_t const bytes = 3U - pads;
@@ -1061,7 +1073,7 @@ bool fck_drv_c5_parse_gnss_transmit(const fck_drv_link_message_t *m, char *sent,
     {
         return false;
     }
-    memcpy(sent, s, n + 1U);
+    (void)memcpy(sent, s, n + 1U);
     return true;
 }
 

@@ -1524,6 +1524,10 @@ kode_status_t fck_sys_subscribe(QActive *me)
         fck_aos_sink_set(FCK_AOS_SINK_NEWS, news_sink, NULL);
         s_sink_set = true;
     }
+    else
+    {
+        /* the sink is set already */
+    }
     return st;
 }
 

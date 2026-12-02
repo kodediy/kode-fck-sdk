@@ -93,9 +93,9 @@ typedef struct
 static void ap_copy(fck_wifi_network_t *o, const fck_drv_c5_network_t *a)
 {
     _Static_assert(sizeof(o->ssid) == sizeof(a->ssid), "the SSID's room");
-    memcpy(o->ssid, a->ssid, sizeof(o->ssid));
+    (void)memcpy(o->ssid, a->ssid, sizeof(o->ssid));
     o->ssid_len = a->ssid_len;
-    memcpy(o->bssid, a->bssid, sizeof(o->bssid));
+    (void)memcpy(o->bssid, a->bssid, sizeof(o->bssid));
     o->channel = a->ch;
     o->band    = (fck_band_t)a->band;
     o->rssi    = a->rssi;
@@ -122,7 +122,7 @@ static void on_ap(void *ctx, const fck_drv_link_message_t *m)
         return;
     }
     size_t const last = (x->n < x->keep) ? x->n : x->keep - 1U;
-    memmove(&x->list[at + 1U], &x->list[at], (last - at) * sizeof(x->list[0]));
+    (void)memmove(&x->list[at + 1U], &x->list[at], (last - at) * sizeof(x->list[0]));
     ap_copy(&x->list[at], &a);
     if ( x->n < x->keep )
     {
@@ -167,7 +167,7 @@ kode_status_t fck_core_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_
     }
     if ( KODE_OK == st )
     {
-        memcpy(out, x.list, x.n * sizeof(out[0]));
+        (void)memcpy(out, x.list, x.n * sizeof(out[0]));
         if ( NULL != n )
         {
             *n = x.n;
@@ -259,7 +259,7 @@ kode_status_t fck_core_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wif
     }
     if ( KODE_OK == st )
     {
-        memcpy(out, x.list, x.n * sizeof(out[0]));
+        (void)memcpy(out, x.list, x.n * sizeof(out[0]));
         if ( NULL != n )
         {
             *n = x.n;
@@ -307,6 +307,10 @@ static void on_frame(void *ctx, const fck_drv_link_message_t *m)
     {
         x->done = true;
     }
+    else
+    {
+        /* another line: not the listening's */
+    }
 }
 
 kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_t *out, size_t cap,
@@ -353,6 +357,10 @@ kode_status_t fck_core_wifi_frames(uint8_t channel, uint16_t ms, fck_wifi_frame_
         else if ( KODE_OK != st )
         {
             st = fck_fail(st, "the C5's firmware ended `frames` with an rc this SDK does not know");
+        }
+        else
+        {
+            /* rc 0: it listened */
         }
     }
     if ( (KODE_OK == st) && !x.done )
@@ -418,13 +426,13 @@ static void on_ble(void *ctx, const fck_drv_link_message_t *m)
         return;
     }
     size_t const last = (x->n < x->keep) ? x->n : x->keep - 1U;
-    memmove(&x->list[at + 1U], &x->list[at], (last - at) * sizeof(x->list[0]));
+    (void)memmove(&x->list[at + 1U], &x->list[at], (last - at) * sizeof(x->list[0]));
     fck_ble_device_t *const o = &x->list[at];
     _Static_assert(sizeof(o->name) == sizeof(b.name), "the name's room");
-    memcpy(o->addr, b.addr, sizeof(o->addr));
+    (void)memcpy(o->addr, b.addr, sizeof(o->addr));
     o->random = b.random;
     o->rssi   = b.rssi;
-    memcpy(o->name, b.name, sizeof(o->name));
+    (void)memcpy(o->name, b.name, sizeof(o->name));
     o->name_len = b.name_len;
     o->adv      = b.adv;
     _Static_assert(sizeof(o->data) == sizeof(b.data), "the advertisement's room");
@@ -470,7 +478,7 @@ kode_status_t fck_core_ble_scan(uint8_t duration_s, fck_ble_device_t *out, size_
      * over what there is. */
     if ( (KODE_OK == st) || failed )
     {
-        memcpy(out, x.list, x.n * sizeof(out[0]));
+        (void)memcpy(out, x.list, x.n * sizeof(out[0]));
         if ( NULL != n )
         {
             *n = x.n;

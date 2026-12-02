@@ -42,7 +42,7 @@ static const char *next_tok(const char *p, tok_t *t)
     {
         return NULL;
     }
-    memset(t, 0, sizeof(*t));
+    (void)memset(t, 0, sizeof(*t));
     t->key = p;
     while ( ('\0' != *p) && (' ' != *p) && ('=' != *p) )
     {
@@ -329,7 +329,7 @@ bool fck_drv_link_message_mac(const fck_drv_link_message_t *m, const char *key, 
         }
         mac[i] = (uint8_t)((hi << 4) | lo);
     }
-    memcpy(out, mac, sizeof(mac));
+    (void)memcpy(out, mac, sizeof(mac));
     return true;
 }
 
@@ -354,7 +354,7 @@ bool fck_drv_link_message_word(const fck_drv_link_message_t *m, unsigned n, char
             {
                 return false;
             }
-            memcpy(out, t.key, t.klen);
+            (void)memcpy(out, t.key, t.klen);
             out[t.klen] = '\0';
             return true;
         }
@@ -377,7 +377,7 @@ kode_status_t fck_drv_link_init(fck_drv_link_t *l, const fck_drv_link_config_t *
     {
         return KODE_DENIED;
     }
-    memset(l, 0, sizeof(*l));
+    (void)memset(l, 0, sizeof(*l));
     if ( NULL == cfg )
     {
         return KODE_OK;
@@ -389,7 +389,7 @@ kode_status_t fck_drv_link_init(fck_drv_link_t *l, const fck_drv_link_config_t *
         {
             if ( (FCK_DRV_LINK_ASYNC_MAX == n) || (0U == strlen(cfg->async[n])) || (FCK_DRV_LINK_TAG_MAX < strlen(cfg->async[n])) )
             {
-                memset(l, 0, sizeof(*l));
+                (void)memset(l, 0, sizeof(*l));
                 return KODE_DENIED;
             }
             l->async[n] = cfg->async[n];
@@ -398,13 +398,13 @@ kode_status_t fck_drv_link_init(fck_drv_link_t *l, const fck_drv_link_config_t *
     l->async[n] = NULL;
     if ( ((NULL == cfg->banner) != (NULL == cfg->banner_verb)) || ((NULL != cfg->banner) && (!word_ok(cfg->banner) || !word_ok(cfg->banner_verb))) )
     {
-        memset(l, 0, sizeof(*l));
+        (void)memset(l, 0, sizeof(*l));
         return KODE_DENIED;
     }
     if ( NULL != cfg->banner )
     {
-        memcpy(l->banner, cfg->banner, strlen(cfg->banner) + 1U);
-        memcpy(l->banner_verb, cfg->banner_verb, strlen(cfg->banner_verb) + 1U);
+        (void)memcpy(l->banner, cfg->banner, strlen(cfg->banner) + 1U);
+        (void)memcpy(l->banner_verb, cfg->banner_verb, strlen(cfg->banner_verb) + 1U);
     }
     l->cfg             = *cfg;
     l->cfg.async       = l->async;
@@ -448,7 +448,7 @@ kode_status_t fck_drv_link_begin(fck_drv_link_t *l, const char *verb,
     {
         return KODE_DENIED;
     }
-    memcpy(l->verb, verb, strlen(verb) + 1U);
+    (void)memcpy(l->verb, verb, strlen(verb) + 1U);
     l->on_reply  = on_reply;
     l->reply_ctx = ctx;
     l->pending   = true;
@@ -489,7 +489,7 @@ void fck_drv_link_abort(fck_drv_link_t *l)
         fck_drv_link_forget(l);
         return;
     }
-    memcpy(l->stale, l->verb, sizeof(l->stale));
+    (void)memcpy(l->stale, l->verb, sizeof(l->stale));
     l->pending  = false;
     l->done     = false;
     l->on_reply = NULL;
@@ -657,6 +657,10 @@ static void on_banner(fck_drv_link_t *l, const fck_drv_link_message_t *msg)
         l->stale[0] = '\0';
         l->stats.restarts++;
     }
+    else
+    {
+        /* nothing was waiting: a banner only */
+    }
     if ( NULL != l->cfg.on_async )
     {
         l->cfg.on_async(l->cfg.async_ctx, msg);
@@ -676,7 +680,7 @@ static void on_line(fck_drv_link_t *l, char *line)
         return;
     }
     char tag[FCK_DRV_LINK_TAG_MAX + 1U];
-    memcpy(tag, p + 1, n);
+    (void)memcpy(tag, p + 1, n);
     tag[n]           = '\0';
     const char *body = p + 1 + n;
     while ( ' ' == *body )
@@ -707,6 +711,10 @@ static void on_line(fck_drv_link_t *l, char *line)
     else if ( NULL != l->cfg.on_async )
     {
         l->cfg.on_async(l->cfg.async_ctx, &msg);
+    }
+    else
+    {
+        /* nobody reads it: dropped */
     }
 }
 
@@ -749,6 +757,10 @@ void fck_drv_link_feed(fck_drv_link_t *l, const uint8_t *data, size_t n)
                 l->stats.lines++;
                 l->line[l->len] = '\0';
                 on_line(l, l->line);
+            }
+            else
+            {
+                /* an empty line: nothing */
             }
             l->len      = 0U;
             l->overflow = false;

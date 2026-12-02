@@ -169,6 +169,10 @@ kode_status_t fck_drv_tca6408a_write(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t
             {
                 t->cfg = val;
             }
+            else
+            {
+                /* a register this file does not mirror */
+            }
             return KODE_OK;
         }
         vTaskDelay(pdMS_TO_TICKS(TCA_TRY_GAP_MS));

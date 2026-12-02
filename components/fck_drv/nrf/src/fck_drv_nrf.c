@@ -146,7 +146,7 @@ static bool arg(const char *text, unsigned n, long *out)
         return false;
     }
     char buf[PLAIN_DIGITS_MAX + 2U];
-    memcpy(buf, w, len);
+    (void)memcpy(buf, w, len);
     buf[len] = '\0';
     *out     = strtol(buf, NULL, 10);
     return true;
@@ -370,6 +370,10 @@ kode_status_t fck_drv_nrf_command(fck_drv_nrf_command_t *c, const char *text)
                     return KODE_DENIED;
                 }
             }
+            else
+            {
+                /* the rest take FCK_DRV_NRF_COMMAND_MS */
+            }
         }
     }
     else
@@ -377,11 +381,11 @@ kode_status_t fck_drv_nrf_command(fck_drv_nrf_command_t *c, const char *text)
         return KODE_DENIED;
     }
 
-    memcpy(c->line, text, n);
+    (void)memcpy(c->line, text, n);
     c->line[n]      = '\n';
     c->line[n + 1U] = '\0';
     c->len          = n + 1U;
-    memcpy(c->verb, verb, strlen(verb) + 1U);
+    (void)memcpy(c->verb, verb, strlen(verb) + 1U);
     c->ms    = ms;
     c->emits = emits;
     return KODE_OK;
@@ -700,7 +704,7 @@ static bool version(const char *s, uint8_t out[3])
     {
         return false;
     }
-    memcpy(out, v, sizeof(v));
+    (void)memcpy(out, v, sizeof(v));
     return true;
 }
 
@@ -711,7 +715,7 @@ bool fck_drv_nrf_parse_info(const fck_drv_link_message_t *m, fck_drv_nrf_info_t 
         return false;
     }
     fck_drv_nrf_info_t i;
-    memset(&i, 0, sizeof(i));
+    (void)memset(&i, 0, sizeof(i));
     if ( !fck_drv_link_message_text(m, "fw", i.fw, sizeof(i.fw), NULL) || ('\0' == i.fw[0]) )
     {
         return false;
@@ -857,7 +861,7 @@ bool fck_drv_nrf_parse_error(const fck_drv_link_message_t *m, fck_drv_nrf_error_
         return false;
     }
     fck_drv_nrf_error_t e;
-    memset(&e, 0, sizeof(e));
+    (void)memset(&e, 0, sizeof(e));
     if ( (!fck_drv_link_message_text(m, "cmd", e.cmd, sizeof(e.cmd), NULL) && !fck_drv_link_message_text(m, "what", e.cmd, sizeof(e.cmd), NULL)) || ('\0' == e.cmd[0]) )
     {
         return false;
@@ -887,7 +891,7 @@ bool fck_drv_nrf_parse_spectrum(const fck_drv_link_message_t *m, fck_drv_nrf_spe
         return false;
     }
     fck_drv_nrf_spectrum_t s;
-    memset(&s, 0, sizeof(s));
+    (void)memset(&s, 0, sizeof(s));
     const char *p = v;
     for ( int32_t i = 0; i < n; i++ )
     {
@@ -945,7 +949,7 @@ bool fck_drv_nrf_parse_echo(const fck_drv_link_message_t *m, fck_drv_nrf_echo_t 
         return false;
     }
     fck_drv_nrf_echo_t e;
-    memset(&e, 0, sizeof(e));
+    (void)memset(&e, 0, sizeof(e));
     int32_t d;
     if ( !flag(m, "on", &e.on) || (e.on && (!mhz_of_ch(m, &e.mhz) || !range(m, "dbm", -128, 127, &d) || !node(m, "node", &e.node))) )
     {
@@ -971,7 +975,7 @@ bool fck_drv_nrf_parse_echo_statistics(const fck_drv_link_message_t *m, fck_drv_
         return false;
     }
     fck_drv_nrf_echo_statistics_t e;
-    memset(&e, 0, sizeof(e));
+    (void)memset(&e, 0, sizeof(e));
     if ( !flag(m, "on", &e.on) || !mhz_of_ch(m, &e.mhz) || !fck_drv_link_message_unsigned(m, "rx", &e.rx) || !fck_drv_link_message_unsigned(m, "crcbad", &e.crcbad) || !fck_drv_link_message_unsigned(m, "replied", &e.replied) || !fck_drv_link_message_unsigned(m, "foreign", &e.foreign) )
     {
         return false;
@@ -989,7 +993,7 @@ bool fck_drv_nrf_parse_ping_start(const fck_drv_link_message_t *m, fck_drv_nrf_p
         return false;
     }
     fck_drv_nrf_ping_start_t p;
-    memset(&p, 0, sizeof(p));
+    (void)memset(&p, 0, sizeof(p));
     int32_t n;
     int32_t d;
     int32_t to;
@@ -1014,7 +1018,7 @@ bool fck_drv_nrf_parse_ping(const fck_drv_link_message_t *m, fck_drv_nrf_ping_t 
         return false;
     }
     fck_drv_nrf_ping_t p;
-    memset(&p, 0, sizeof(p));
+    (void)memset(&p, 0, sizeof(p));
     p.rssi_fwd = FCK_DRV_NRF_RSSI_NONE;
     p.rssi_rev = FCK_DRV_NRF_RSSI_NONE;
     int32_t seq;
@@ -1066,7 +1070,7 @@ bool fck_drv_nrf_parse_ping_done(const fck_drv_link_message_t *m, fck_drv_nrf_pi
         return false;
     }
     fck_drv_nrf_ping_done_t d;
-    memset(&d, 0, sizeof(d));
+    (void)memset(&d, 0, sizeof(d));
     int32_t sent;
     int32_t ok;
     if ( !mhz_of_ch(m, &d.mhz) || !range(m, "sent", 1, (int32_t)FCK_DRV_NRF_PING_MAX, &sent) || !range(m, "ok", 0, sent, &ok) || !tenths(m, "fwd_mean", &d.fwd_mean_x10) || !tenths(m, "rev_mean", &d.rev_mean_x10) )
@@ -1166,7 +1170,7 @@ bool fck_drv_nrf_parse_sniff_start(const fck_drv_link_message_t *m, fck_drv_nrf_
         return false;
     }
     fck_drv_nrf_sniff_start_t s;
-    memset(&s, 0, sizeof(s));
+    (void)memset(&s, 0, sizeof(s));
     int32_t rmin;
     if ( !mhz_of_ch(m, &s.mhz) || !scfg(m, &s.phy) || !saddr(m, &s.addr) || !range(m, "rssi_min", -127, 0, &rmin) || !fck_drv_link_message_unsigned(m, "ms", &s.ms) )
     {
@@ -1185,7 +1189,7 @@ bool fck_drv_nrf_parse_frame(const fck_drv_link_message_t *m, fck_drv_nrf_frame_
         return false;
     }
     fck_drv_nrf_frame_t f;
-    memset(&f, 0, sizeof(f));
+    (void)memset(&f, 0, sizeof(f));
     int32_t i;
     int32_t rssi;
     int32_t cnt = 1;
@@ -1234,6 +1238,10 @@ bool fck_drv_nrf_frames_add(fck_drv_nrf_frames_t *t, const fck_drv_nrf_frame_t *
     {
         return false;
     }
+    else
+    {
+        /* the same part as before */
+    }
     if ( FCK_DRV_NRF_FRAMES_MAX <= t->n )
     {
         return false;
@@ -1256,7 +1264,7 @@ bool fck_drv_nrf_parse_sniff_done(const fck_drv_link_message_t *m, fck_drv_nrf_s
         return false;
     }
     fck_drv_nrf_sniff_done_t d;
-    memset(&d, 0, sizeof(d));
+    (void)memset(&d, 0, sizeof(d));
     int32_t uniq;
     if ( !mhz_of_ch(m, &d.mhz) || !fck_drv_link_message_unsigned(m, "rx", &d.rx) || !fck_drv_link_message_unsigned(m, "gated", &d.gated) || !range(m, "uniq", 0, (int32_t)FCK_DRV_NRF_FRAMES_MAX, &uniq) || !fck_drv_link_message_unsigned(m, "ms", &d.ms) )
     {

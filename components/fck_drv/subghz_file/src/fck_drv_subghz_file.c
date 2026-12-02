@@ -447,7 +447,7 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
             return false;
         }
         r->has_protocol = true;
-        memcpy(r->protocol, value.s, value.n);
+        (void)memcpy(r->protocol, value.s, value.n);
         r->protocol[value.n] = '\0';
         return true;
     }
@@ -508,7 +508,7 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
 static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *out, int32_t *runs, size_t cap)
 {
     reading_t r;
-    memset(&r, 0, sizeof(r));
+    (void)memset(&r, 0, sizeof(r));
     bool   first = true;
     size_t pos   = 0U;
     while ( pos < length )
@@ -548,7 +548,7 @@ static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *ou
         return false;
     }
     fck_drv_subghz_file_t f;
-    memset(&f, 0, sizeof(f));
+    (void)memset(&f, 0, sizeof(f));
     f.kind = r.kind;
     f.hz   = r.frequency;
     if ( FCK_DRV_SUBGHZ_FILE_RAW == r.kind )
@@ -566,7 +566,7 @@ static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *ou
         {
             return false;
         }
-        memcpy(f.protocol, r.protocol, sizeof(f.protocol));
+        (void)memcpy(f.protocol, r.protocol, sizeof(f.protocol));
         f.bits     = (uint8_t)r.bits;
         f.code     = r.code;
         f.pulse_us = (uint16_t)r.pulse;

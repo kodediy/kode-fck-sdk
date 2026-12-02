@@ -73,7 +73,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #C5INFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_c5_is_compatible(&i);
         out->official    = fck_drv_c5_is_official(i.fw);
         out->has_version = i.has_version;
@@ -83,7 +83,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         (void)fck_drv_link_message_text(&m, "caps", out->caps, sizeof(out->caps), NULL);
         if ( given(i.mac, sizeof(i.mac)) )
         {
-            memcpy(out->id, i.mac, sizeof(i.mac));
+            (void)memcpy(out->id, i.mac, sizeof(i.mac));
             out->id_len = (uint8_t)sizeof(i.mac);
         }
     }
@@ -96,7 +96,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #NRFINFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_nrf_is_compatible(&i);
         out->official    = fck_drv_nrf_is_official(i.fw);
         out->has_version = i.has_version;

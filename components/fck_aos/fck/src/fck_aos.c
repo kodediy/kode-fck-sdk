@@ -940,7 +940,7 @@ static void on_banner(void *ctx, const fck_drv_link_message_t *m)
     }
     if ( n < sizeof(a->body) )
     {
-        memcpy(a->body, m->body, n + 1U);
+        (void)memcpy(a->body, m->body, n + 1U);
     }
     else
     {
@@ -1167,7 +1167,7 @@ static void posted_next(fck_aos_chip_t chip)
     }
     fck_aos_request_t *const r = s.posted[chip][0];
     s.posted_n[chip]--;
-    memmove(&s.posted[chip][0], &s.posted[chip][1], s.posted_n[chip] * sizeof(s.posted[chip][0]));
+    (void)memmove(&s.posted[chip][0], &s.posted[chip][1], s.posted_n[chip] * sizeof(s.posted[chip][0]));
     handle(r);
 }
 
@@ -1234,6 +1234,10 @@ static void flights(void)
                 f->aborted       = true;
                 f->aborted_until = xTaskGetTickCount() + ms_ticks(r->ms);
             }
+            else
+            {
+                /* never sent: nothing on the link to drop */
+            }
             f->req = NULL;
             if ( REQUEST_FIRMWARE == r->kind )
             {
@@ -1243,6 +1247,10 @@ static void flights(void)
             {
                 finish_why(r, KODE_TIMEOUT, "the chip did not answer the command in the time given");
             }
+        }
+        else
+        {
+            /* not done, and still in its time */
         }
     }
 }
@@ -1630,7 +1638,7 @@ static bool listen_take(uint32_t after, int32_t *us, size_t cap, size_t *n, fck_
             size_t const k = (s.lst_last->n < cap) ? s.lst_last->n : cap;
             if ( 0U < k )
             {
-                memcpy(us, s.lst_last->us, k * sizeof(us[0]));
+                (void)memcpy(us, s.lst_last->us, k * sizeof(us[0]));
             }
             *n     = k;
             *heard = s.lst_last->heard;
@@ -2030,6 +2038,10 @@ static void park_module(void)
     {
         (void)fck_drv_uart_write(s.uart[FCK_AOS_NRF], "\nrf off\n", 8U);
     }
+    else
+    {
+        /* neither the expander nor the UART: nothing reaches the nRF */
+    }
 }
 
 static void park(void)
@@ -2385,8 +2397,8 @@ static bool own_command(request_kind_t kind, const char *line, const char *verb,
     {
         return false;
     }
-    memcpy(q->data, line, line_n);
-    memcpy(&q->data[line_n], verb, verb_n);
+    (void)memcpy(q->data, line, line_n);
+    (void)memcpy(&q->data[line_n], verb, verb_n);
     q->kind      = kind;
     q->chip      = FCK_AOS_C5;
     q->relay_cmd = true;
@@ -2450,6 +2462,14 @@ static void relay_tick(void)
                 {
                     s.relay = RELAY_SENT;
                 }
+                else
+                {
+                    /* sent already: its answer decides */
+                }
+            }
+            else
+            {
+                /* the C5 is off or busy: the next pass looks again */
             }
             break;
         case RELAY_OK:
@@ -2764,7 +2784,7 @@ static kode_status_t listen_job(void *arg, uint32_t *value)
             s.lst_last->seq   = ++s.lst_seq;
             s.lst_last->n     = n;
             s.lst_last->heard = h;
-            memcpy(s.lst_last->us, s.lst_buf, n * sizeof(s.lst_buf[0]));
+            (void)memcpy(s.lst_last->us, s.lst_buf, n * sizeof(s.lst_buf[0]));
             *value = s.lst_seq;     /* the capture's count: what the news carries, and a reader asks "after" */
         }
         (void)xSemaphoreGive(s.lst_lock);
@@ -2934,7 +2954,7 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
      * another job, and the rest go back to wait for that one. */
     fck_aos_request_t *waiting[DEFERRED_MAX];
     size_t const       n = s.deferred_n;
-    memcpy(waiting, s.deferred, n * sizeof(waiting[0]));
+    (void)memcpy(waiting, s.deferred, n * sizeof(waiting[0]));
     s.deferred_n = 0U;
     for ( size_t i = 0U; i < n; i++ )
     {
@@ -3079,12 +3099,12 @@ static kode_status_t call(fck_aos_request_t *r, bool lock_c5, bool lock_nrf, uin
             *q = *r;
             if ( 0U < line_n )
             {
-                memcpy(q->data, r->line, line_n);
+                (void)memcpy(q->data, r->line, line_n);
                 q->line = q->data;
             }
             if ( 0U < verb_n )
             {
-                memcpy(&q->data[line_n], r->verb, verb_n);
+                (void)memcpy(&q->data[line_n], r->verb, verb_n);
                 q->verb = &q->data[line_n];
             }
             if ( (REQUEST_LISTEN != r->kind) && (NULL != r->on_reply) )
@@ -3759,8 +3779,8 @@ kode_status_t fck_aos_command_post(fck_aos_chip_t chip, const char *line, const 
     {
         return fail(KODE_NO_RESOURCES, "no memory for the request");
     }
-    memcpy(q->data, line, line_n);
-    memcpy(&q->data[line_n], verb, verb_n);
+    (void)memcpy(q->data, line, line_n);
+    (void)memcpy(&q->data[line_n], verb, verb_n);
     q->kind        = REQUEST_COMMAND;
     q->chip        = chip;
     q->line        = q->data;
