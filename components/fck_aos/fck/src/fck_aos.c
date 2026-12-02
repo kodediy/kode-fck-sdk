@@ -726,7 +726,11 @@ static void finish_firmware(fck_aos_request_t *r)
         *r->firmware = s.firmware[r->chip];     /* the caller's own memory: only while it waits */
     }
     taskEXIT_CRITICAL(&s_mux);
-    finish_why(r, known ? KODE_OK : KODE_TIMEOUT, "the chip has not said what it runs");
+    finish_why(r, known ? KODE_OK : KODE_TIMEOUT,
+               (r->chip == FCK_AOS_NRF)
+                   ? "the nRF has not said what it runs: an image that never prints, or MCUboot left in "
+                     "recovery by a write that was cut (fck_rescue_probe() says which; fck_flash() writes it again)"
+                   : "the chip has not said what it runs");
 }
 
 /* A command that ended as commands do: its #DONE, or `info`'s banner. */
