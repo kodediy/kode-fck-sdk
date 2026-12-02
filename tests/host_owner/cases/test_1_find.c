@@ -56,10 +56,10 @@ TEST_CASE("a module that NAKs 0x21 is probed and never touched", "[find]")
 {
     sim_begin_empty();
     sim_plug(SIM_DEV_NONE, false);
-    sim_sleep(3500U);       /* J3 switched off and on once (1.5 s), then looked at again */
+    sim_sleep(7500U);       /* J3 switched off and on once (1.5 s), its grace (4 s), then told */
     TEST_ASSERT_EQUAL_UINT(0, sim_wire_count(SIM_W_READ));
     TEST_ASSERT_TRUE(sim_wire_count(SIM_W_PROBE) >= 2U);
-    TEST_ASSERT_TRUE_MESSAGE(sim_log_has("nothing answers at 0x21"), "it is called what it is");
+    TEST_ASSERT_TRUE_MESSAGE(sim_log_has("nothing answers at 0x21: not an F*CK"), "it is called what it is");
     assert_untouched("a clean NAK");
 }
 
@@ -261,6 +261,80 @@ TEST_CASE("a module that NAKs after J3 is switched off and on is told once the g
     TEST_ASSERT_FALSE(fck_aos_present());
     TEST_ASSERT_EQUAL_MESSAGE(1U, sim_log_count("not an F*CK"), "told once, after the grace");
     assert_untouched("a clean NAK, J3 switched off and on");
+}
+
+TEST_CASE("an answer of J3's supply that never comes ends the switch, and J3 is asked on again", "[find][j3]")
+{
+    sim_begin_empty();
+    sim_exp_power_cuts_module(true);
+    uint32_t const calls = sim_exp_power_calls();
+    sim_exp_power_mute(1U);                 /* the "off" is done, and its answer lost */
+    sim_plug_t const p = { .dev = SIM_DEV_EXPANDER, .gnss_standard_fw = true,
+                           .gnss_age_ms = 1000U, .pins = 0xF7 };
+    sim_plug_ex(&p);
+    sim_sleep(1500U);
+    TEST_ASSERT_FALSE_MESSAGE(sim_exp_power_on(), "J3 was switched off");
+    TEST_ASSERT_TRUE_MESSAGE(sim_wait_present(8000U), "found once J3 is asked on again");
+    TEST_ASSERT_TRUE(sim_exp_power_on());
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(calls + 2U, sim_exp_power_calls(), "off, and on once the wait is over");
+    TEST_ASSERT_TRUE(sim_log_has("did not answer"));
+}
+
+TEST_CASE("J3 refused on again after the switch is asked on once more", "[find][j3]")
+{
+    sim_begin_empty();
+    sim_exp_power_cuts_module(true);
+    uint32_t const calls = sim_exp_power_calls();
+    sim_plug_t const p = { .dev = SIM_DEV_EXPANDER, .gnss_standard_fw = true,
+                           .gnss_age_ms = 1000U, .pins = 0xF7 };
+    sim_exp_power_refuses(1U);              /* the Dot's C5 refuses the switch's "on" */
+    sim_plug_ex(&p);
+    TEST_ASSERT_TRUE_MESSAGE(sim_wait_present(8000U), "found once the second ask is taken");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(calls + 3U, sim_exp_power_calls(), "off, on refused, on again");
+}
+
+TEST_CASE("a module that holds the pair is not ruled out before J3's supply answers", "[find][j3]")
+{
+    sim_begin_empty();
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_end());
+    sim_log_clear();
+    sim_exp_power_mute(1U);                 /* the start's "on" is taken and not answered */
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_begin());
+    sim_plug(SIM_DEV_NONE, false);
+    sim_sleep(2000U);
+    size_t const early = sim_log_count("not an F*CK");
+    sim_sleep(5000U);                       /* the wait (3 s here) is over: two looks, 3 s apart */
+    size_t const late = sim_log_count("not an F*CK");
+    /* J3's supply as the next cases expect it: asked on, and answered. */
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_end());
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_begin());
+    sim_sleep(400U);
+    TEST_ASSERT_EQUAL_MESSAGE(0U, early, "not while J3's supply is awaited");
+    TEST_ASSERT_EQUAL_MESSAGE(1U, late, "told once the wait is over");
+}
+
+TEST_CASE("a way home while J3 is switched off asks it on again", "[find][j3]")
+{
+    sim_begin_empty();
+    sim_exp_power_cuts_module(true);
+    uint32_t const calls = sim_exp_power_calls();
+    sim_plug_t const p = { .dev = SIM_DEV_EXPANDER, .gnss_standard_fw = true,
+                           .gnss_age_ms = 1000U, .pins = 0xF7 };
+    sim_plug_ex(&p);
+    sim_sleep(800U);
+    TEST_ASSERT_FALSE_MESSAGE(sim_exp_power_on(), "J3 was switched off");
+    sim_ao_home();
+    sim_sleep(100U);
+    bool const on = sim_exp_power_on();
+    uint32_t const asked = sim_exp_power_calls() - calls;
+    sim_sleep(2000U);
+    uint32_t const later = sim_exp_power_calls() - calls;
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_end());
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_begin());
+    sim_sleep(400U);
+    TEST_ASSERT_TRUE_MESSAGE(on, "J3 is left as the app found it");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(2U, asked, "off, and on at the way home");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(2U, later, "and the switch is not carried on after it");
 }
 
 TEST_CASE("J3 is switched off and on once only: a module that still does not answer is left alone", "[find][j3]")

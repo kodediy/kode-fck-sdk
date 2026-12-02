@@ -708,10 +708,23 @@ void sim_exp_power_answers(kode_status_t st)
 }
 
 static uint32_t s_power_busy;
+static uint32_t s_power_mute;
 
 void sim_exp_power_busy(uint32_t n)
 {
     s_power_busy = n;
+}
+
+void sim_exp_power_mute(uint32_t n)
+{
+    s_power_mute = n;
+}
+
+static uint32_t s_power_refuse;
+
+void sim_exp_power_refuses(uint32_t n)
+{
+    s_power_refuse = n;
 }
 
 /* As kode-sdk's: the command is taken (or the radio owner's queue is short), and the rail follows with
@@ -727,7 +740,10 @@ kode_status_t kode_sys_exp_power(bool on)
         return KODE_NO_RESOURCES;
     }
     uint8_t rc = (uint8_t)KODE_OK;
-    if (s_power_rc != KODE_OK && on) {
+    if (on && (s_power_refuse > 0U)) {
+        s_power_refuse--;
+        rc = (uint8_t)KODE_IO_ERROR;    /* this one "on" refused: the supply stays as it was */
+    } else if (s_power_rc != KODE_OK && on) {
         rc = (uint8_t)s_power_rc;       /* the supply could not be switched on: it stays as it was */
     } else {
         s_power_on = on;
@@ -754,6 +770,10 @@ kode_status_t kode_sys_exp_power(bool on)
         } else {
             /* the module's power is not modelled, or nothing changes for it */
         }
+    }
+    if (s_power_mute > 0U) {
+        s_power_mute--;
+        return KODE_OK;         /* taken, done, and its EXP_POWER_SIG lost */
     }
     sim_ao_exp_power(on, rc);
     return KODE_OK;
@@ -1264,6 +1284,8 @@ void sim_reset(void)
     sim_exp_lend_answers(KODE_OK);
     sim_exp_no_radio(false);
     sim_exp_power_busy(0U);
+    sim_exp_power_mute(0U);
+    sim_exp_power_refuses(0U);
     sim_exp_power_cuts_module(false);
     sim_unplug();
     sim_writers_reset();

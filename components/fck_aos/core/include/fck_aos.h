@@ -165,7 +165,7 @@ typedef struct {
 #define FCK_AOS_J3_NO_LINK  3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
 #define FCK_AOS_J3_FAILED   4U  /**< The C5 refused (KODE_IO_ERROR): the wish was dropped.         */
 #define FCK_AOS_J3_ALWAYS   5U  /**< No radio in the image: J3 is always powered and cannot be switched. */
-#define FCK_AOS_J3_OFF      6U  /**< Switched off by fck_aos_stop().                               */
+#define FCK_AOS_J3_OFF      6U  /**< Switched off by fck_aos_stop(), or for 1.5 s to find a module. */
 
 /** The longest any wait of a call is, in milliseconds (ten minutes): a longer one is cut to it. */
 #define FCK_AOS_CALL_MS_MAX (10U * 60U * 1000U)

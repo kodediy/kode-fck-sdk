@@ -85,6 +85,12 @@ typedef enum {
 #ifndef FCK_AOS_ANSWER_GRACE_MS
 #define FCK_AOS_ANSWER_GRACE_MS 2000U
 #endif
+/* How long an answer to kode_sys_exp_power() (EXP_POWER_SIG) is waited for: past it, a switch of J3
+ * is given up, and a look that finds nothing while J3's supply is asked counts again. A Wi-Fi scan
+ * of the Dot's own holds the link to its C5 for up to some 40 s. */
+#ifndef FCK_AOS_J3_ANSWER_MS
+#define FCK_AOS_J3_ANSWER_MS 45000U
+#endif
 /* How long fck_aos_start() waits for a start already under way. */
 #define START_WAIT_MS    5000U
 /* The longest command: what fck.h promises an app, under 256 bytes. */
@@ -315,6 +321,7 @@ static struct {
     TickType_t         cycle_at;       /* CYCLE_OFF: when J3 is asked on again */
     bool               cycle_grace;    /* J3 is on again after the switch: looks rule nothing out until... */
     TickType_t         cycle_grace_at; /* ...this tick, and wait no reask between them */
+    TickType_t         power_wait_at;  /* J3 UNKNOWN or ASKED: looks rule nothing out until this tick */
 
     /* The listening in the background. The buffers are the heap's while the listening is in force. */
     fck_drv_cc1101_listen_t lst;
@@ -1130,6 +1137,16 @@ static bool cycle_may(void)
     return (s.cycle == (uint8_t)CYCLE_NONE) && (j3 == FCK_AOS_J3_ON);
 }
 
+/* J3's supply was asked on and has not answered yet (FCK_AOS_J3_ANSWER_MS at most): the module
+ * may be off, or about to be switched off and on, and a look that finds nothing says nothing. */
+static bool power_awaited(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    uint8_t const j3 = s.state.j3_supply;
+    taskEXIT_CRITICAL(&s_mux);
+    return ((j3 == FCK_AOS_J3_UNKNOWN) || (j3 == FCK_AOS_J3_ASKED)) && !reached(s.power_wait_at);
+}
+
 static void state_set_present(bool present)
 {
     fix_reset();
@@ -1586,6 +1603,12 @@ static void look(void)
          * off and on once, by the owner, and the module is looked for again
          * while its receiver boots. Nothing is written or driven on it. */
         s.cycle = (uint8_t)CYCLE_WANTED;
+        return;
+    }
+    if (open && (id == ID_UNSURE) && !s.known && power_awaited()) {
+        /* J3's supply has not answered: the switch above needs it on, and nothing is ruled
+         * out before it. Looked at again at the next look. */
+        s.reask = 0U;
         return;
     }
     if (s.cycle_grace && (id == ID_UNSURE) && !reached(s.cycle_grace_at)) {
@@ -2166,7 +2189,8 @@ static void power_tick(void)
     kode_status_t const st = kode_sys_exp_power(true);
     switch (st) {
     case KODE_OK:
-        s.power_todo = false;
+        s.power_todo    = false;
+        s.power_wait_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
         j3_set(FCK_AOS_J3_ASKED);
         break;
     case KODE_NO_RESOURCES:
@@ -2207,6 +2231,10 @@ void fck_aos_on_exp_power(bool on, uint8_t rc)
     }
     if (s.cycle == (uint8_t)CYCLE_ON_ASKED) {
         s.cycle = (uint8_t)CYCLE_DONE;
+        if (((kode_status_t)rc != KODE_OK) && ((kode_status_t)rc != KODE_DENIED)) {
+            /* The owner switched J3 off: it is asked on once more, as at the start. */
+            s.power_todo = true;
+        }
         if ((kode_status_t)rc == KODE_OK) {
             /* Looked for at the next tick, before the receiver takes SDA again, and at every
              * look of the grace while the module comes up. */
@@ -2243,14 +2271,27 @@ static void cycle_tick(void)
     if (s.job != JOB_NONE) {
         return;
     }
-    if ((s.cycle == (uint8_t)CYCLE_WANTED) && (s.rested || s.park_asked)) {
-        s.cycle = (uint8_t)CYCLE_DONE;    /* a rest or a way home came first: J3 is left as it is */
+    if ((s.cycle == (uint8_t)CYCLE_WANTED) && (s.rested || s.leaving)) {
+        /* A rest or a way home came first: J3 is left as it is, and the switch is still to be
+         * tried when the module is looked for again. */
+        s.cycle = (uint8_t)CYCLE_NONE;
+        return;
+    }
+    if (((s.cycle == (uint8_t)CYCLE_OFF_ASKED) || (s.cycle == (uint8_t)CYCLE_ON_ASKED))
+        && reached(s.cycle_at)) {
+        /* No answer came: the switch is given up, J3 is asked on as at the start, and the
+         * module is looked for again. */
+        s.cycle      = (uint8_t)CYCLE_DONE;
+        s.power_todo = true;
+        KLOG_W(TAG, "J3's supply did not answer in %u ms: it is asked on again",
+               (unsigned)FCK_AOS_J3_ANSWER_MS);
         return;
     }
     if (s.cycle == (uint8_t)CYCLE_WANTED) {
         kode_status_t const st = kode_sys_exp_power(false);
         if (st == KODE_OK) {
-            s.cycle = (uint8_t)CYCLE_OFF_ASKED;
+            s.cycle    = (uint8_t)CYCLE_OFF_ASKED;
+            s.cycle_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
             KLOG_I(TAG, "the header holds the I2C pair and nothing answers at 0x%02X: J3 is switched "
                         "off and on once, for an F*CK whose GNSS receiver holds SDA",
                    (unsigned)FCK_BSP_EXPANDER_ADDRESS);
@@ -2262,7 +2303,8 @@ static void cycle_tick(void)
     } else if ((s.cycle == (uint8_t)CYCLE_OFF) && reached(s.cycle_at)) {
         kode_status_t const st = kode_sys_exp_power(true);
         if (st == KODE_OK) {
-            s.cycle = (uint8_t)CYCLE_ON_ASKED;
+            s.cycle    = (uint8_t)CYCLE_ON_ASKED;
+            s.cycle_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
             j3_set(FCK_AOS_J3_ASKED);
         } else if (st != KODE_NO_RESOURCES) {
             s.cycle = (uint8_t)CYCLE_DONE;
@@ -2543,6 +2585,12 @@ void fck_aos_on_work_done(uint16_t seq, kode_status_t status, uint32_t value)
 static void going_away(void)
 {
     leave_the_air();
+    if ((s.cycle == (uint8_t)CYCLE_OFF_ASKED) || (s.cycle == (uint8_t)CYCLE_OFF)) {
+        /* J3 was switched off to find the module: on again, as the app found it. A restart with
+         * no way home before it (on_restart()) leaves it off, as fck_end() does. */
+        s.cycle = (uint8_t)CYCLE_DONE;
+        (void)kode_sys_exp_power(true);
+    }
     if (s.job != JOB_NONE) {
         s.park_asked = true;
         return;
@@ -2847,8 +2895,10 @@ kode_status_t fck_aos_start(void)
      * R72 holding the rail on, one that drove it off leaves it off. The owner asks for it on at its
      * first tick, once it is subscribed to EXP_POWER_SIG, and does not wait for the answer: the looks,
      * every LOOK_MS, find the module whenever it is up. */
-    s.power_todo = true;
-    s.cycle      = (uint8_t)CYCLE_NONE;
+    s.power_todo    = true;
+    s.power_wait_at = xTaskGetTickCount() + ms_ticks(FCK_AOS_J3_ANSWER_MS);
+    s.cycle         = (uint8_t)CYCLE_NONE;
+    s.cycle_grace   = false;
     j3_set(FCK_AOS_J3_UNKNOWN);
     kode_status_t const ao = (s.ev == NULL || s.chip_lock[0] == NULL || s.chip_lock[1] == NULL)
                                  ? KODE_NO_RESOURCES : fck_ao_start();
