@@ -1,4 +1,4 @@
-version: "0.2.0"
+version: "0.2.1"
 description: "The F*CK module for Kode Dot apps: the standard layer, fck.h, and the one dependency an app names"
 url: "https://docs.kode.diy/modules/fck"
 repository: "https://github.com/kodediy/kode-fck-sdk.git"
@@ -31,5 +31,5 @@ tags:
 ## by git. The version moves with every release.
 dependencies:
   idf: ">=6.1"
-  kodediy/fck_aos: {version: "==0.2.0", override_path: "../fck_aos"}
-  kodediy/fck_bsp: {version: "==0.2.0", override_path: "../fck_bsp"}
+  kodediy/fck_aos: {version: "==0.2.1", override_path: "../fck_aos"}
+  kodediy/fck_bsp: {version: "==0.2.1", override_path: "../fck_bsp"}
