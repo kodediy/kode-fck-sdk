@@ -42,6 +42,19 @@ jobs:
         with:
           persist-credentials: false
 
+      # cppcheck at the version the MISRA baseline names, built once and kept:
+      # tools/build_cppcheck.sh leaves a prefix that holds it alone, and the
+      # binary knows its own path, so it is restored where it was built.
+      - name: Read the cppcheck version off the MISRA baseline
+        id: cppcheck
+        run: echo "version=$(awk 'NR == 1 { print $2 }' tools/misra_baseline.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cppcheck
+        uses: actions/cache@v4
+        with:
+          path: .ci-cppcheck
+          key: cppcheck-${{ steps.cppcheck.outputs.version }}-idf-v6.1
+
       - name: Build tests/target
         uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
         with:
@@ -53,9 +66,20 @@ jobs:
           # tests/target/ram_budget.txt. A build that takes too much still links and
           # still passes the host suites, and fails on a board - see
           # tools/check_ram.sh.
+          # Then MISRA C: cppcheck and its addon over components/, with the
+          # flags tests/target compiles them with, against
+          # tools/misra_baseline.txt: no file may hold more findings of a rule
+          # than the baseline says, so the count only goes down. A finding
+          # fixed is a line of the baseline lowered in the same pull request
+          # (tools/check_misra.sh --update). Nothing in this block may contain
+          # a single quote: the action runs it inside one.
           command: |
             idf.py build || exit 1
             ../../tools/check_ram.sh build/fck_target.elf ram_budget.txt || exit 1
+            cd ../.. || exit 1
+            tools/build_cppcheck.sh tools/misra_baseline.txt .ci-cppcheck || exit 1
+            export PATH="$PWD/.ci-cppcheck/bin:$PATH"
+            tools/check_misra.sh tests/target/build tools/misra_baseline.txt components || exit 1
 
       - name: Build the examples
         uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
