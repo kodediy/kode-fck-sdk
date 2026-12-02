@@ -4,6 +4,23 @@ The F\*CK module's own firmware, which this SDK talks to: `fck-c5` for the ESP32
 
 `fck-c5` is at **0.3.0** and `fck-nrf` at **0.2.0**. Everything public starts at 0.x and becomes 1.0.0 when production is frozen.
 
+Their images, as each release carries them (`SHA256SUMS` beside them) and as the modules leave the factory:
+
+```
+269aab515ae37e3d78aeef99642ef8a3cfb3b0cfdfb6a4491e6f3e02980f2dcd  fck-c5-bootloader.bin
+5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a  fck-c5-partition-table.bin
+02fdcce1cf124e54746699497d5d8ad8a9c3e6d10341079f87e667853129431e  fck-c5.bin
+689b0f12eb9eba0322ff94aef6264cf648daddbfdbd94d184d520f4716392841  fck-nrf.bin
+```
+
+`fck-c5` builds reproducibly with ESP-IDF v6.1 (`CONFIG_APP_REPRODUCIBLE_BUILD`): the bootloader and the table to these bytes anywhere, and the app to these bytes but for 65 of them, the ELF's SHA-256 its description carries (`app_elf_sha256`) and so the image's own checksum and SHA-256 at its end. The ELF's debug information differs from one machine to another (macOS and the Linux of CI); the code and data the C5 loads do not. Without those 65 bytes `fck-c5.bin` is:
+
+```
+97210829d5bb682f2182f69a9061a2f1c8a65c50c8f195bdf3b704e46471e9a1  fck-c5.bin, its content
+```
+
+and CI checks that a build still is (`tools/check_firmware.sh`). `fck-nrf.bin` is NCS v3.4.2's `zephyr.signed.bin`; NCS does not build the same bytes elsewhere, so a release attaches the one tried on modules (`tools/release_firmware.sh`). A change to either firmware moves its version and its line here.
+
 Known gaps:
 
 - The log of an app may say `i2c.master I2C hardware timeout detected` and then "the F\*CK lost power for a moment: it is set up again" when it starts. The module is found all the same.

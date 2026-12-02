@@ -69,6 +69,12 @@
 #if CONFIG_BOOT_ROM_LOG_ALWAYS_OFF || CONFIG_BOOT_ROM_LOG_ON_GPIO_HIGH || CONFIG_BOOT_ROM_LOG_ON_GPIO_LOW
 #error "The ROM's log off, or tied to a pin, burns an eFuse, and fck_rescue_probe() counts the C5's starts in that log. Leave it always on in idf.py menuconfig."
 #endif
+#if CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE || CONFIG_SECURE_DISABLE_ROM_DL_MODE
+#error "The ROM loader's secure download mode, or no download mode at all, burns an eFuse: the Kode writes this C5 through that loader. Turn it off in idf.py menuconfig."
+#endif
+#if CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK
+#error "The app's anti-rollback burns an eFuse each time a newer app starts, and then the Kode can no longer write an older one. Turn it off in idf.py menuconfig."
+#endif
 
 #define CMD_MAX    256   /* a command from the Kode; the rest of a longer line is dropped */
 #define OUT_MAX    320   /* the longest line out: an #AP with a fully escaped SSID */
