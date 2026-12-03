@@ -190,7 +190,7 @@ cppcheck --project="$work/db.json" --addon=misra --platform=unix32 \
     -D__ATOMIC_RELAXED=0 -D__ATOMIC_CONSUME=1 -D__ATOMIC_ACQUIRE=2 \
     -D__ATOMIC_RELEASE=3 -D__ATOMIC_ACQ_REL=4 -D__ATOMIC_SEQ_CST=5 \
     -j "$(getconf _NPROCESSORS_ONLN)" \
-    --template='{file}:{line}:{id}' \
+    --template='{file}:{line}:{column}:{id}' \
     > /dev/null 2> "$work/raw.txt"
 
 # A file cppcheck could not read is a file nobody checked, and that holds
@@ -199,7 +199,7 @@ cppcheck --project="$work/db.json" --addon=misra --platform=unix32 \
 # database is one that is judged, so these are read from the whole report,
 # before it is cut down to the code under the named directories.
 blind="$(sed "s|^$root/||" "$work/raw.txt" \
-         | awk -F: -v ids="$BLIND" 'NF == 3 && $3 ~ ids { printf "  %s:%s %s\n", $1, $2, $3 }' \
+         | awk -F: -v ids="$BLIND" 'NF == 4 && $4 ~ ids { printf "  %s:%s %s\n", $1, $2, $4 }' \
          | sort -u)"
 if [ -n "$blind" ]; then
     echo "error: cppcheck could not analyse these, so nothing checked the files that include them:" >&2
@@ -210,9 +210,34 @@ fi
 # One finding a line, `<file> <line> <id>`, paths from the working directory;
 # only what lies under the named directories and outside the excluded paths.
 # A header is reported once however many sources include it.
+#
+# Rule 7.3 is judged again here. The addon (misra_7_3) takes every raw token
+# that its pattern matches for a literal with an l suffix, names included:
+# `all`, `call`, `full` and `fl` are hex digits and an l to it. A literal starts
+# with a digit, so a 7.3 whose token starts with anything else is dropped; one
+# on a real literal stays.
 keep="$(printf '%s\n' "${dirs[@]}" | sed "s|^$root/||" | paste -sd'|' -)"
 sed "s|^$root/||" "$work/raw.txt" \
-    | awk -F: 'NF == 3 { print $1, $2, $3 }' \
+    | python3 -c '
+import sys
+lines = {}
+for row in sys.stdin:
+    f = row.rstrip("\n").split(":")
+    if len(f) != 4:
+        continue
+    path, line, col, rule = f
+    if rule == "misra-c2012-7.3" and line.isdigit() and col.isdigit():
+        if path not in lines:
+            try:
+                lines[path] = open(path, encoding="utf-8", errors="replace").read().split("\n")
+            except OSError:
+                lines[path] = []
+        text = lines[path][int(line) - 1] if 0 < int(line) <= len(lines[path]) else ""
+        at = int(col) - 1
+        if at < len(text) and not text[at].isdigit():
+            continue
+    print(path, line, rule)
+' \
     | grep -E "^($keep)/" \
     | awk -v skip="$EXCLUDE" '("/" $1) !~ skip' \
     | sort -u -k1,1 -k2,2n -k3,3 > "$work/found.txt"

@@ -28,7 +28,7 @@ static void put_char(writer_t *w, char c)
     {
         return;
     }
-    if ( w->length + 1U >= w->cap )
+    if ( (w->length + 1U) >= w->cap )
     {   /* room for the NUL as well */
         w->ok = false;
         return;
@@ -38,7 +38,7 @@ static void put_char(writer_t *w, char c)
 
 static void put_text(writer_t *w, const char *s)
 {
-    while ( *s != '\0' )
+    while ( '\0' != *s )
     {
         put_char(w, *s++);
     }
@@ -52,8 +52,8 @@ static void put_unsigned(writer_t *w, uint32_t v)
     {
         digits[count++] = (char)('0' + (v % 10U));
         v /= 10U;
-    } while ( v != 0U );
-    while ( count > 0U )
+    } while ( 0U != v );
+    while ( 0U < count )
     {
         put_char(w, digits[--count]);
     }
@@ -61,7 +61,7 @@ static void put_unsigned(writer_t *w, uint32_t v)
 
 static void put_signed(writer_t *w, int32_t v)
 {
-    if ( v < 0 )
+    if ( 0 > v )
     {
         put_char(w, '-');
         put_unsigned(w, 0U - (uint32_t)v);
@@ -76,12 +76,12 @@ static void put_hex(writer_t *w, uint32_t v, unsigned digits)
 {
     /* A writer that already failed writes nothing, so nothing is shifted either: a caller's bad bit count
      * (more than 32) would ask for a ninth digit, and a shift of 32 is not defined for 32 bits. */
-    if ( !w->ok || digits > 8U )
+    if ( !w->ok || (8U < digits) )
     {
         w->ok = false;
         return;
     }
-    for ( unsigned i = digits; i > 0U; i-- )
+    for ( unsigned i = digits; 0U < i; i-- )
     {
         put_char(w, "0123456789abcdef"[(v >> (4U * (i - 1U))) & 0xFU]);
     }
@@ -92,13 +92,13 @@ static void writer_start(writer_t *w, char *text, size_t cap)
     w->text   = text;
     w->cap    = cap;
     w->length = 0U;
-    w->ok     = (text != NULL) && (cap > 0U);
+    w->ok     = (NULL != text) && (0U < cap);
 }
 
 /* The NUL, or on a failure an empty string; the length written, or 0. */
 static size_t writer_end(writer_t *w)
 {
-    if ( w->text == NULL || w->cap == 0U )
+    if ( (NULL == w->text) || (0U == w->cap) )
     {
         return 0U;
     }
@@ -124,13 +124,13 @@ size_t fck_drv_subghz_file_write_raw(uint32_t hz, const int32_t *runs, size_t n,
 {
     writer_t w;
     writer_start(&w, text, cap);
-    if ( runs == NULL || n == 0U || hz == 0U || ((uint64_t)n >> 32U) != 0U )
+    if ( (NULL == runs) || (0U == n) || (0U == hz) || (0U != ((uint64_t)n >> 32U)) )
     {
         w.ok = false;
     }
-    for ( size_t i = 0U; w.ok && i < n; i++ )
+    for ( size_t i = 0U; w.ok && (i < n); i++ )
     {
-        if ( runs[i] == 0 )
+        if ( 0 == runs[i] )
         {
             w.ok = false;
         }
@@ -139,15 +139,15 @@ size_t fck_drv_subghz_file_write_raw(uint32_t hz, const int32_t *runs, size_t n,
     put_text(&w, "pulses: ");
     put_unsigned(&w, (uint32_t)n);
     put_char(&w, '\n');
-    for ( size_t i = 0U; w.ok && i < n; i++ )
+    for ( size_t i = 0U; w.ok && (i < n); i++ )
     {
-        if ( i % FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE == 0U )
+        if ( 0U == (i % FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE) )
         {
             put_text(&w, "raw:");
         }
         put_char(&w, ' ');
         put_signed(&w, runs[i]);
-        if ( (i + 1U) % FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE == 0U || i + 1U == n )
+        if ( (0U == ((i + 1U) % FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE)) || ((i + 1U) == n) )
         {
             put_char(&w, '\n');
         }
@@ -157,12 +157,12 @@ size_t fck_drv_subghz_file_write_raw(uint32_t hz, const int32_t *runs, size_t n,
 
 static bool name_char_ok(char c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+    return (('a' <= c) && ('z' >= c)) || (('0' <= c) && ('9' >= c)) || ('_' == c) || ('-' == c);
 }
 
 static bool name_ok(const char *name, size_t length)
 {
-    if ( length == 0U || length >= FCK_DRV_SUBGHZ_FILE_NAME_MAX )
+    if ( (0U == length) || (FCK_DRV_SUBGHZ_FILE_NAME_MAX <= length) )
     {
         return false;
     }
@@ -182,17 +182,17 @@ size_t fck_drv_subghz_file_write_code(uint32_t hz, const char *protocol, uint8_t
     writer_t w;
     writer_start(&w, text, cap);
     size_t name_length = 0U;
-    while ( protocol != NULL && name_length < FCK_DRV_SUBGHZ_FILE_NAME_MAX && protocol[name_length] != '\0' )
+    while ( (NULL != protocol) && (FCK_DRV_SUBGHZ_FILE_NAME_MAX > name_length) && ('\0' != protocol[name_length]) )
     {
         name_length++;
     }
-    if ( protocol == NULL || !name_ok(protocol, name_length) || hz == 0U || bits == 0U || bits > FCK_DRV_SUBGHZ_FILE_CODE_BITS || (bits < 32U && (code >> bits) != 0U) )
+    if ( (NULL == protocol) || !name_ok(protocol, name_length) || (0U == hz) || (0U == bits) || (FCK_DRV_SUBGHZ_FILE_CODE_BITS < bits) || ((32U > bits) && (0U != (code >> bits))) )
     {
         w.ok = false;
     }
     put_top(&w, "code", hz);
     put_text(&w, "protocol: ");
-    if ( protocol != NULL )
+    if ( NULL != protocol )
     {
         put_text(&w, protocol);
     }
@@ -201,7 +201,7 @@ size_t fck_drv_subghz_file_write_code(uint32_t hz, const char *protocol, uint8_t
     put_text(&w, "\ncode: ");
     put_hex(&w, code, (bits + 3U) / 4U);
     put_char(&w, '\n');
-    if ( pulse_us != 0U )
+    if ( 0U != pulse_us )
     {
         put_text(&w, "pulse: ");
         put_unsigned(&w, pulse_us);
@@ -214,12 +214,12 @@ size_t fck_drv_subghz_file_write_code(uint32_t hz, const char *protocol, uint8_t
 
 static bool is_blank(char c)
 {
-    return c == ' ' || c == '\t';
+    return (' ' == c) || ('\t' == c);
 }
 
 static char lower(char c)
 {
-    return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+    return (('A' <= c) && ('Z' >= c)) ? (char)(c - 'A' + 'a') : c;
 }
 
 /* A span of the text, never read past its end. */
@@ -231,12 +231,12 @@ typedef struct
 
 static span_t trim(span_t v)
 {
-    while ( v.n > 0U && is_blank(v.s[0]) )
+    while ( (0U < v.n) && is_blank(v.s[0]) )
     {
         v.s++;
         v.n--;
     }
-    while ( v.n > 0U && is_blank(v.s[v.n - 1U]) )
+    while ( (0U < v.n) && is_blank(v.s[v.n - 1U]) )
     {
         v.n--;
     }
@@ -263,18 +263,18 @@ static bool span_is(span_t v, const char *word)
 /* A decimal number of at most @p max, no sign, no blank in it. */
 static bool parse_unsigned(span_t v, uint32_t max, uint32_t *out)
 {
-    if ( v.n == 0U )
+    if ( 0U == v.n )
     {
         return false;
     }
     uint64_t acc = 0U;
     for ( size_t i = 0U; i < v.n; i++ )
     {
-        if ( v.s[i] < '0' || v.s[i] > '9' )
+        if ( ('0' > v.s[i]) || ('9' < v.s[i]) )
         {
             return false;
         }
-        acc = acc * 10U + (uint64_t)(v.s[i] - '0');
+        acc = (acc * 10U) + (uint64_t)(v.s[i] - '0');
         if ( acc > max )
         {
             return false;
@@ -288,14 +288,14 @@ static bool parse_unsigned(span_t v, uint32_t max, uint32_t *out)
 static bool parse_run(span_t v, int32_t *out)
 {
     bool negative = false;
-    if ( v.n > 0U && v.s[0] == '-' )
+    if ( (0U < v.n) && ('-' == v.s[0]) )
     {
         negative = true;
         v.s++;
         v.n--;
     }
     uint32_t magnitude = 0U;
-    if ( !parse_unsigned(v, negative ? 2147483648U : 2147483647U, &magnitude) || magnitude == 0U )
+    if ( !parse_unsigned(v, negative ? 2147483648U : 2147483647U, &magnitude) || (0U == magnitude) )
     {
         return false;
     }
@@ -305,7 +305,7 @@ static bool parse_run(span_t v, int32_t *out)
 
 static bool parse_hex(span_t v, uint32_t *out)
 {
-    if ( v.n == 0U || v.n > 8U )
+    if ( (0U == v.n) || (8U < v.n) )
     {
         return false;
     }
@@ -314,11 +314,11 @@ static bool parse_hex(span_t v, uint32_t *out)
     {
         char const c = lower(v.s[i]);
         uint32_t   d;
-        if ( c >= '0' && c <= '9' )
+        if ( ('0' <= c) && ('9' >= c) )
         {
             d = (uint32_t)(c - '0');
         }
-        else if ( c >= 'a' && c <= 'f' )
+        else if ( ('a' <= c) && ('f' >= c) )
         {
             d = (uint32_t)(c - 'a') + 10U;
         }
@@ -353,12 +353,12 @@ static bool take_raw(span_t value, reading_t *r, int32_t *runs, size_t cap)
     size_t i = 0U;
     while ( i < value.n )
     {
-        while ( i < value.n && is_blank(value.s[i]) )
+        while ( (i < value.n) && is_blank(value.s[i]) )
         {
             i++;
         }
         size_t const start = i;
-        while ( i < value.n && !is_blank(value.s[i]) )
+        while ( (i < value.n) && !is_blank(value.s[i]) )
         {
             i++;
         }
@@ -375,7 +375,7 @@ static bool take_raw(span_t value, reading_t *r, int32_t *runs, size_t cap)
         {
             return false;   /* more runs than the file says it has */
         }
-        if ( r->stored < cap && runs != NULL )
+        if ( (r->stored < cap) && (NULL != runs) )
         {
             runs[r->stored++] = run;
         }
@@ -388,7 +388,7 @@ static bool take_raw(span_t value, reading_t *r, int32_t *runs, size_t cap)
 static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
 {
     size_t colon = 0U;
-    while ( colon < line.n && line.s[colon] != ':' )
+    while ( (colon < line.n) && (':' != line.s[colon]) )
     {
         colon++;
     }
@@ -423,7 +423,7 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
     }
     if ( span_is(key, "frequency") )
     {
-        if ( r->has_frequency || !parse_unsigned(value, 0xFFFFFFFFU, &number) || number == 0U )
+        if ( r->has_frequency || !parse_unsigned(value, 0xFFFFFFFFU, &number) || (0U == number) )
         {
             return false;
         }
@@ -447,13 +447,13 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
             return false;
         }
         r->has_protocol = true;
-        memcpy(r->protocol, value.s, value.n);
+        (void)memcpy(r->protocol, value.s, value.n);
         r->protocol[value.n] = '\0';
         return true;
     }
     if ( span_is(key, "bits") )
     {
-        if ( r->has_bits || !parse_unsigned(value, FCK_DRV_SUBGHZ_FILE_CODE_BITS, &number) || number == 0U )
+        if ( r->has_bits || !parse_unsigned(value, FCK_DRV_SUBGHZ_FILE_CODE_BITS, &number) || (0U == number) )
         {
             return false;
         }
@@ -473,7 +473,7 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
     }
     if ( span_is(key, "pulse") )
     {
-        if ( r->has_pulse || !parse_unsigned(value, 65535U, &number) || number == 0U )
+        if ( r->has_pulse || !parse_unsigned(value, 65535U, &number) || (0U == number) )
         {
             return false;
         }
@@ -483,7 +483,7 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
     }
     if ( span_is(key, "pulses") )
     {
-        if ( r->has_pulses || !parse_unsigned(value, 0xFFFFFFFFU, &number) || number == 0U )
+        if ( r->has_pulses || !parse_unsigned(value, 0xFFFFFFFFU, &number) || (0U == number) )
         {
             return false;
         }
@@ -508,24 +508,24 @@ static bool take_line(span_t line, reading_t *r, int32_t *runs, size_t cap)
 static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *out, int32_t *runs, size_t cap)
 {
     reading_t r;
-    memset(&r, 0, sizeof(r));
+    (void)memset(&r, 0, sizeof(r));
     bool   first = true;
     size_t pos   = 0U;
     while ( pos < length )
     {
         size_t end = pos;
-        while ( end < length && text[end] != '\n' )
+        while ( (end < length) && ('\n' != text[end]) )
         {
             end++;
         }
         span_t line = { text + pos, end - pos };
         pos         = end + 1U;
-        if ( line.n > 0U && line.s[line.n - 1U] == '\r' )
+        if ( (0U < line.n) && ('\r' == line.s[line.n - 1U]) )
         {
             line.n--;
         }
         line = trim(line);
-        if ( line.n == 0U || line.s[0] == '#' )
+        if ( (0U == line.n) || ('#' == line.s[0]) )
         {
             continue;
         }
@@ -548,12 +548,12 @@ static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *ou
         return false;
     }
     fck_drv_subghz_file_t f;
-    memset(&f, 0, sizeof(f));
+    (void)memset(&f, 0, sizeof(f));
     f.kind = r.kind;
     f.hz   = r.frequency;
-    if ( r.kind == FCK_DRV_SUBGHZ_FILE_RAW )
+    if ( FCK_DRV_SUBGHZ_FILE_RAW == r.kind )
     {
-        if ( r.has_protocol || r.has_bits || r.has_code || r.has_pulse || !r.has_pulses || !r.has_raw || r.counted != r.pulses )
+        if ( r.has_protocol || r.has_bits || r.has_code || r.has_pulse || !r.has_pulses || !r.has_raw || (r.counted != r.pulses) )
         {
             return false;
         }
@@ -562,11 +562,11 @@ static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *ou
     }
     else
     {
-        if ( r.has_pulses || r.has_raw || !r.has_protocol || !r.has_bits || !r.has_code || (r.bits < 32U && (r.code >> r.bits) != 0U) )
+        if ( r.has_pulses || r.has_raw || !r.has_protocol || !r.has_bits || !r.has_code || ((32U > r.bits) && (0U != (r.code >> r.bits))) )
         {
             return false;
         }
-        memcpy(f.protocol, r.protocol, sizeof(f.protocol));
+        (void)memcpy(f.protocol, r.protocol, sizeof(f.protocol));
         f.bits     = (uint8_t)r.bits;
         f.code     = r.code;
         f.pulse_us = (uint16_t)r.pulse;
@@ -578,7 +578,7 @@ static bool read_pass(const char *text, size_t length, fck_drv_subghz_file_t *ou
 bool fck_drv_subghz_file_read(const char *text, size_t length, fck_drv_subghz_file_t *out, int32_t *runs,
                               size_t cap)
 {
-    if ( text == NULL || out == NULL || (runs == NULL && cap != 0U) || memchr(text, '\0', length) != NULL )
+    if ( (NULL == text) || (NULL == out) || ((NULL == runs) && (0U != cap)) || (NULL != memchr(text, '\0', length)) )
     {
         return false;
     }
@@ -590,7 +590,7 @@ bool fck_drv_subghz_file_read(const char *text, size_t length, fck_drv_subghz_fi
     {
         return false;
     }
-    if ( f.kind == FCK_DRV_SUBGHZ_FILE_RAW && cap != 0U && !read_pass(text, length, &f, runs, cap) )
+    if ( (FCK_DRV_SUBGHZ_FILE_RAW == f.kind) && (0U != cap) && !read_pass(text, length, &f, runs, cap) )
     {
         return false;   /* the same text: never */
     }

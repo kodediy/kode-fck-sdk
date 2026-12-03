@@ -19,7 +19,7 @@
 
 static bool port_ok(int port)
 {
-    return port >= 0 && port < (int)UART_NUM_MAX;
+    return (0 <= port) && ((int)UART_NUM_MAX > port);
 }
 
 kode_status_t fck_drv_uart_open(int port, int tx, int rx, uint32_t baud)
@@ -40,11 +40,11 @@ kode_status_t fck_drv_uart_open(int port, int tx, int rx, uint32_t baud)
         .flow_ctrl  = UART_HW_FLOWCTRL_DISABLE,
         .source_clk = UART_SCLK_DEFAULT,
     };
-    if ( uart_driver_install((uart_port_t)port, UART_RX_BUF, UART_TX_BUF, 0, NULL, 0) != ESP_OK )
+    if ( ESP_OK != uart_driver_install((uart_port_t)port, UART_RX_BUF, UART_TX_BUF, 0, NULL, 0) )
     {
         return KODE_ERROR;
     }
-    if ( uart_param_config((uart_port_t)port, &c) != ESP_OK || uart_set_pin((uart_port_t)port, tx, rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) != ESP_OK )
+    if ( (ESP_OK != uart_param_config((uart_port_t)port, &c)) || (ESP_OK != uart_set_pin((uart_port_t)port, tx, rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE)) )
     {
         (void)uart_driver_delete((uart_port_t)port);
         return KODE_ERROR;
@@ -69,7 +69,7 @@ kode_status_t fck_drv_uart_baud(int port, uint32_t baud)
     {
         return KODE_DENIED;
     }
-    return (uart_set_baudrate((uart_port_t)port, baud) == ESP_OK) ? KODE_OK : KODE_ERROR;
+    return (ESP_OK == uart_set_baudrate((uart_port_t)port, baud)) ? KODE_OK : KODE_ERROR;
 }
 
 size_t fck_drv_uart_read(int port, uint8_t *buf, size_t cap)
@@ -79,7 +79,7 @@ size_t fck_drv_uart_read(int port, uint8_t *buf, size_t cap)
 
 size_t fck_drv_uart_read_wait(int port, uint8_t *buf, size_t cap, uint32_t ms)
 {
-    if ( !port_ok(port) || !uart_is_driver_installed((uart_port_t)port) || (cap == 0U) )
+    if ( !port_ok(port) || !uart_is_driver_installed((uart_port_t)port) || (0U == cap) )
     {
         return 0U;
     }
@@ -88,16 +88,16 @@ size_t fck_drv_uart_read_wait(int port, uint8_t *buf, size_t cap, uint32_t ms)
      * of them: 20 ms more for every nRF answer, some 11 s of a 37 s image
      * by the count. */
     int const first = uart_read_bytes((uart_port_t)port, buf, 1U, pdMS_TO_TICKS(ms));
-    if ( first <= 0 )
+    if ( 0 >= first )
     {
         return 0U;
     }
     size_t more = 0U;
-    if ( (cap > 1U) && (uart_get_buffered_data_len((uart_port_t)port, &more) == ESP_OK) && (more > 0U) )
+    if ( (1U < cap) && (ESP_OK == uart_get_buffered_data_len((uart_port_t)port, &more)) && (0U < more) )
     {
         size_t const take = (more < (cap - 1U)) ? more : (cap - 1U);
         int const    rest = uart_read_bytes((uart_port_t)port, &buf[1], (uint32_t)take, 0);
-        if ( rest > 0 )
+        if ( 0 < rest )
         {
             return 1U + (size_t)rest;
         }

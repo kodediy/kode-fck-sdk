@@ -80,14 +80,14 @@
 
 static uint32_t mag(int32_t v)
 {
-    return (v < 0) ? (0U - (uint32_t)v) : (uint32_t)v;
+    return (0 > v) ? (0U - (uint32_t)v) : (uint32_t)v;
 }
 
 /** The size of a run, at most RUN_CAP_US. */
 static uint32_t cmag(int32_t v)
 {
     uint32_t const m = mag(v);
-    return (m > RUN_CAP_US) ? RUN_CAP_US : m;
+    return (RUN_CAP_US < m) ? RUN_CAP_US : m;
 }
 
 /* ---- Edges to runs ------------------------------------------------------------ */
@@ -102,7 +102,7 @@ size_t fck_drv_ook_runs(uint32_t *edges, size_t n, bool level0, uint32_t end_us)
     for ( size_t i = 0U; i < n; i++ )
     {
         uint32_t const us = edges[i] >> 1;
-        bool const     lv = (edges[i] & 1U) != 0U;
+        bool const     lv = 0U != (edges[i] & 1U);
         if ( us > end_us )
         {
             break;
@@ -116,7 +116,7 @@ size_t fck_drv_ook_runs(uint32_t *edges, size_t n, bool level0, uint32_t end_us)
             out[count++] = level ? (int32_t)(us - start) : -(int32_t)(us - start);
             start        = us;
         }
-        else if ( count > 0U )
+        else if ( 0U < count )
         {
             /* Two edges at the same microsecond: the run between them would be 0 long. It is not written, and
              * the run before it goes on, at its own level, to the run after. */
@@ -138,7 +138,7 @@ size_t fck_drv_ook_runs(uint32_t *edges, size_t n, bool level0, uint32_t end_us)
 
 size_t fck_drv_ook_deglitch(int32_t *runs, size_t n, uint32_t min_us)
 {
-    if ( n == 0U )
+    if ( 0U == n )
     {
         return 0U;
     }
@@ -147,10 +147,10 @@ size_t fck_drv_ook_deglitch(int32_t *runs, size_t n, uint32_t min_us)
     {
         if ( mag(runs[i]) < min_us )
         {
-            uint32_t const joined = mag(runs[i]) + ((i + 1U < n) ? mag(runs[i + 1U]) : 0U);
+            uint32_t const joined = mag(runs[i]) + (((i + 1U) < n) ? mag(runs[i + 1U]) : 0U);
             uint32_t const total  = mag(runs[out - 1U]) + joined;
-            uint32_t const kept   = (total > 0x7FFFFFFFU) ? 0x7FFFFFFFU : total;
-            runs[out - 1U]        = (runs[out - 1U] < 0) ? -(int32_t)kept : (int32_t)kept;
+            uint32_t const kept   = (0x7FFFFFFFU < total) ? 0x7FFFFFFFU : total;
+            runs[out - 1U]        = (0 > runs[out - 1U]) ? -(int32_t)kept : (int32_t)kept;
             i += 2U;
         }
         else
@@ -167,17 +167,17 @@ size_t fck_drv_ook_deglitch(int32_t *runs, size_t n, uint32_t min_us)
 
 void fck_drv_ook_floor_start(fck_drv_ook_floor_t *f, int16_t *half, size_t n)
 {
-    if ( f == NULL || half == NULL || n == 0U )
+    if ( (NULL == f) || (NULL == half) || (0U == n) )
     {
         return;
     }
-    if ( n > 64U )
+    if ( 64U < n )
     {
         n = 64U;
     }
     for ( size_t i = 0U; i < n; i++ )
     {
-        if ( half[i] < FCK_DRV_OOK_BOGUS_HALF )
+        if ( FCK_DRV_OOK_BOGUS_HALF > half[i] )
         {
             half[i] = FCK_DRV_OOK_BOGUS_HALF;
         }
@@ -187,7 +187,7 @@ void fck_drv_ook_floor_start(fck_drv_ook_floor_t *f, int16_t *half, size_t n)
     {
         int16_t const v = half[i];
         size_t        j = i;
-        while ( j > 0U && half[j - 1U] > v )
+        while ( (0U < j) && (half[j - 1U] > v) )
         {
             half[j] = half[j - 1U];
             j--;
@@ -201,16 +201,16 @@ void fck_drv_ook_floor_start(fck_drv_ook_floor_t *f, int16_t *half, size_t n)
 
 void fck_drv_ook_floor_step(fck_drv_ook_floor_t *f, int16_t half)
 {
-    if ( f == NULL || half < FCK_DRV_OOK_BOGUS_HALF )
+    if ( (NULL == f) || (FCK_DRV_OOK_BOGUS_HALF > half) )
     {
         return;
     }
-    if ( ++f->k < FLOOR_PERIOD )
+    if ( FLOOR_PERIOD > ++f->k )
     {
         return;
     }
     f->k = 0U;
-    if ( (int32_t)half * 16 > f->floor16 )
+    if ( ((int32_t)half * 16) > f->floor16 )
     {
         f->floor16 += 1;
     }
@@ -225,13 +225,13 @@ void fck_drv_ook_floor_step(fck_drv_ook_floor_t *f, int16_t half)
 /* A pulse that should be one te long: from te / 1.4 to te / 0.7. */
 static bool is_short(uint32_t x, uint32_t te)
 {
-    return (7U * x >= 5U * te) && (7U * x <= 10U * te);
+    return ((7U * x) >= (5U * te)) && ((7U * x) <= (10U * te));
 }
 
 /* A pulse that should be two te long: from 0.7 to 1.4 of it. */
 static bool is_long(uint32_t x, uint32_t te)
 {
-    return (5U * x >= 7U * te) && (5U * x <= 14U * te);
+    return ((5U * x) >= (7U * te)) && ((5U * x) <= (14U * te));
 }
 
 /* ---- Fixed codes: tables and small rules ------------------------------------------ */
@@ -242,9 +242,9 @@ bool fck_drv_ook_te_ok(fck_drv_ook_protocol_t proto, uint16_t te_us)
     {
         case FCK_DRV_OOK_EV1527:
         case FCK_DRV_OOK_PT2262:
-            return te_us >= FCK_DRV_OOK_TE_MIN_US && te_us <= FCK_DRV_OOK_TE_MAX_US;
+            return (FCK_DRV_OOK_TE_MIN_US <= te_us) && (FCK_DRV_OOK_TE_MAX_US >= te_us);
         case FCK_DRV_OOK_HT12E:
-            return te_us >= 150U && te_us <= 449U;
+            return (150U <= te_us) && (449U >= te_us);
         default:
             return false;
     }
@@ -256,9 +256,9 @@ bool fck_drv_ook_bits_ok(fck_drv_ook_protocol_t proto, uint8_t bits)
     {
         case FCK_DRV_OOK_EV1527:
         case FCK_DRV_OOK_PT2262:
-            return bits == 24U;
+            return 24U == bits;
         case FCK_DRV_OOK_HT12E:
-            return bits == 12U;
+            return 12U == bits;
         default:
             return false;
     }
@@ -266,7 +266,7 @@ bool fck_drv_ook_bits_ok(fck_drv_ook_protocol_t proto, uint8_t bits)
 
 bool fck_drv_ook_te_range(fck_drv_ook_protocol_t proto, uint16_t *min_us, uint16_t *max_us, uint16_t *typical_us)
 {
-    if ( min_us == NULL || max_us == NULL || typical_us == NULL )
+    if ( (NULL == min_us) || (NULL == max_us) || (NULL == typical_us) )
     {
         return false;
     }
@@ -291,14 +291,14 @@ bool fck_drv_ook_te_range(fck_drv_ook_protocol_t proto, uint16_t *min_us, uint16
 fck_drv_ook_protocol_t fck_drv_ook_protocol_of(uint32_t key)
 {
     bool open = false;
-    for ( unsigned pin = 0U; pin < 12U; pin++ )
+    for ( unsigned pin = 0U; 12U > pin; pin++ )
     {
         uint32_t const pair = (key >> (2U * pin)) & 3U;
-        if ( pair == 2U )
+        if ( 2U == pair )
         {
             return FCK_DRV_OOK_EV1527;   /* no PT2262 sends "10" */
         }
-        if ( pair == 1U )
+        if ( 1U == pair )
         {
             open = true;
         }
@@ -323,26 +323,26 @@ const char *fck_drv_ook_name(fck_drv_ook_protocol_t proto)
 
 bool fck_drv_ook_from_name(const char *name, uint8_t bits, uint32_t key, fck_drv_ook_protocol_t *proto)
 {
-    if ( name == NULL || proto == NULL )
+    if ( (NULL == name) || (NULL == proto) )
     {
         return false;
     }
     static const fck_drv_ook_protocol_t ALL[] = { FCK_DRV_OOK_EV1527, FCK_DRV_OOK_PT2262, FCK_DRV_OOK_HT12E };
-    for ( size_t i = 0U; i < sizeof(ALL) / sizeof(ALL[0]); i++ )
+    for ( size_t i = 0U; (sizeof(ALL) / sizeof(ALL[0])) > i; i++ )
     {
-        if ( strcmp(name, fck_drv_ook_name(ALL[i])) != 0 )
+        if ( 0 != strcmp(name, fck_drv_ook_name(ALL[i])) )
         {
             continue;
         }
-        if ( !fck_drv_ook_bits_ok(ALL[i], bits) || (key >> bits) != 0U )
+        if ( !fck_drv_ook_bits_ok(ALL[i], bits) || (0U != (key >> bits)) )
         {
             return false;
         }
-        if ( ALL[i] == FCK_DRV_OOK_PT2262 )
+        if ( FCK_DRV_OOK_PT2262 == ALL[i] )
         {
-            for ( unsigned pin = 0U; pin < 12U; pin++ )
+            for ( unsigned pin = 0U; 12U > pin; pin++ )
             {
-                if ( ((key >> (2U * pin)) & 3U) == 2U )
+                if ( 2U == ((key >> (2U * pin)) & 3U) )
                 {
                     return false;
                 }
@@ -368,39 +368,39 @@ static size_t put_run(int32_t *runs, size_t cap, size_t n, int32_t v)
 size_t fck_drv_ook_encode(fck_drv_ook_protocol_t proto, uint8_t bits, uint32_t key, uint16_t te_us,
                           size_t frames, int32_t *runs, size_t cap)
 {
-    if ( runs == NULL || frames == 0U || !fck_drv_ook_bits_ok(proto, bits) || !fck_drv_ook_te_ok(proto, te_us) )
+    if ( (NULL == runs) || (0U == frames) || !fck_drv_ook_bits_ok(proto, bits) || !fck_drv_ook_te_ok(proto, te_us) )
     {
         return 0U;
     }
-    if ( bits < 32U && (key >> bits) != 0U )
+    if ( (32U > bits) && (0U != (key >> bits)) )
     {
         return 0U;
     }
-    if ( proto == FCK_DRV_OOK_PT2262 )
+    if ( FCK_DRV_OOK_PT2262 == proto )
     {
-        for ( unsigned pin = 0U; pin < 12U; pin++ )
+        for ( unsigned pin = 0U; 12U > pin; pin++ )
         {
-            if ( ((key >> (2U * pin)) & 3U) == 2U )
+            if ( 2U == ((key >> (2U * pin)) & 3U) )
             {
                 return 0U;
             }
         }
     }
     int32_t const te  = (int32_t)te_us;
-    size_t const  per = 2U * bits + 2U;   /* a pair a bit, and the sync or the pilot */
-    if ( frames > cap / per )
+    size_t const  per = (2U * bits) + 2U;   /* a pair a bit, and the sync or the pilot */
+    if ( frames > (cap / per) )
     {   /* frames * per would not fit in cap; said without a product that can wrap */
         return 0U;
     }
     size_t n = 0U;
     for ( size_t f = 0U; f < frames; f++ )
     {
-        if ( proto == FCK_DRV_OOK_HT12E )
+        if ( FCK_DRV_OOK_HT12E == proto )
         {
             n = put_run(runs, cap, n, te);   /* the start pulse */
             for ( unsigned b = 0U; b < bits; b++ )
             {
-                bool const one = ((key >> (bits - 1U - b)) & 1U) != 0U;
+                bool const one = 0U != ((key >> (bits - 1U - b)) & 1U);
                 n              = put_run(runs, cap, n, one ? -2 * te : -te);
                 n              = put_run(runs, cap, n, one ? te : 2 * te);
             }
@@ -410,7 +410,7 @@ size_t fck_drv_ook_encode(fck_drv_ook_protocol_t proto, uint8_t bits, uint32_t k
         {
             for ( unsigned b = 0U; b < bits; b++ )
             {
-                bool const one = ((key >> (bits - 1U - b)) & 1U) != 0U;
+                bool const one = 0U != ((key >> (bits - 1U - b)) & 1U);
                 n              = put_run(runs, cap, n, one ? 3 * te : te);
                 n              = put_run(runs, cap, n, one ? -te : -3 * te);
             }
@@ -434,17 +434,17 @@ typedef struct
 
 static bool frame_starts_at(const int32_t *runs, size_t i)
 {
-    if ( runs[i] <= 0 )
+    if ( 0 >= runs[i] )
     {
         return false;
     }
-    return i == 0U || (runs[i - 1U] < 0 && cmag(runs[i - 1U]) >= GAP_US);
+    return (0U == i) || ((0 > runs[i - 1U]) && (GAP_US <= cmag(runs[i - 1U])));
 }
 
 /* HT12E: the pilot, a start pulse, 12 pairs of a low and a high. Returns the runs taken. */
 static size_t read_ht12e(const int32_t *runs, size_t n, size_t i, uint32_t *key, uint32_t *te_out)
 {
-    if ( i == 0U )
+    if ( 0U == i )
     {
         return 0U;
     }
@@ -454,9 +454,9 @@ static size_t read_ht12e(const int32_t *runs, size_t n, size_t i, uint32_t *key,
     uint32_t       high[12];
     size_t         pairs = 0U;
     size_t         j     = i + 1U;
-    while ( j + 1U < n && runs[j] < 0 && runs[j + 1U] > 0 && cmag(runs[j]) < GAP_US )
+    while ( ((j + 1U) < n) && (0 > runs[j]) && (0 < runs[j + 1U]) && (GAP_US > cmag(runs[j])) )
     {
-        if ( pairs == 12U )
+        if ( 12U == pairs )
         {
             return 0U;   /* more bits than the chip sends */
         }
@@ -465,35 +465,35 @@ static size_t read_ht12e(const int32_t *runs, size_t n, size_t i, uint32_t *key,
         pairs++;
         j += 2U;
     }
-    if ( pairs != 12U )
+    if ( 12U != pairs )
     {
         return 0U;
     }
     uint32_t total = 0U;
-    for ( size_t p = 0U; p < 12U; p++ )
+    for ( size_t p = 0U; 12U > p; p++ )
     {
         total += low[p] + high[p];
     }
     uint32_t const te = total / 36U;   /* 12 bits of 3 units */
-    if ( !fck_drv_ook_te_ok(FCK_DRV_OOK_HT12E, (uint16_t)(te > 65535U ? 65535U : te)) )
+    if ( !fck_drv_ook_te_ok(FCK_DRV_OOK_HT12E, (uint16_t)(65535U < te ? 65535U : te)) )
     {
         return 0U;
     }
-    if ( pilot < 15U * te )
+    if ( pilot < (15U * te) )
     {
         return 0U;
     }
-    if ( 20U * start < 13U * te || 20U * start > 29U * te )
+    if ( ((20U * start) < (13U * te)) || ((20U * start) > (29U * te)) )
     {
         return 0U;
     }
     uint32_t k = 0U;
-    for ( size_t p = 0U; p < 12U; p++ )
+    for ( size_t p = 0U; 12U > p; p++ )
     {
         uint32_t const sum   = low[p] + high[p];
         uint32_t const big   = (low[p] > high[p]) ? low[p] : high[p];
         uint32_t const small = (low[p] > high[p]) ? high[p] : low[p];
-        if ( 10U * sum < 22U * te || 10U * sum > 38U * te || 10U * big < 14U * small || 10U * big > 28U * small )
+        if ( ((10U * sum) < (22U * te)) || ((10U * sum) > (38U * te)) || ((10U * big) < (14U * small)) || ((10U * big) > (28U * small)) )
         {
             return 0U;
         }
@@ -507,52 +507,52 @@ static size_t read_ht12e(const int32_t *runs, size_t n, size_t i, uint32_t *key,
 /* EV1527 and PT2262: 24 pairs of a high and a low, then the sync. */
 static size_t read_pwm24(const int32_t *runs, size_t n, size_t i, uint32_t *key, uint32_t *te_out)
 {
-    if ( i + 2U * FCK_DRV_OOK_BITS + 1U >= n )
+    if ( (i + (2U * FCK_DRV_OOK_BITS) + 1U) >= n )
     {
         return 0U;
     }
     uint32_t total = 0U;
-    for ( size_t b = 0U; b < FCK_DRV_OOK_BITS; b++ )
+    for ( size_t b = 0U; FCK_DRV_OOK_BITS > b; b++ )
     {
-        if ( runs[i + 2U * b] <= 0 || runs[i + 2U * b + 1U] >= 0 )
+        if ( (0 >= runs[i + (2U * b)]) || (0 <= runs[i + (2U * b) + 1U]) )
         {
             return 0U;
         }
-        total += cmag(runs[i + 2U * b]) + cmag(runs[i + 2U * b + 1U]);
+        total += cmag(runs[i + (2U * b)]) + cmag(runs[i + (2U * b) + 1U]);
     }
     uint32_t const te = total / (4U * FCK_DRV_OOK_BITS);   /* a bit is 4 units */
-    if ( !fck_drv_ook_te_ok(FCK_DRV_OOK_PT2262, (uint16_t)(te > 65535U ? 65535U : te)) )
+    if ( !fck_drv_ook_te_ok(FCK_DRV_OOK_PT2262, (uint16_t)(65535U < te ? 65535U : te)) )
     {
         return 0U;
     }
     uint32_t k = 0U;
-    for ( size_t b = 0U; b < FCK_DRV_OOK_BITS; b++ )
+    for ( size_t b = 0U; FCK_DRV_OOK_BITS > b; b++ )
     {
-        uint32_t const h     = cmag(runs[i + 2U * b]);
-        uint32_t const l     = cmag(runs[i + 2U * b + 1U]);
+        uint32_t const h     = cmag(runs[i + (2U * b)]);
+        uint32_t const l     = cmag(runs[i + (2U * b) + 1U]);
         uint32_t const sum   = h + l;
         uint32_t const big   = (h > l) ? h : l;
         uint32_t const small = (h > l) ? l : h;
-        if ( 10U * sum < 25U * te || 10U * sum > 55U * te || 10U * big < 18U * small )
+        if ( ((10U * sum) < (25U * te)) || ((10U * sum) > (55U * te)) || ((10U * big) < (18U * small)) )
         {
             return 0U;
         }
         k = (k << 1) | ((h > l) ? 1U : 0U);
     }
-    size_t const s = i + 2U * FCK_DRV_OOK_BITS;
-    if ( runs[s] <= 0 || runs[s + 1U] >= 0 )
+    size_t const s = i + (2U * FCK_DRV_OOK_BITS);
+    if ( (0 >= runs[s]) || (0 <= runs[s + 1U]) )
     {
         return 0U;
     }
     uint32_t const sh = cmag(runs[s]);
     uint32_t const sl = cmag(runs[s + 1U]);
-    if ( 2U * sh < te || sh > 2U * te || sl < 8U * te || sl > 60U * te )
+    if ( ((2U * sh) < te) || (sh > (2U * te)) || (sl < (8U * te)) || (sl > (60U * te)) )
     {
         return 0U;
     }
     *key    = k;
     *te_out = te;
-    return 2U * FCK_DRV_OOK_BITS + 2U;
+    return (2U * FCK_DRV_OOK_BITS) + 2U;
 }
 
 static void add_fixed(fixed_slot_t *slots, size_t *count, fck_drv_ook_protocol_t proto, uint8_t bits, uint32_t key,
@@ -560,14 +560,14 @@ static void add_fixed(fixed_slot_t *slots, size_t *count, fck_drv_ook_protocol_t
 {
     for ( size_t s = 0U; s < *count; s++ )
     {
-        if ( slots[s].proto == proto && slots[s].bits == bits && slots[s].key == key )
+        if ( (slots[s].proto == proto) && (slots[s].bits == bits) && (slots[s].key == key) )
         {
             slots[s].te_sum += te;
             slots[s].frames++;
             return;
         }
     }
-    if ( *count < FCK_DRV_OOK_FRAMES_MAX )
+    if ( FCK_DRV_OOK_FRAMES_MAX > *count )
     {
         slots[*count] = (fixed_slot_t){ proto, bits, key, te, 1U };
         (*count)++;
@@ -576,14 +576,14 @@ static void add_fixed(fixed_slot_t *slots, size_t *count, fck_drv_ook_protocol_t
 
 size_t fck_drv_ook_decode(const int32_t *runs, size_t n, fck_drv_ook_code_t *out, size_t cap)
 {
-    if ( runs == NULL || out == NULL || cap == 0U )
+    if ( (NULL == runs) || (NULL == out) || (0U == cap) )
     {
         return 0U;
     }
     fixed_slot_t slots[FCK_DRV_OOK_FRAMES_MAX];
     size_t       count = 0U;
     size_t       read  = 0U;
-    for ( size_t i = 0U; i < n && read < FCK_DRV_OOK_FRAMES_MAX; )
+    for ( size_t i = 0U; (i < n) && (FCK_DRV_OOK_FRAMES_MAX > read); )
     {
         if ( !frame_starts_at(runs, i) )
         {
@@ -593,19 +593,19 @@ size_t fck_drv_ook_decode(const int32_t *runs, size_t n, fck_drv_ook_code_t *out
         uint32_t key  = 0U;
         uint32_t te   = 0U;
         size_t   used = read_ht12e(runs, n, i, &key, &te);
-        if ( used != 0U )
+        if ( 0U != used )
         {
             add_fixed(slots, &count, FCK_DRV_OOK_HT12E, 12U, key, te);
         }
         else
         {
             used = read_pwm24(runs, n, i, &key, &te);
-            if ( used != 0U )
+            if ( 0U != used )
             {
                 add_fixed(slots, &count, fck_drv_ook_protocol_of(key), 24U, key, te);
             }
         }
-        if ( used != 0U )
+        if ( 0U != used )
         {
             read++;
             i += used;
@@ -620,7 +620,7 @@ size_t fck_drv_ook_decode(const int32_t *runs, size_t n, fck_drv_ook_code_t *out
     {
         fixed_slot_t const v = slots[a];
         size_t             b = a;
-        while ( b > 0U && slots[b - 1U].frames < v.frames )
+        while ( (0U < b) && (slots[b - 1U].frames < v.frames) )
         {
             slots[b] = slots[b - 1U];
             b--;
@@ -674,7 +674,7 @@ static bool keeloq_pair_ok(uint32_t h, uint32_t l, uint32_t te)
     uint32_t const big   = (h > l) ? h : l;
     uint32_t const small = (h > l) ? l : h;
     uint32_t const sum   = h + l;
-    return 5U * sum >= 11U * te && 4U * sum <= 15U * te && 5U * big >= 7U * small && 4U * big <= 11U * small;
+    return ((5U * sum) >= (11U * te)) && ((4U * sum) <= (15U * te)) && ((5U * big) >= (7U * small)) && ((4U * big) <= (11U * small));
 }
 
 /* One frame of an HCS301: the preamble pairs, the header, 64 to 66 bits. Returns the runs taken. */
@@ -683,11 +683,11 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
     uint32_t sum   = 0U;
     size_t   pairs = 0U;
     size_t   j     = i;
-    while ( j + 1U < n && runs[j] > 0 && runs[j + 1U] < 0 )
+    while ( ((j + 1U) < n) && (0 < runs[j]) && (0 > runs[j + 1U]) )
     {
         uint32_t const h = cmag(runs[j]);
         uint32_t const l = cmag(runs[j + 1U]);
-        if ( l >= 4U * h )
+        if ( l >= (4U * h) )
         {
             break;   /* the header: a high of te and a low of about 10 te */
         }
@@ -695,25 +695,25 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
         pairs++;
         j += 2U;
     }
-    if ( pairs < 3U || j + 1U >= n || runs[j] <= 0 || runs[j + 1U] >= 0 )
+    if ( (3U > pairs) || ((j + 1U) >= n) || (0 >= runs[j]) || (0 <= runs[j + 1U]) )
     {
         return 0U;
     }
     uint32_t const hh = cmag(runs[j]);
     uint32_t const hl = cmag(runs[j + 1U]);
-    uint32_t const te = (sum + hh) / (2U * (uint32_t)pairs + 1U);
-    if ( te < KEELOQ_TE_MIN_US || te > KEELOQ_TE_MAX_US )
+    uint32_t const te = (sum + hh) / ((2U * (uint32_t)pairs) + 1U);
+    if ( (KEELOQ_TE_MIN_US > te) || (KEELOQ_TE_MAX_US < te) )
     {
         return 0U;
     }
-    for ( size_t p = 0U; p < 2U * pairs; p++ )
+    for ( size_t p = 0U; p < (2U * pairs); p++ )
     {
         if ( !is_short(cmag(runs[i + p]), te) )
         {
             return 0U;
         }
     }
-    if ( !is_short(hh, te) || hl < 7U * te || hl > 13U * te )
+    if ( !is_short(hh, te) || (hl < (7U * te)) || (hl > (13U * te)) )
     {
         return 0U;
     }
@@ -724,14 +724,14 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
     bool     vlow = false;
     while ( k < n )
     {
-        if ( runs[k] <= 0 )
+        if ( 0 >= runs[k] )
         {
             return 0U;
         }
         uint32_t const h       = cmag(runs[k]);
-        bool const     has_low = (k + 1U < n);
+        bool const     has_low = ((k + 1U) < n);
         uint32_t const l       = has_low ? cmag(runs[k + 1U]) : 0U;
-        bool const     guard   = !has_low || l >= GAP_US;
+        bool const     guard   = !has_low || (GAP_US <= l);
         bool           one;
         if ( !guard )
         {
@@ -753,17 +753,21 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
         {
             return 0U;
         }
-        if ( bits >= 66U )
+        if ( 66U <= bits )
         {
             return 0U;
         }
-        if ( bits < 64U )
+        if ( 64U > bits )
         {
             word |= (uint64_t)(one ? 1U : 0U) << bits;
         }
-        else if ( bits == 64U )
+        else if ( 64U == bits )
         {
             vlow = one;
+        }
+        else
+        {
+            /* the 66th bit: counted, not kept */
         }
         bits++;
         k += 2U;
@@ -772,23 +776,23 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
             break;
         }
     }
-    if ( bits < 64U )
+    if ( 64U > bits )
     {
         return 0U;
     }
     uint64_t first_highest = 0U;
-    for ( unsigned b = 0U; b < 64U; b++ )
+    for ( unsigned b = 0U; 64U > b; b++ )
     {
         first_highest |= ((word >> b) & 1U) << (63U - b);
     }
-    memset(c, 0, sizeof(*c));
+    (void)memset(c, 0, sizeof(*c));
     c->proto       = FCK_DRV_OOK_KEELOQ;
     c->bits        = (uint8_t)bits;
     c->data        = first_highest;
     c->hop         = (uint32_t)(word & 0xFFFFFFFFU);
     c->serial      = (uint32_t)((word >> 32) & 0x0FFFFFFFU);
     c->button      = (uint8_t)((word >> 60) & 0xFU);
-    c->battery_low = (bits > 64U) && vlow;
+    c->battery_low = (64U < bits) && vlow;
     c->te_us       = (uint16_t)te;
     return (k < n) ? k - i : n - i;
 }
@@ -818,11 +822,11 @@ static size_t read_keeloq(const int32_t *runs, size_t n, size_t i, fck_drv_ook_r
 /* Units of a half symbol in a run: 1 or 2, 0 when it is neither. */
 static unsigned half_units(uint32_t x, uint32_t te)
 {
-    if ( 2U * x >= te && 2U * x < 3U * te )
+    if ( ((2U * x) >= te) && ((2U * x) < (3U * te)) )
     {
         return 1U;
     }
-    if ( 2U * x >= 3U * te && 2U * x < 5U * te )
+    if ( ((2U * x) >= (3U * te)) && ((2U * x) < (5U * te)) )
     {
         return 2U;
     }
@@ -831,7 +835,7 @@ static unsigned half_units(uint32_t x, uint32_t te)
 
 static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_rolling_t *c)
 {
-    if ( i + 1U >= n || runs[i] <= 0 || runs[i + 1U] >= 0 )
+    if ( ((i + 1U) >= n) || (0 >= runs[i]) || (0 <= runs[i + 1U]) )
     {
         return 0U;
     }
@@ -840,11 +844,11 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
     uint32_t       sum   = 0U;
     size_t         pairs = 0U;
     size_t         j     = i;
-    while ( j + 1U < n && runs[j] > 0 && runs[j + 1U] < 0 )
+    while ( ((j + 1U) < n) && (0 < runs[j]) && (0 > runs[j + 1U]) )
     {
         uint32_t const h = cmag(runs[j]);
         uint32_t const l = cmag(runs[j + 1U]);
-        if ( 2U * h < 5U * te0 || 2U * h > 11U * te0 || 2U * l < 5U * te0 || 2U * l > 11U * te0 )
+        if ( ((2U * h) < (5U * te0)) || ((2U * h) > (11U * te0)) || ((2U * l) < (5U * te0)) || ((2U * l) > (11U * te0)) )
         {
             break;
         }
@@ -852,37 +856,37 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
         pairs++;
         j += 2U;
     }
-    if ( pairs < 2U || j + 1U >= n )
+    if ( (2U > pairs) || ((j + 1U) >= n) )
     {
         return 0U;
     }
     uint32_t const te = sum / (8U * (uint32_t)pairs);
-    if ( te < SOMFY_TE_MIN_US || te > SOMFY_TE_MAX_US )
+    if ( (SOMFY_TE_MIN_US > te) || (SOMFY_TE_MAX_US < te) )
     {
         return 0U;
     }
-    if ( runs[j] <= 0 || cmag(runs[j]) < 5U * te || cmag(runs[j]) > 10U * te )
+    if ( (0 >= runs[j]) || (cmag(runs[j]) < (5U * te)) || (cmag(runs[j]) > (10U * te)) )
     {
         return 0U;
     }
     /* The software sync is followed by a half symbol low, and then the data in half symbols. */
-    uint8_t  level[2U * SOMFY_BITS + 1U];
+    uint8_t  level[(2U * SOMFY_BITS) + 1U];
     unsigned halves      = 0U;
     size_t   k           = j + 1U;
     bool     ends_in_gap = false;
-    while ( halves < 2U * SOMFY_BITS + 1U )
+    while ( ((2U * SOMFY_BITS) + 1U) > halves )
     {
         if ( k >= n )
         {
             return 0U;
         }
-        bool const     high = runs[k] > 0;
+        bool const     high = 0 < runs[k];
         uint32_t const x    = cmag(runs[k]);
         unsigned       u    = half_units(x, te);
-        if ( u == 0U )
+        if ( 0U == u )
         {
             /* The last half symbol low can have the gap to the next frame in it. */
-            if ( !high && halves == 2U * SOMFY_BITS && x >= GAP_US )
+            if ( !high && ((2U * SOMFY_BITS) == halves) && (GAP_US <= x) )
             {
                 u           = 1U;
                 ends_in_gap = true;
@@ -892,7 +896,7 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
                 return 0U;
             }
         }
-        if ( halves + u > 2U * SOMFY_BITS + 1U )
+        if ( ((2U * SOMFY_BITS) + 1U) < (halves + u) )
         {
             return 0U;
         }
@@ -902,34 +906,34 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
         }
         k++;
     }
-    if ( !ends_in_gap && k < n && !(runs[k] < 0 && cmag(runs[k]) >= GAP_US) )
+    if ( !ends_in_gap && (k < n) && !((0 > runs[k]) && (GAP_US <= cmag(runs[k]))) )
     {
         return 0U;   /* more half symbols than 56 bits have */
     }
-    if ( level[0] != 0U )
+    if ( 0U != level[0] )
     {
         return 0U;   /* the software sync's low */
     }
     uint64_t v = 0U;
-    for ( unsigned b = 0U; b < SOMFY_BITS; b++ )
+    for ( unsigned b = 0U; SOMFY_BITS > b; b++ )
     {
-        uint8_t const a = level[1U + 2U * b];
-        uint8_t const z = level[2U + 2U * b];
+        uint8_t const a = level[1U + (2U * b)];
+        uint8_t const z = level[2U + (2U * b)];
         if ( a == z )
         {
             return 0U;
         }
-        v = (v << 1) | ((a == 0U) ? 1U : 0U);   /* a low and then a high is a 1 */
+        v = (v << 1) | ((0U == a) ? 1U : 0U);   /* a low and then a high is a 1 */
     }
     uint64_t const d = v ^ (v >> 8);
-    if ( ((d >> 52) & 0xFU) != 0xAU )
+    if ( 0xAU != ((d >> 52) & 0xFU) )
     {
         return 0U;   /* [RTS] the key's upper nibble is always 0xA on the remote the article measured */
     }
     uint8_t cks = 0U;
-    for ( unsigned nib = 0U; nib < 14U; nib++ )
+    for ( unsigned nib = 0U; 14U > nib; nib++ )
     {
-        if ( nib != 10U )
+        if ( 10U != nib )
         {
             cks ^= (uint8_t)((d >> (4U * nib)) & 0xFU);
         }
@@ -938,7 +942,7 @@ static size_t read_somfy(const int32_t *runs, size_t n, size_t i, fck_drv_ook_ro
     {
         return 0U;
     }
-    memset(c, 0, sizeof(*c));
+    (void)memset(c, 0, sizeof(*c));
     c->proto        = FCK_DRV_OOK_SOMFY_RTS;
     c->bits         = (uint8_t)SOMFY_BITS;
     c->data         = v;
@@ -961,14 +965,14 @@ static void add_rolling(rolling_slot_t *slots, size_t *count, const fck_drv_ook_
     for ( size_t s = 0U; s < *count; s++ )
     {
         fck_drv_ook_rolling_t *o = &slots[s].code;
-        if ( o->proto == c->proto && o->bits == c->bits && o->data == c->data && o->battery_low == c->battery_low )
+        if ( (o->proto == c->proto) && (o->bits == c->bits) && (o->data == c->data) && (o->battery_low == c->battery_low) )
         {
             slots[s].te_sum += c->te_us;
             o->frames++;
             return;
         }
     }
-    if ( *count < FCK_DRV_OOK_FRAMES_MAX )
+    if ( FCK_DRV_OOK_FRAMES_MAX > *count )
     {
         slots[*count].code        = *c;
         slots[*count].code.frames = 1U;
@@ -979,14 +983,14 @@ static void add_rolling(rolling_slot_t *slots, size_t *count, const fck_drv_ook_
 
 size_t fck_drv_ook_decode_rolling(const int32_t *runs, size_t n, fck_drv_ook_rolling_t *out, size_t cap)
 {
-    if ( runs == NULL || out == NULL || cap == 0U )
+    if ( (NULL == runs) || (NULL == out) || (0U == cap) )
     {
         return 0U;
     }
     rolling_slot_t slots[FCK_DRV_OOK_FRAMES_MAX];
     size_t         count = 0U;
     size_t         read  = 0U;
-    for ( size_t i = 0U; i < n && read < FCK_DRV_OOK_FRAMES_MAX; )
+    for ( size_t i = 0U; (i < n) && (FCK_DRV_OOK_FRAMES_MAX > read); )
     {
         if ( !frame_starts_at(runs, i) )
         {
@@ -995,11 +999,11 @@ size_t fck_drv_ook_decode_rolling(const int32_t *runs, size_t n, fck_drv_ook_rol
         }
         fck_drv_ook_rolling_t c;
         size_t                used = read_keeloq(runs, n, i, &c);
-        if ( used == 0U )
+        if ( 0U == used )
         {
             used = read_somfy(runs, n, i, &c);
         }
-        if ( used != 0U )
+        if ( 0U != used )
         {
             add_rolling(slots, &count, &c);
             read++;
@@ -1014,7 +1018,7 @@ size_t fck_drv_ook_decode_rolling(const int32_t *runs, size_t n, fck_drv_ook_rol
     {
         rolling_slot_t const v = slots[a];
         size_t               b = a;
-        while ( b > 0U && slots[b - 1U].code.frames < v.code.frames )
+        while ( (0U < b) && (slots[b - 1U].code.frames < v.code.frames) )
         {
             slots[b] = slots[b - 1U];
             b--;
@@ -1036,7 +1040,7 @@ static bool even_pair(uint32_t h, uint32_t l, uint32_t lo, uint32_t hi, uint32_t
 {
     uint32_t const big   = (h > l) ? h : l;
     uint32_t const small = (h > l) ? l : h;
-    return h >= lo && h <= hi && l >= lo && l <= hi && 100U * big <= (100U + pct) * small;
+    return (h >= lo) && (h <= hi) && (l >= lo) && (l <= hi) && ((100U * big) <= ((100U + pct) * small));
 }
 
 /* A header and a frame of KeeLoq's shape after the even pairs that start at runs[i]. */
@@ -1045,21 +1049,21 @@ static bool keeloq_shaped_from(const int32_t *runs, size_t n, size_t i)
     uint32_t sum   = 0U;
     size_t   pairs = 0U;
     size_t   j     = i;
-    while ( j + 1U < n && runs[j] > 0 && runs[j + 1U] < 0 &&
+    while ( ((j + 1U) < n) && (0 < runs[j]) && (0 > runs[j + 1U]) &&
             even_pair(cmag(runs[j]), cmag(runs[j + 1U]), 150U, 900U, 30U) )
     {
         sum += cmag(runs[j]) + cmag(runs[j + 1U]);
         pairs++;
         j += 2U;
     }
-    if ( pairs < 2U || j + 1U >= n || runs[j] <= 0 || runs[j + 1U] >= 0 )
+    if ( (2U > pairs) || ((j + 1U) >= n) || (0 >= runs[j]) || (0 <= runs[j + 1U]) )
     {
         return false;
     }
     uint32_t const te = sum / (2U * (uint32_t)pairs);
     uint32_t const hh = cmag(runs[j]);
     uint32_t const hl = cmag(runs[j + 1U]);
-    if ( 5U * hh < 3U * te || 5U * hh > 7U * te || hl < 6U * te || hl > 16U * te )
+    if ( ((5U * hh) < (3U * te)) || ((5U * hh) > (7U * te)) || (hl < (6U * te)) || (hl > (16U * te)) )
     {
         return false;
     }
@@ -1068,16 +1072,16 @@ static bool keeloq_shaped_from(const int32_t *runs, size_t n, size_t i)
     unsigned counted = 0U;
     for ( size_t k = j + 2U; k < n; k++ )
     {
-        if ( runs[k] < 0 && cmag(runs[k]) >= GAP_US )
+        if ( (0 > runs[k]) && (GAP_US <= cmag(runs[k])) )
         {
             break;
         }
-        if ( cmag(runs[k]) <= 3U * te )
+        if ( cmag(runs[k]) <= (3U * te) )
         {
             counted++;
         }
     }
-    return counted >= 40U;
+    return 40U <= counted;
 }
 
 static bool somfy_shaped_from(const int32_t *runs, size_t n, size_t i)
@@ -1085,37 +1089,37 @@ static bool somfy_shaped_from(const int32_t *runs, size_t n, size_t i)
     uint32_t sum   = 0U;
     size_t   pairs = 0U;
     size_t   j     = i;
-    while ( j + 1U < n && runs[j] > 0 && runs[j + 1U] < 0 &&
+    while ( ((j + 1U) < n) && (0 < runs[j]) && (0 > runs[j + 1U]) &&
             even_pair(cmag(runs[j]), cmag(runs[j + 1U]), 1500U, 3600U, 35U) )
     {
         sum += cmag(runs[j]) + cmag(runs[j + 1U]);
         pairs++;
         j += 2U;
     }
-    if ( pairs < 1U || j >= n || runs[j] <= 0 )
+    if ( (1U > pairs) || (j >= n) || (0 >= runs[j]) )
     {
         return false;
     }
     uint32_t const pulse = sum / (2U * (uint32_t)pairs);
     uint32_t const sync  = cmag(runs[j]);
-    if ( 4U * sync < 5U * pulse || 5U * sync > 13U * pulse )
+    if ( ((4U * sync) < (5U * pulse)) || ((5U * sync) > (13U * pulse)) )
     {
         return false;
     }
     unsigned counted = 0U;
     for ( size_t k = j + 1U; k < n; k++ )
     {
-        if ( runs[k] < 0 && cmag(runs[k]) >= GAP_US )
+        if ( (0 > runs[k]) && (GAP_US <= cmag(runs[k])) )
         {
             break;
         }
         /* a half symbol is a quarter of the pulse; up to 2.6 times that counts */
-        if ( 20U * cmag(runs[k]) <= 13U * pulse )
+        if ( (20U * cmag(runs[k])) <= (13U * pulse) )
         {
             counted++;
         }
     }
-    return counted >= 30U;
+    return 30U <= counted;
 }
 
 /* The pulse of a list of runs: the mean of those that are not above the mean. */
@@ -1137,7 +1141,7 @@ static uint32_t pwm_pulse(const int32_t *runs, size_t n)
             under_n++;
         }
     }
-    return (under_n == 0U) ? 0U : (uint32_t)(under / under_n);
+    return (0U == under_n) ? 0U : (uint32_t)(under / under_n);
 }
 
 #define PWM_RUNS_MIN          60U
@@ -1149,8 +1153,8 @@ static uint32_t pwm_pulse(const int32_t *runs, size_t n)
  * published source (the checks of the detector in tests/host hold it to fixed answers on 693 captures). */
 static bool pwm_fits(uint32_t x, uint32_t te)
 {
-    bool const is_short_run = 20U * x <= 27U * te && 100U * x >= PWM_SHORT_MIN_PERCENT * te;
-    bool const is_long_run  = 20U * x >= 31U * te && 4U * x <= 15U * te;
+    bool const is_short_run = ((20U * x) <= (27U * te)) && ((100U * x) >= (PWM_SHORT_MIN_PERCENT * te));
+    bool const is_long_run  = ((20U * x) >= (31U * te)) && ((4U * x) <= (15U * te));
     return is_short_run || is_long_run;
 }
 
@@ -1159,12 +1163,12 @@ static bool pwm_fits(uint32_t x, uint32_t te)
  * parts and each part is judged on its own. */
 static bool pwm_stretch(const int32_t *runs, size_t n)
 {
-    if ( n <= PWM_RUNS_MIN )
+    if ( PWM_RUNS_MIN >= n )
     {
         return false;
     }
     uint32_t const te = pwm_pulse(runs, n);
-    if ( te == 0U )
+    if ( 0U == te )
     {
         return false;
     }
@@ -1173,12 +1177,12 @@ static bool pwm_stretch(const int32_t *runs, size_t n)
     {
         size_t b   = a;
         size_t fit = 0U;
-        while ( b < n && 100U * cmag(runs[b]) <= 600U * te )
+        while ( (b < n) && ((100U * cmag(runs[b])) <= (600U * te)) )
         {
             fit += pwm_fits(cmag(runs[b]), te) ? 1U : 0U;
             b++;
         }
-        if ( (b - a) > PWM_RUNS_MIN && 100U * fit >= PWM_FIT_PERCENT * (b - a) )
+        if ( (PWM_RUNS_MIN < (b - a)) && ((100U * fit) >= (PWM_FIT_PERCENT * (b - a))) )
         {
             return true;
         }
@@ -1193,13 +1197,13 @@ static bool long_pwm(const int32_t *runs, size_t n)
     size_t s = 0U;
     while ( s < n )
     {
-        if ( cmag(runs[s]) >= GAP_US )
+        if ( GAP_US <= cmag(runs[s]) )
         {
             s++;
             continue;
         }
         size_t e = s;
-        while ( e < n && cmag(runs[e]) < GAP_US )
+        while ( (e < n) && (GAP_US > cmag(runs[e])) )
         {
             e++;
         }
@@ -1214,18 +1218,18 @@ static bool long_pwm(const int32_t *runs, size_t n)
 
 bool fck_drv_ook_rolling(const int32_t *runs, size_t n)
 {
-    if ( runs == NULL || n == 0U )
+    if ( (NULL == runs) || (0U == n) )
     {
         return false;
     }
     fck_drv_ook_rolling_t read;
-    if ( fck_drv_ook_decode_rolling(runs, n, &read, 1U) != 0U )
+    if ( 0U != fck_drv_ook_decode_rolling(runs, n, &read, 1U) )
     {
         return true;
     }
     for ( size_t i = 0U; i < n; i++ )
     {
-        if ( runs[i] > 0 && (keeloq_shaped_from(runs, n, i) || somfy_shaped_from(runs, n, i)) )
+        if ( (0 < runs[i]) && (keeloq_shaped_from(runs, n, i) || somfy_shaped_from(runs, n, i)) )
         {
             return true;
         }

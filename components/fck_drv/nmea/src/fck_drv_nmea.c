@@ -41,12 +41,12 @@ static const char *field(const char *s, unsigned n, size_t *len)
     for ( ;; )
     {
         size_t l = strcspn(p, ",*");
-        if ( n == 0U )
+        if ( 0U == n )
         {
             *len = l;
             return p;
         }
-        if ( p[l] != ',' )
+        if ( ',' != p[l] )
         {
             return NULL;
         }
@@ -65,7 +65,7 @@ static bool decimal(const char *f, size_t len, bool sign, int64_t *mant, unsigne
     bool     digits = false;
     int64_t  m      = 0;
     unsigned d      = 0U;
-    if ( sign && len > 0U && f[0] == '-' )
+    if ( sign && (0U < len) && ('-' == f[0]) )
     {
         neg = true;
         i   = 1U;
@@ -73,23 +73,23 @@ static bool decimal(const char *f, size_t len, bool sign, int64_t *mant, unsigne
     for ( ; i < len; i++ )
     {
         char c = f[i];
-        if ( c == '.' && !point )
+        if ( ('.' == c) && !point )
         {
             point = true;
             continue;
         }
-        if ( c < '0' || c > '9' || m > (INT64_MAX - 9) / 10 )
+        if ( ('0' > c) || ('9' < c) || (((INT64_MAX - 9) / 10) < m) )
         {
             return false;
         }
-        m      = m * 10 + (c - '0');
+        m      = (m * 10) + (c - '0');
         digits = true;
         if ( point )
         {
             d++;
         }
     }
-    if ( !digits || d > FRAC_MAX )
+    if ( !digits || (FRAC_MAX < d) )
     {
         return false;
     }
@@ -102,7 +102,7 @@ static bool decimal(const char *f, size_t len, bool sign, int64_t *mant, unsigne
  * not one. */
 static bool number(const char *f, size_t len, bool sign, double *out)
 {
-    if ( len == 0U )
+    if ( 0U == len )
     {
         *out = NAN;
         return true;
@@ -121,17 +121,17 @@ static bool number(const char *f, size_t len, bool sign, double *out)
 static bool whole(const char *f, size_t len, uint32_t max, uint32_t *out)
 {
     uint32_t v = 0U;
-    if ( len > 9U )
+    if ( 9U < len )
     {
         return false;
     }
     for ( size_t i = 0U; i < len; i++ )
     {
-        if ( f[i] < '0' || f[i] > '9' )
+        if ( ('0' > f[i]) || ('9' < f[i]) )
         {
             return false;
         }
-        v = v * 10U + (uint32_t)(f[i] - '0');
+        v = (v * 10U) + (uint32_t)(f[i] - '0');
     }
     if ( v > max )
     {
@@ -144,11 +144,11 @@ static bool whole(const char *f, size_t len, uint32_t max, uint32_t *out)
 /* Two digits at @p f, up to @p max. */
 static bool two(const char *f, unsigned max, uint8_t *out)
 {
-    if ( f[0] < '0' || f[0] > '9' || f[1] < '0' || f[1] > '9' )
+    if ( ('0' > f[0]) || ('9' < f[0]) || ('0' > f[1]) || ('9' < f[1]) )
     {
         return false;
     }
-    unsigned v = (unsigned)(f[0] - '0') * 10U + (unsigned)(f[1] - '0');
+    unsigned v = ((unsigned)(f[0] - '0') * 10U) + (unsigned)(f[1] - '0');
     if ( v > max )
     {
         return false;
@@ -162,38 +162,38 @@ static bool two(const char *f, unsigned max, uint8_t *out)
 static bool coord(const char *f, size_t len, const char *h, size_t hlen, bool lon,
                   double *out)
 {
-    if ( len == 0U && hlen == 0U )
+    if ( (0U == len) && (0U == hlen) )
     {
         *out = NAN;
         return true;
     }
     int64_t  m;
     unsigned d;
-    if ( hlen != 1U || !decimal(f, len, false, &m, &d) )
+    if ( (1U != hlen) || !decimal(f, len, false, &m, &d) )
     {
         return false;
     }
     char hemi = h[0];
-    if ( lon ? (hemi != 'E' && hemi != 'W') : (hemi != 'N' && hemi != 'S') )
+    if ( lon ? (('E' != hemi) && ('W' != hemi)) : (('N' != hemi) && ('S' != hemi)) )
     {
         return false;
     }
     int64_t unit = k_pow10[d];
     int64_t deg  = m / (100 * unit);
-    int64_t mins = m - deg * 100 * unit;          /* minutes, times unit */
-    if ( mins >= 60 * unit || deg > (lon ? 180 : 90) || (deg == (lon ? 180 : 90) && mins != 0) )
+    int64_t mins = m - (deg * 100 * unit);          /* minutes, times unit */
+    if ( (mins >= (60 * unit)) || (deg > (lon ? 180 : 90)) || ((deg == (lon ? 180 : 90)) && (0 != mins)) )
     {
         return false;
     }
-    double v = (double)deg + (double)mins / (60.0 * (double)unit);
-    *out     = (hemi == 'S' || hemi == 'W') ? -v : v;
+    double v = (double)deg + ((double)mins / (60.0 * (double)unit));
+    *out     = (('S' == hemi) || ('W' == hemi)) ? -v : v;
     return true;
 }
 
 /* hhmmss, with any fraction of a second after it. Empty: no time. */
 static bool utc_time(const char *f, size_t len, fck_drv_nmea_fix_t *x)
 {
-    if ( len == 0U )
+    if ( 0U == len )
     {
         x->has_time = false;
         return true;
@@ -201,21 +201,21 @@ static bool utc_time(const char *f, size_t len, fck_drv_nmea_fix_t *x)
     uint8_t h;
     uint8_t mi;
     uint8_t s;
-    if ( len < 6U || !two(f, 23U, &h) || !two(f + 2, 59U, &mi) || !two(f + 4, 60U, &s) )
+    if ( (6U > len) || !two(f, 23U, &h) || !two(f + 2, 59U, &mi) || !two(f + 4, 60U, &s) )
     {
         return false;
     }
     unsigned ms = 0U;
-    if ( len > 6U )
+    if ( 6U < len )
     {
-        if ( f[6] != '.' || len == 7U )
+        if ( ('.' != f[6]) || (7U == len) )
         {
             return false;
         }
         unsigned scale = 100U;
         for ( size_t i = 7U; i < len; i++ )
         {
-            if ( f[i] < '0' || f[i] > '9' )
+            if ( ('0' > f[i]) || ('9' < f[i]) )
             {
                 return false;
             }
@@ -234,7 +234,7 @@ static bool utc_time(const char *f, size_t len, fck_drv_nmea_fix_t *x)
 /* ddmmyy. Empty: no date. */
 static bool utc_date(const char *f, size_t len, fck_drv_nmea_fix_t *x)
 {
-    if ( len == 0U )
+    if ( 0U == len )
     {
         x->has_date = false;
         return true;
@@ -242,7 +242,7 @@ static bool utc_date(const char *f, size_t len, fck_drv_nmea_fix_t *x)
     uint8_t d;
     uint8_t mo;
     uint8_t y;
-    if ( len != 6U || !two(f, 31U, &d) || !two(f + 2, 12U, &mo) || !two(f + 4, 99U, &y) || d == 0U || mo == 0U )
+    if ( (6U != len) || !two(f, 31U, &d) || !two(f + 2, 12U, &mo) || !two(f + 4, 99U, &y) || (0U == d) || (0U == mo) )
     {
         return false;
     }
@@ -264,7 +264,7 @@ static bool split(const char *s, unsigned n, fields_t *f)
 {
     for ( unsigned i = 0U; i <= n; i++ )
     {
-        if ( (f->p[i] = field(s, i, &f->len[i])) == NULL )
+        if ( NULL == (f->p[i] = field(s, i, &f->len[i])) )
         {
             return false;
         }
@@ -301,7 +301,7 @@ static bool rmc(const char *s, fck_drv_nmea_fix_t *fix)
 {
     fields_t           f;
     fck_drv_nmea_fix_t x = *fix;
-    if ( !split(s, 9U, &f) || !utc_time(f.p[1], f.len[1], &x) || f.len[2] > 1U || !coord(f.p[3], f.len[3], f.p[4], f.len[4], false, &x.lat) || !coord(f.p[5], f.len[5], f.p[6], f.len[6], true, &x.lon) || !number(f.p[7], f.len[7], false, &x.speed_kn) || !number(f.p[8], f.len[8], false, &x.course_deg) || !utc_date(f.p[9], f.len[9], &x) )
+    if ( !split(s, 9U, &f) || !utc_time(f.p[1], f.len[1], &x) || (1U < f.len[2]) || !coord(f.p[3], f.len[3], f.p[4], f.len[4], false, &x.lat) || !coord(f.p[5], f.len[5], f.p[6], f.len[6], true, &x.lon) || !number(f.p[7], f.len[7], false, &x.speed_kn) || !number(f.p[8], f.len[8], false, &x.course_deg) || !utc_date(f.p[9], f.len[9], &x) )
     {
         return false;
     }
@@ -309,7 +309,7 @@ static bool rmc(const char *s, fck_drv_nmea_fix_t *fix)
     {
         return false;
     }
-    x.valid = (f.len[2] == 1U && f.p[2][0] == 'A');
+    x.valid = ((1U == f.len[2]) && ('A' == f.p[2][0]));
     *fix    = x;
     return true;
 }
@@ -318,11 +318,11 @@ static bool rmc(const char *s, fck_drv_nmea_fix_t *fix)
 
 void fck_drv_nmea_init(fck_drv_nmea_t *n)
 {
-    if ( n == NULL )
+    if ( NULL == n )
     {
         return;
     }
-    memset(n, 0, sizeof(*n));
+    (void)memset(n, 0, sizeof(*n));
     n->fix.lat        = NAN;
     n->fix.lon        = NAN;
     n->fix.alt_m      = NAN;
@@ -333,15 +333,15 @@ void fck_drv_nmea_init(fck_drv_nmea_t *n)
 
 static int hex_digit(char c)
 {
-    if ( c >= '0' && c <= '9' )
+    if ( ('0' <= c) && ('9' >= c) )
     {
         return c - '0';
     }
-    if ( c >= 'A' && c <= 'F' )
+    if ( ('A' <= c) && ('F' >= c) )
     {
         return c - 'A' + 10;
     }
-    if ( c >= 'a' && c <= 'f' )
+    if ( ('a' <= c) && ('f' >= c) )
     {
         return c - 'a' + 10;
     }
@@ -350,42 +350,42 @@ static int hex_digit(char c)
 
 bool fck_drv_nmea_checksum_ok(const char *s)
 {
-    if ( s == NULL || s[0] != '$' )
+    if ( (NULL == s) || ('$' != s[0]) )
     {
         return false;
     }
     uint8_t x = 0U;
     size_t  i = 1U;
-    for ( ; s[i] != '\0' && s[i] != '*'; i++ )
+    for ( ; ('\0' != s[i]) && ('*' != s[i]); i++ )
     {
         unsigned char c = (unsigned char)s[i];
-        if ( c < 0x20U || c > 0x7EU || c == '$' )
+        if ( (0x20U > c) || (0x7EU < c) || ('$' == c) )
         {
             return false;
         }
         x ^= c;
     }
-    if ( s[i] != '*' )
+    if ( '*' != s[i] )
     {
         return false;
     }
     int hi = hex_digit(s[i + 1U]);
-    int lo = (hi >= 0) ? hex_digit(s[i + 2U]) : -1;
-    if ( hi < 0 || lo < 0 )
+    int lo = (0 <= hi) ? hex_digit(s[i + 2U]) : -1;
+    if ( (0 > hi) || (0 > lo) )
     {
         return false;
     }
     const char *end = s + i + 3U;
-    while ( *end == '\r' || *end == '\n' )
+    while ( ('\r' == *end) || ('\n' == *end) )
     {
         end++;
     }
-    return *end == '\0' && ((hi << 4) | lo) == x;
+    return ('\0' == *end) && (((hi << 4) | lo) == x);
 }
 
 fck_drv_nmea_kind_t fck_drv_nmea_feed(fck_drv_nmea_t *n, const char *s)
 {
-    if ( n == NULL )
+    if ( NULL == n )
     {
         return FCK_DRV_NMEA_BAD;
     }
@@ -396,7 +396,7 @@ fck_drv_nmea_kind_t fck_drv_nmea_feed(fck_drv_nmea_t *n, const char *s)
     }
     size_t      len;
     const char *addr = field(s, 0U, &len);
-    if ( len == 5U && memcmp(addr + 2, "GGA", 3U) == 0 )
+    if ( (5U == len) && (0 == memcmp(addr + 2, "GGA", 3U)) )
     {
         if ( !gga(s, &n->fix) )
         {
@@ -406,7 +406,7 @@ fck_drv_nmea_kind_t fck_drv_nmea_feed(fck_drv_nmea_t *n, const char *s)
         n->gga++;
         return FCK_DRV_NMEA_GGA;
     }
-    if ( len == 5U && memcmp(addr + 2, "RMC", 3U) == 0 )
+    if ( (5U == len) && (0 == memcmp(addr + 2, "RMC", 3U)) )
     {
         if ( !rmc(s, &n->fix) )
         {

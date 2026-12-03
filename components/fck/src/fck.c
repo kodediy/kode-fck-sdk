@@ -29,12 +29,12 @@ static void relay(void *ctx, const fck_drv_link_message_t *msg)
 
 static fck_aos_chip_t own_chip(fck_chip_t chip)
 {
-    return (chip == FCK_NRF) ? FCK_AOS_NRF : FCK_AOS_C5;
+    return (FCK_NRF == chip) ? FCK_AOS_NRF : FCK_AOS_C5;
 }
 
 static bool chip_ok(fck_chip_t chip)
 {
-    return chip == FCK_C5 || chip == FCK_NRF;
+    return (FCK_C5 == chip) || (FCK_NRF == chip);
 }
 
 kode_status_t fck_firmware_wait(fck_aos_chip_t chip, fck_aos_firmware_t *out)
@@ -48,7 +48,7 @@ static bool given(const uint8_t *bytes, size_t n)
 {
     for ( size_t i = 0U; i < n; i++ )
     {
-        if ( bytes[i] != 0U )
+        if ( 0U != bytes[i] )
         {
             return true;
         }
@@ -64,7 +64,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         return;
     }
     out->known = true;
-    if ( chip == FCK_AOS_C5 )
+    if ( FCK_AOS_C5 == chip )
     {
         fck_drv_link_message_t const m = { .tag = "C5INFO", .body = in->body };
         fck_drv_c5_info_t            i;
@@ -73,7 +73,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #C5INFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_c5_is_compatible(&i);
         out->official    = fck_drv_c5_is_official(i.fw);
         out->has_version = i.has_version;
@@ -83,7 +83,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         (void)fck_drv_link_message_text(&m, "caps", out->caps, sizeof(out->caps), NULL);
         if ( given(i.mac, sizeof(i.mac)) )
         {
-            memcpy(out->id, i.mac, sizeof(i.mac));
+            (void)memcpy(out->id, i.mac, sizeof(i.mac));
             out->id_len = (uint8_t)sizeof(i.mac);
         }
     }
@@ -96,7 +96,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #NRFINFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_nrf_is_compatible(&i);
         out->official    = fck_drv_nrf_is_official(i.fw);
         out->has_version = i.has_version;
@@ -104,7 +104,7 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         out->ver_minor   = i.ver_minor;
         out->ver_patch   = i.ver_patch;
         (void)fck_drv_link_message_text(&m, "caps", out->caps, sizeof(out->caps), NULL);
-        if ( i.devid != 0U )
+        if ( 0U != i.devid )
         {
             for ( size_t k = 0U; k < sizeof(out->id); k++ )
             {
@@ -117,13 +117,13 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
 
 kode_status_t fck_core_firmware(fck_chip_t chip, fck_firmware_t *out)
 {
-    if ( !chip_ok(chip) || out == NULL )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
     fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(own_chip(chip), &a);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -135,7 +135,7 @@ kode_status_t fck_firmware_c5(fck_drv_c5_info_t *info, uint32_t *seq)
 {
     fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(FCK_AOS_C5, &a);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -182,7 +182,7 @@ kode_status_t fck_core_wait_present(uint32_t ms)
 
 kode_status_t fck_core_status(fck_status_t *out)
 {
-    if ( out == NULL )
+    if ( NULL == out )
     {
         return fck_fail(KODE_DENIED, "out is NULL");
     }
@@ -222,20 +222,20 @@ uint8_t fck_header_position(uint8_t pos)
 kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *verb,
                                fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc)
 {
-    if ( !chip_ok(chip) || line == NULL )
+    if ( !chip_ok(chip) || (NULL == line) )
     {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or line is NULL");
     }
     fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(own_chip(chip), &a);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
     /* What a gate builds is what goes out, so it outlives the branch. */
     fck_drv_nrf_command_t nc;
     fck_drv_c5_command_t  cc;
-    if ( chip == FCK_NRF )
+    if ( FCK_NRF == chip )
     {
         fck_drv_link_message_t const m = { .tag = "NRFINFO", .body = a.body };
         fck_drv_nrf_info_t           info;
@@ -246,7 +246,7 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
                  * 8 dBm, no `rf cw`, whatever the firmware says of itself. */
                 line = nc.line;
                 verb = nc.verb;
-                ms   = (ms != 0U) ? ms : nc.ms;
+                ms   = (0U != ms) ? ms : nc.ms;
                 break;
             case FCK_DRV_NRF_GATE_AS_IS:
                 break;
@@ -265,7 +265,7 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
                  * while its table is not in force (lim= not "ok"). */
                 line = cc.line;
                 verb = cc.verb;
-                ms   = (ms != 0U) ? ms : cc.ms;
+                ms   = (0U != ms) ? ms : cc.ms;
                 break;
             case FCK_DRV_C5_GATE_AS_IS:
                 break;
@@ -275,7 +275,7 @@ kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *ve
     }
     relay_t r = { .fn = on_line, .ctx = ctx };
     return fck_aos_command_if_same_firmware(own_chip(chip), a.seq, line, verb,
-                                            (on_line != NULL) ? relay : NULL, &r, ms, rc);
+                                            (NULL != on_line) ? relay : NULL, &r, ms, rc);
 }
 
 kode_status_t fck_core_reset(fck_chip_t chip)

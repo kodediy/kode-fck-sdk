@@ -151,7 +151,7 @@ typedef struct
 static bool cc_shift(const cc_t *c, const uint8_t *tx, uint8_t *rx, size_t n)
 {
     spi_transaction_t t = { .length = n * 8U, .tx_buffer = tx, .rx_buffer = rx };
-    return spi_device_polling_transmit(c->dev, &t) == ESP_OK;
+    return ESP_OK == spi_device_polling_transmit(c->dev, &t);
 }
 
 /* The chip select low, then the chip's data output falling: its crystal runs. */
@@ -161,7 +161,7 @@ static bool cc_begin(const cc_t *c)
     (void)gpio_set_level(c->cs, 0);
     while ( esp_timer_get_time() < until )
     {
-        if ( gpio_get_level(c->miso) == 0 )
+        if ( 0 == gpio_get_level(c->miso) )
         {
             return true;
         }
@@ -250,9 +250,9 @@ static bool cc_reset(const cc_t *c)
     (void)cc_shift(c, &sres, &rx, 1U);
     int64_t const until = esp_timer_get_time() + CC_READY_US;
     bool          done  = false;
-    while ( !done && esp_timer_get_time() < until )
+    while ( !done && (esp_timer_get_time() < until) )
     {
-        done = (gpio_get_level(c->miso) == 0);
+        done = (0 == gpio_get_level(c->miso));
         esp_rom_delay_us(5U);
     }
     cc_end(c);
@@ -308,14 +308,14 @@ static kode_status_t bus_open(cc_t *c, const fck_drv_pins_t *hw)
         .queue_size     = 1,
     };
     c->host = hw->spi_host;
-    if ( spi_bus_initialize((spi_host_device_t)c->host, &bus, SPI_DMA_DISABLED) != ESP_OK )
+    if ( ESP_OK != spi_bus_initialize((spi_host_device_t)c->host, &bus, SPI_DMA_DISABLED) )
     {
         cs_rest(c);
         return KODE_ERROR;
     }
     /* A header with nothing on it reads as a chip that never becomes ready. */
     (void)gpio_set_pull_mode((gpio_num_t)c->miso, GPIO_PULLDOWN_ONLY);
-    if ( spi_bus_add_device((spi_host_device_t)c->host, &dcfg, &c->dev) != ESP_OK )
+    if ( ESP_OK != spi_bus_add_device((spi_host_device_t)c->host, &dcfg, &c->dev) )
     {
         (void)spi_bus_free((spi_host_device_t)c->host);
         (void)gpio_set_pull_mode((gpio_num_t)c->miso, GPIO_FLOATING);
@@ -342,7 +342,7 @@ static kode_status_t identify(const cc_t *c, uint8_t *part, uint8_t *ver)
     }
     *part = cc_status(c, STA_PARTNUM);
     *ver  = cc_status(c, STA_VERSION);
-    return (*part == 0x00U && *ver != 0x00U && *ver != 0xFFU) ? KODE_OK : KODE_IO_ERROR;
+    return ((0x00U == *part) && (0x00U != *ver) && (0xFFU != *ver)) ? KODE_OK : KODE_IO_ERROR;
 }
 
 /* IDLE first: SPWD is only taken from IDLE. The chip powers down when its
@@ -362,20 +362,20 @@ kode_status_t fck_drv_cc1101_sleep(const fck_drv_pins_t *hw, uint8_t *partnum, u
     uint8_t       part = 0xFFU;
     uint8_t       ver  = 0xFFU;
     kode_status_t st   = bus_open(&c, hw);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         st = identify(&c, &part, &ver);
-        if ( st != KODE_TIMEOUT )
+        if ( KODE_TIMEOUT != st )
         {
             power_down(&c);
         }
         bus_close(&c);
     }
-    if ( partnum != NULL )
+    if ( NULL != partnum )
     {
         *partnum = part;
     }
-    if ( version != NULL )
+    if ( NULL != version )
     {
         *version = ver;
     }
@@ -481,9 +481,9 @@ static const band_t BANDS[] = {
 
 static const band_t *band_of(uint32_t hz)
 {
-    for ( size_t i = 0U; i < sizeof(BANDS) / sizeof(BANDS[0]); i++ )
+    for ( size_t i = 0U; (sizeof(BANDS) / sizeof(BANDS[0])) > i; i++ )
     {
-        if ( hz >= BANDS[i].lo && hz <= BANDS[i].hi )
+        if ( (hz >= BANDS[i].lo) && (hz <= BANDS[i].hi) )
         {
             return &BANDS[i];
         }
@@ -493,12 +493,12 @@ static const band_t *band_of(uint32_t hz)
 
 bool fck_drv_cc1101_tunes(uint32_t hz)
 {
-    return band_of(hz) != NULL;
+    return NULL != band_of(hz);
 }
 
 static bool filter_ok(fck_drv_cc1101_filter_t f)
 {
-    return f == FCK_DRV_CC1101_WIDE || f == FCK_DRV_CC1101_NARROW;
+    return (FCK_DRV_CC1101_WIDE == f) || (FCK_DRV_CC1101_NARROW == f);
 }
 
 static int64_t now_us(void)
@@ -511,7 +511,7 @@ static int64_t now_us(void)
 static uint8_t marc(const cc_t *c)
 {
     uint8_t m = cc_status(c, STA_MARCSTATE);
-    for ( unsigned i = 0U; i < 4U; i++ )
+    for ( unsigned i = 0U; 4U > i; i++ )
     {
         uint8_t const m2 = cc_status(c, STA_MARCSTATE);
         if ( m2 == m )
@@ -520,7 +520,7 @@ static uint8_t marc(const cc_t *c)
         }
         m = m2;
     }
-    return (m == 0xFFU) ? 0xFFU : (uint8_t)(m & 0x1FU);
+    return (0xFFU == m) ? 0xFFU : (uint8_t)(m & 0x1FU);
 }
 
 static bool wait_marc(const cc_t *c, uint8_t state, uint32_t us)
@@ -533,7 +533,7 @@ static bool wait_marc(const cc_t *c, uint8_t state, uint32_t us)
             return true;
         }
         esp_rom_delay_us(MARC_POLL_US);
-    } while ( now_us() - t0 < (int64_t)us );
+    } while ( (now_us() - t0) < (int64_t)us );
     return marc(c) == state;
 }
 
@@ -552,7 +552,7 @@ static bool tune(const cc_t *c, uint32_t hz)
 {
     uint32_t const word =
         (uint32_t)((((uint64_t)hz << 16) + CC_XOSC_HZ / 2U) / CC_XOSC_HZ) & 0xFFFFFFU;
-    bool const     low = hz < 322880000U || (hz >= 387000000U && hz < 430500000U) || (hz >= 779000000U && hz < 861000000U);
+    bool const     low = (322880000U > hz) || ((387000000U <= hz) && (430500000U > hz)) || ((779000000U <= hz) && (861000000U > hz));
     regval_t const r[] = {
         { REG_FREQ2, (uint8_t)(word >> 16) },
         { REG_FREQ1, (uint8_t)(word >> 8) },
@@ -580,7 +580,7 @@ static int16_t rssi_half(const cc_t *c)
 /* Whether @p hz's leg can be taken: SW0 off its rest needs the expander. */
 static bool leg_open(const fck_drv_tca6408a_t *tca, uint32_t hz)
 {
-    return fck_drv_subghz_scan_leg_open(hz, tca != NULL);
+    return fck_drv_subghz_scan_leg_open(hz, NULL != tca);
 }
 
 /* The leg @p hz is on, set only when it is not the one set already: SW1 is
@@ -601,15 +601,15 @@ static kode_status_t take_leg(cc_t *c, uint32_t hz)
     uint8_t const want = FCK_BSP_LEG_SW1(leg) ? FCK_BSP_CC1101_IOCFG2_HIGH : FCK_BSP_CC1101_IOCFG2_LOW;
     uint8_t       got  = 0U;
     (void)cc_strobe(c, STB_SIDLE);
-    if ( !cc_write(c, REG_IOCFG2, want) || !cc_read(c, (uint8_t)(REG_IOCFG2 | HDR_READ), &got) || got != want )
+    if ( !cc_write(c, REG_IOCFG2, want) || !cc_read(c, (uint8_t)(REG_IOCFG2 | HDR_READ), &got) || (got != want) )
     {
         return KODE_IO_ERROR;
     }
-    if ( c->tca != NULL )
+    if ( NULL != c->tca )
     {
         uint8_t in  = 0U;
         c->sw0_back = true;
-        if ( fck_drv_tca6408a_mask(c->tca, SW0_MASK, true, sw0) != KODE_OK || fck_drv_tca6408a_read(c->tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &in) != KODE_OK || (uint8_t)(in & SW0_MASK) != (sw0 ? SW0_MASK : 0U) )
+        if ( (KODE_OK != fck_drv_tca6408a_mask(c->tca, SW0_MASK, true, sw0)) || (KODE_OK != fck_drv_tca6408a_read(c->tca, FCK_BSP_EXPANDER_REGISTER_INPUT, &in)) || ((uint8_t)(in & SW0_MASK) != (sw0 ? SW0_MASK : 0U)) )
         {
             return KODE_IO_ERROR;
         }
@@ -632,20 +632,20 @@ static kode_status_t listen_open(cc_t *c, const fck_drv_pins_t *hw, fck_drv_tca6
         .leg  = -1,
     };
     kode_status_t st = bus_open(c, hw);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
     uint8_t part = 0xFFU;
     uint8_t ver  = 0xFFU;
     st           = identify(c, &part, &ver);
-    if ( st == KODE_OK && !cc_write_all(c, BASE, sizeof(BASE) / sizeof(BASE[0])) )
+    if ( (KODE_OK == st) && !cc_write_all(c, BASE, sizeof(BASE) / sizeof(BASE[0])) )
     {
         st = KODE_IO_ERROR;
     }
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
-        if ( st != KODE_TIMEOUT )
+        if ( KODE_TIMEOUT != st )
         {
             power_down(c);
         }
@@ -676,7 +676,7 @@ static kode_status_t listen_close(cc_t *c, kode_status_t st)
         power_down(c);
     }
     bus_close(c);
-    if ( c->sw0_back && fck_drv_tca6408a_mask_patient(c->tca, c->hw, SW0_MASK, true, SW0_REST, SW0_BACK_MS) != KODE_OK && st == KODE_OK )
+    if ( c->sw0_back && (KODE_OK != fck_drv_tca6408a_mask_patient(c->tca, c->hw, SW0_MASK, true, SW0_REST, SW0_BACK_MS)) && (KODE_OK == st) )
     {
         st = KODE_IO_ERROR;
     }
@@ -692,12 +692,12 @@ static kode_status_t listen_close(cc_t *c, kode_status_t st)
  * frequency compensation; full gain. The chip is in IDLE. */
 static void level_profile(const cc_t *c, fck_drv_cc1101_filter_t f)
 {
-    uint32_t const e    = (f == FCK_DRV_CC1101_NARROW) ? 3U : 0U;
-    uint32_t const m    = (f == FCK_DRV_CC1101_NARROW) ? 3U : 1U;
+    uint32_t const e    = (FCK_DRV_CC1101_NARROW == f) ? 3U : 0U;
+    uint32_t const m    = (FCK_DRV_CC1101_NARROW == f) ? 3U : 1U;
     uint32_t const bw   = CC_XOSC_HZ / ((8U * (4U + m)) << e);   /* [S13] */
-    bool const     wide = bw >= 325000U;
-    uint32_t       fif  = bw / 2U / 25391U + 2U;
-    fif                 = (fif < 0x06U) ? 0x06U : (fif > 0x0EU) ? 0x0EU
+    bool const     wide = 325000U <= bw;
+    uint32_t       fif  = (bw / 2U / 25391U) + 2U;
+    fif                 = (0x06U > fif) ? 0x06U : (0x0EU < fif) ? 0x0EU
                                                                 : fif;
     regval_t const r[]  = {
         { REG_IOCFG0, 0x2EU },
@@ -708,7 +708,7 @@ static void level_profile(const cc_t *c, fck_drv_cc1101_filter_t f)
         { REG_FSCTRL1, (uint8_t)fif },
         { REG_MCSM0, 0x18U },
         { REG_FOCCFG, 0x18U },
-        { REG_AGCCTRL2, (bw > 110000U) ? 0x07U : 0x03U },
+        { REG_AGCCTRL2, (110000U < bw) ? 0x07U : 0x03U },
         { REG_AGCCTRL1, 0x40U },
         { REG_AGCCTRL0, 0x91U },
         { REG_FREND1, wide ? 0xB6U : 0x56U },
@@ -735,12 +735,12 @@ static int16_t point(const cc_t *c, uint32_t hz, fck_drv_cc1101_filter_t f)
     int16_t best = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;
     for ( uint32_t k = 0U; k < r->reads; k++ )
     {
-        if ( k > 0U )
+        if ( 0U < k )
         {
             esp_rom_delay_us(r->gap_us);
         }
         int16_t const v = rssi_half(c);
-        if ( v >= FCK_DRV_OOK_BOGUS_HALF && v > best )
+        if ( (FCK_DRV_OOK_BOGUS_HALF <= v) && (v > best) )
         {
             best = v;
         }
@@ -751,13 +751,13 @@ static int16_t point(const cc_t *c, uint32_t hz, fck_drv_cc1101_filter_t f)
 kode_status_t fck_drv_cc1101_rssi(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t hz,
                                   fck_drv_cc1101_filter_t f, int16_t *half)
 {
-    if ( hw == NULL || half == NULL || !filter_ok(f) || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) )
+    if ( (NULL == hw) || (NULL == half) || !filter_ok(f) || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) )
     {
         return KODE_DENIED;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -765,13 +765,13 @@ kode_status_t fck_drv_cc1101_rssi(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
     idle(&c);
     level_profile(&c, f);
     st = take_leg(&c, hz);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         v  = point(&c, hz, f);
-        st = (v != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE) ? KODE_OK : KODE_IO_ERROR;
+        st = (FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != v) ? KODE_OK : KODE_IO_ERROR;
     }
     st = listen_close(&c, st);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         *half = v;
     }
@@ -782,13 +782,13 @@ kode_status_t fck_drv_cc1101_spectrum(const fck_drv_pins_t *hw, fck_drv_tca6408a
                                       uint32_t step_hz, size_t count, fck_drv_cc1101_filter_t f,
                                       int16_t *half)
 {
-    if ( hw == NULL || half == NULL || count == 0U || !filter_ok(f) || (uint64_t)first_hz + (uint64_t)(count - 1U) * step_hz > UINT32_MAX )
+    if ( (NULL == hw) || (NULL == half) || (0U == count) || !filter_ok(f) || (UINT32_MAX < ((uint64_t)first_hz + ((uint64_t)(count - 1U) * step_hz))) )
     {
         return KODE_DENIED;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -799,19 +799,19 @@ kode_status_t fck_drv_cc1101_spectrum(const fck_drv_pins_t *hw, fck_drv_tca6408a
     size_t i = 0U;
     for ( ; (i < count) && !s_abort; i++ )
     {
-        uint32_t const hz = first_hz + (uint32_t)i * step_hz;
+        uint32_t const hz = first_hz + ((uint32_t)i * step_hz);
         int16_t        v  = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;
         if ( fck_drv_cc1101_tunes(hz) && leg_open(tca, hz) )
         {
             asked++;
-            if ( take_leg(&c, hz) == KODE_OK )
+            if ( KODE_OK == take_leg(&c, hz) )
             {
                 v = point(&c, hz, f);
             }
         }
-        live += (v != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE) ? 1U : 0U;
+        live += (FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != v) ? 1U : 0U;
         half[i] = v;
-        if ( (i % SWEEP_YIELD) == SWEEP_YIELD - 1U )
+        if ( (SWEEP_YIELD - 1U) == (i % SWEEP_YIELD) )
         {
             vTaskDelay(1);
         }
@@ -821,7 +821,7 @@ kode_status_t fck_drv_cc1101_spectrum(const fck_drv_pins_t *hw, fck_drv_tca6408a
         half[j] = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;     /* cut short (fck_drv_cc1101_abort()) */
     }
     idle(&c);
-    st = (asked == 0U) ? KODE_DENIED : (live == 0U) ? KODE_IO_ERROR
+    st = (0U == asked) ? KODE_DENIED : (0U == live) ? KODE_IO_ERROR
                                                     : KODE_OK;
     return listen_close(&c, st);
 }
@@ -833,20 +833,20 @@ kode_status_t fck_drv_cc1101_spectrum(const fck_drv_pins_t *hw, fck_drv_tca6408a
 static bool fine(cc_t *c, uint32_t centre, uint32_t *hz, int16_t *half)
 {
     band_t const *const b = band_of(centre);
-    if ( b == NULL )
+    if ( NULL == b )
     {
         return false;
     }
     uint32_t const f0 =
-        (centre >= b->lo + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ) ? centre - FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ : b->lo;
+        (centre >= (b->lo + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ)) ? centre - FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ : b->lo;
     uint32_t const f1 =
-        (centre + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ <= b->hi) ? centre + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ : b->hi;
+        ((centre + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ) <= b->hi) ? centre + FCK_DRV_SUBGHZ_SCAN_FINE_SPAN_HZ : b->hi;
     size_t n = (size_t)((f1 - f0) / FCK_DRV_SUBGHZ_SCAN_FINE_STEP_HZ) + 1U;
-    n        = (n > FCK_DRV_SUBGHZ_SCAN_FINE_POINTS) ? FCK_DRV_SUBGHZ_SCAN_FINE_POINTS : n;
+    n        = (FCK_DRV_SUBGHZ_SCAN_FINE_POINTS < n) ? FCK_DRV_SUBGHZ_SCAN_FINE_POINTS : n;
 
     idle(c);
     level_profile(c, FCK_DRV_CC1101_NARROW);
-    if ( take_leg(c, centre) != KODE_OK )
+    if ( KODE_OK != take_leg(c, centre) )
     {
         idle(c);
         return false;
@@ -856,14 +856,14 @@ static bool fine(cc_t *c, uint32_t centre, uint32_t *hz, int16_t *half)
     {
         v[k] = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;
     }
-    for ( uint32_t lap = 0U; (lap < FCK_DRV_SUBGHZ_SCAN_FINE_LAPS) && !s_abort; lap++ )
+    for ( uint32_t lap = 0U; (FCK_DRV_SUBGHZ_SCAN_FINE_LAPS > lap) && !s_abort; lap++ )
     {
         for ( size_t k = 0U; (k < n) && !s_abort; k++ )
         {
             int16_t const x =
-                point(c, f0 + (uint32_t)k * FCK_DRV_SUBGHZ_SCAN_FINE_STEP_HZ, FCK_DRV_CC1101_NARROW);
+                point(c, f0 + ((uint32_t)k * FCK_DRV_SUBGHZ_SCAN_FINE_STEP_HZ), FCK_DRV_CC1101_NARROW);
             v[k] = (x > v[k]) ? x : v[k];
-            if ( (k % FINE_YIELD) == FINE_YIELD - 1U )
+            if ( (FINE_YIELD - 1U) == (k % FINE_YIELD) )
             {
                 vTaskDelay(1);
             }
@@ -878,13 +878,13 @@ kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
 {
     size_t                nf = 0U;
     const uint32_t *const hz = fck_drv_subghz_scan_remotes(&nf);
-    if ( hw == NULL || hit == NULL || nf > REMOTES_MAX )
+    if ( (NULL == hw) || (NULL == hit) || (REMOTES_MAX < nf) )
     {
         return KODE_DENIED;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -897,7 +897,7 @@ kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
     fck_drv_subghz_scan_lock_t lock   = { 0 };
     fck_drv_cc1101_hit_t       out    = { .found = false };
     uint32_t                   sweeps = 0U;
-    int64_t const              end    = now_us() + (int64_t)ms * 1000;
+    int64_t const              end    = now_us() + ((int64_t)ms * 1000);
 
     while ( (now_us() < end) && !s_abort )
     {
@@ -907,37 +907,37 @@ kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
         for ( size_t i = 0U; i < nf; i++ )
         {
             lv[i] = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;
-            if ( leg_open(tca, hz[i]) && take_leg(&c, hz[i]) == KODE_OK )
+            if ( leg_open(tca, hz[i]) && (KODE_OK == take_leg(&c, hz[i])) )
             {
                 lv[i] = point(&c, hz[i], FCK_DRV_CC1101_WIDE);
             }
-            live += (lv[i] != FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE) ? 1U : 0U;
-            if ( (i % SWEEP_YIELD) == SWEEP_YIELD - 1U )
+            live += (FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE != lv[i]) ? 1U : 0U;
+            if ( (SWEEP_YIELD - 1U) == (i % SWEEP_YIELD) )
             {
                 vTaskDelay(1);
             }
         }
         idle(&c);
-        if ( live == 0U )
+        if ( 0U == live )
         {
             st = KODE_IO_ERROR;
             break;
         }
 
-        bool const learning = sweeps < FCK_DRV_SUBGHZ_SCAN_LEARN_SWEEPS;
+        bool const learning = FCK_DRV_SUBGHZ_SCAN_LEARN_SWEEPS > sweeps;
         int16_t    excess   = 0;
         size_t     best     = nf;
         for ( size_t i = 0U; i < nf; i++ )
         {
             int16_t const rise = fck_drv_subghz_scan_rise(&noise[i], lv[i]);
-            if ( !learning && rise > excess )
+            if ( !learning && (rise > excess) )
             {
                 excess = rise;
                 best   = i;
             }
         }
         sweeps++;
-        if ( best == nf || excess < FCK_DRV_SUBGHZ_SCAN_RISE_HALF )
+        if ( (best == nf) || (FCK_DRV_SUBGHZ_SCAN_RISE_HALF > excess) )
         {
             continue;
         }
@@ -959,7 +959,7 @@ kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
         }
     }
     st = listen_close(&c, st);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         *hit = out;
     }
@@ -1001,7 +1001,7 @@ static bool isr_service(void)
     if ( !s_ok )
     {
         esp_err_t const err = gpio_install_isr_service(0);
-        s_ok                = (err == ESP_OK || err == ESP_ERR_INVALID_STATE);
+        s_ok                = ((ESP_OK == err) || (ESP_ERR_INVALID_STATE == err));
     }
     return s_ok;
 }
@@ -1012,7 +1012,7 @@ static kode_status_t ook_tune(cc_t *c, uint32_t hz)
     idle(c);
     (void)cc_write_all(c, OOK, sizeof(OOK) / sizeof(OOK[0]));
     kode_status_t const st = take_leg(c, hz);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -1035,18 +1035,18 @@ static bool wait_rise(const cc_t *c, fck_drv_ook_floor_t *fl, int64_t end, int16
     for ( ;; )
     {
         int16_t const v = rssi_half(c);
-        if ( v >= FCK_DRV_OOK_BOGUS_HALF && v >= fck_drv_ook_floor_half(fl) + FCK_DRV_OOK_TRIGGER_HALF )
+        if ( (FCK_DRV_OOK_BOGUS_HALF <= v) && (v >= (fck_drv_ook_floor_half(fl) + FCK_DRV_OOK_TRIGGER_HALF)) )
         {
             *at = v;
             return true;
         }
         fck_drv_ook_floor_step(fl, v);
         int64_t const t = now_us();
-        if ( t >= end || s_abort )
+        if ( (t >= end) || s_abort )
         {
             return false;
         }
-        if ( t - yield >= YIELD_US )
+        if ( YIELD_US <= (t - yield) )
         {
             vTaskDelay(1);
             yield = now_us();
@@ -1072,8 +1072,8 @@ static kode_status_t capture(const cc_t *c, const fck_drv_ook_floor_t *fl, uint3
     s_cap.gdo0 = c->gdo0;
     (void)gpio_set_intr_type(c->gdo0, GPIO_INTR_ANYEDGE);
     s_cap.t0          = now_us();
-    bool const level0 = gpio_get_level(c->gdo0) != 0;
-    if ( gpio_isr_handler_add(c->gdo0, on_edge, NULL) != ESP_OK )
+    bool const level0 = 0 != gpio_get_level(c->gdo0);
+    if ( ESP_OK != gpio_isr_handler_add(c->gdo0, on_edge, NULL) )
     {
         (void)gpio_set_intr_type(c->gdo0, GPIO_INTR_DISABLE);
         return KODE_ERROR;
@@ -1089,7 +1089,7 @@ static kode_status_t capture(const cc_t *c, const fck_drv_ook_floor_t *fl, uint3
         }
         int64_t const t = now_us();
         int16_t const v = rssi_half(c);
-        if ( v >= fck_drv_ook_floor_half(fl) + FCK_DRV_OOK_HOT_HALF )
+        if ( v >= (fck_drv_ook_floor_half(fl) + FCK_DRV_OOK_HOT_HALF) )
         {
             last_hot = t;
         }
@@ -1102,7 +1102,7 @@ static kode_status_t capture(const cc_t *c, const fck_drv_ook_floor_t *fl, uint3
             full = true;
             break;
         }
-        if ( t - last_hot >= (int64_t)FCK_DRV_CC1101_QUIET_MS * 1000 || t - s_cap.t0 >= (int64_t)FCK_DRV_CC1101_BURST_MS * 1000 )
+        if ( (((int64_t)FCK_DRV_CC1101_QUIET_MS * 1000) <= (t - last_hot)) || (((int64_t)FCK_DRV_CC1101_BURST_MS * 1000) <= (t - s_cap.t0)) )
         {
             break;
         }
@@ -1116,13 +1116,13 @@ static kode_status_t capture(const cc_t *c, const fck_drv_ook_floor_t *fl, uint3
     uint32_t     end = (uint32_t)(last_hot - s_cap.t0) + TAIL_US;
     /* A full buffer has no room for the run after its last edge, whether the loop above saw it
      * fill or an edge filled it after its last look. */
-    if ( (full || k >= FCK_DRV_CC1101_EDGES) && k > 0U && (edges[k - 1U] >> 1) < end )
+    if ( (full || (FCK_DRV_CC1101_EDGES <= k)) && (0U < k) && ((edges[k - 1U] >> 1) < end) )
     {
         end = edges[k - 1U] >> 1;
     }
     size_t runs = fck_drv_ook_runs(edges, k, level0, end);
     runs        = fck_drv_ook_deglitch((int32_t *)edges, runs, FCK_DRV_OOK_GLITCH_US);
-    *got        = (runs >= FCK_DRV_OOK_RUNS_MIN) ? runs : 0U;
+    *got        = (FCK_DRV_OOK_RUNS_MIN <= runs) ? runs : 0U;
     return KODE_OK;
 }
 
@@ -1136,7 +1136,7 @@ static uint32_t *edges_take(void)
 kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t hz, uint32_t ms,
                                     int32_t *runs, size_t cap, size_t *n)
 {
-    if ( hw == NULL || runs == NULL || cap == 0U || n == NULL || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) )
+    if ( (NULL == hw) || (NULL == runs) || (0U == cap) || (NULL == n) || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) )
     {
         return KODE_DENIED;
     }
@@ -1145,44 +1145,44 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
         return KODE_ERROR;
     }
     uint32_t *const edges = edges_take();
-    if ( edges == NULL )
+    if ( NULL == edges )
     {
         return KODE_NO_RESOURCES;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         heap_caps_free(edges);
         return st;
     }
     size_t got = 0U;
     st         = ook_tune(&c, hz);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         /* The noise on arrival: a low percentile of 32 readings over 16 ms,
          * not the median - a remote already pressed puts half of them in its
          * pulses, and its gaps leave the low ones on the noise. */
         int16_t             v[FLOOR_READS];
         fck_drv_ook_floor_t fl;
-        for ( size_t i = 0U; i < FLOOR_READS; i++ )
+        for ( size_t i = 0U; FLOOR_READS > i; i++ )
         {
             v[i] = rssi_half(&c);
             esp_rom_delay_us(FLOOR_GAP_US);
         }
         fck_drv_ook_floor_start(&fl, v, FLOOR_READS);
-        int64_t const end  = now_us() + (int64_t)ms * 1000;
+        int64_t const end  = now_us() + ((int64_t)ms * 1000);
         int16_t       peak = 0;
-        while ( got == 0U && st == KODE_OK && wait_rise(&c, &fl, end, &peak) )
+        while ( (0U == got) && (KODE_OK == st) && wait_rise(&c, &fl, end, &peak) )
         {
             st = capture(&c, &fl, edges, &got, &peak);
         }
     }
     st = listen_close(&c, st);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         size_t const k = (got < cap) ? got : cap;
-        memcpy(runs, edges, k * sizeof(int32_t));
+        (void)memcpy(runs, edges, k * sizeof(int32_t));
         *n = k;
     }
     heap_caps_free(edges);
@@ -1216,14 +1216,14 @@ kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
 
 static uint8_t pa_of(uint32_t hz)
 {
-    return (fck_drv_subghz_scan_leg(hz) == FCK_BSP_LEG_BOTTOM) ? PA_BOTTOM : PA_TOP_MID;
+    return (FCK_BSP_LEG_BOTTOM == fck_drv_subghz_scan_leg(hz)) ? PA_BOTTOM : PA_TOP_MID;
 }
 
 /* A run's length in microseconds. Taken in unsigned arithmetic, so even
  * INT32_MIN has one (and is then refused as too long). */
 static uint32_t run_us(int32_t r)
 {
-    return (r > 0) ? (uint32_t)r : (0U - (uint32_t)r);
+    return (0 < r) ? (uint32_t)r : (0U - (uint32_t)r);
 }
 
 /* PATABLE index 0 (off) and 1 (on) in one burst: the chip's index pointer
@@ -1252,7 +1252,7 @@ static size_t tx_halves(const int32_t *runs, size_t n, uint32_t *ms)
     for ( size_t i = 0U; i < n; i++ )
     {
         uint32_t const a = run_us(runs[i]);
-        if ( a == 0U || a > FCK_DRV_CC1101_SEND_RUN_US_MAX )
+        if ( (0U == a) || (FCK_DRV_CC1101_SEND_RUN_US_MAX < a) )
         {
             return 0U;
         }
@@ -1276,11 +1276,11 @@ static size_t tx_fill(const int32_t *runs, size_t n, rmt_symbol_word_t *sym, siz
     for ( size_t i = 0U; i < n; i++ )
     {
         int32_t const  r   = runs[i];
-        uint32_t const lvl = (r > 0) ? 1U : 0U;
+        uint32_t const lvl = (0 < r) ? 1U : 0U;
         uint32_t       a   = run_us(r);
-        while ( a > 0U )
+        while ( 0U < a )
         {
-            uint32_t const d = (a > RMT_MAX_TICKS) ? RMT_MAX_TICKS : a;
+            uint32_t const d = (RMT_MAX_TICKS < a) ? RMT_MAX_TICKS : a;
             if ( !have0 )
             {
                 d0    = d;
@@ -1338,7 +1338,7 @@ static kode_status_t tx_tune(cc_t *c, uint32_t hz)
         return KODE_IO_ERROR;
     }
     kode_status_t const st = take_leg(c, hz);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -1357,13 +1357,13 @@ static kode_status_t tx_wait(rmt_channel_handle_t chan, uint32_t total_ms)
     uint32_t waited = 0U;
     while ( waited < total_ms )
     {
-        uint32_t const  step = ((total_ms - waited) < TX_STEP_MS) ? (total_ms - waited) : TX_STEP_MS;
+        uint32_t const  step = (TX_STEP_MS > (total_ms - waited)) ? (total_ms - waited) : TX_STEP_MS;
         esp_err_t const e    = rmt_tx_wait_all_done(chan, (int)step);
-        if ( e == ESP_OK )
+        if ( ESP_OK == e )
         {
             return KODE_OK;
         }
-        if ( (e != ESP_ERR_TIMEOUT) || s_abort )
+        if ( (ESP_ERR_TIMEOUT != e) || s_abort )
         {
             return KODE_IO_ERROR;
         }
@@ -1406,14 +1406,14 @@ static kode_status_t tx_play(const cc_t *c, const rmt_symbol_word_t *sym, size_t
         (void)cc_strobe(c, STB_SIDLE);
         return KODE_IO_ERROR;
     }
-    if ( rmt_new_tx_channel(&ch, &chan) != ESP_OK )
+    if ( ESP_OK != rmt_new_tx_channel(&ch, &chan) )
     {
         (void)cc_strobe(c, STB_SIDLE);
         return KODE_ERROR;
     }
-    if ( rmt_new_copy_encoder(&ec, &enc) != ESP_OK || rmt_enable(chan) != ESP_OK )
+    if ( (ESP_OK != rmt_new_copy_encoder(&ec, &enc)) || (ESP_OK != rmt_enable(chan)) )
     {
-        if ( enc != NULL )
+        if ( NULL != enc )
         {
             (void)rmt_del_encoder(enc);
         }
@@ -1423,13 +1423,13 @@ static kode_status_t tx_play(const cc_t *c, const rmt_symbol_word_t *sym, size_t
     }
     kode_status_t               st = KODE_OK;
     rmt_transmit_config_t const tc = { .loop_count = 0 };
-    for ( uint8_t r = 0U; (r < repeats) && (st == KODE_OK); r++ )
+    for ( uint8_t r = 0U; (r < repeats) && (KODE_OK == st); r++ )
     {
         if ( s_abort )
         {
             st = KODE_IO_ERROR;     /* between two repeats */
         }
-        else if ( rmt_transmit(chan, enc, sym, ns * sizeof(sym[0]), &tc) != ESP_OK )
+        else if ( ESP_OK != rmt_transmit(chan, enc, sym, ns * sizeof(sym[0]), &tc) )
         {
             st = KODE_IO_ERROR;
         }
@@ -1440,7 +1440,7 @@ static kode_status_t tx_play(const cc_t *c, const rmt_symbol_word_t *sym, size_t
     }
     /* The carrier ends with SIDLE, whatever the RMT is still clocking out:
      * before the channel is stopped, so that a send cut short is off at once. */
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         (void)cc_strobe(c, STB_SIDLE);
     }
@@ -1454,30 +1454,30 @@ static kode_status_t tx_play(const cc_t *c, const rmt_symbol_word_t *sym, size_t
 kode_status_t fck_drv_cc1101_send(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t hz,
                                   const int32_t *runs, size_t n, uint8_t repeats)
 {
-    if ( s_abort || hw == NULL || runs == NULL || n == 0U || n > FCK_DRV_CC1101_SEND_RUNS_MAX || repeats == 0U || repeats > FCK_DRV_CC1101_SEND_REPEATS_MAX || !fck_drv_subghz_scan_may_transmit(hz) || !leg_open(tca, hz) || !fck_drv_subghz_scan_send_fits(fck_drv_subghz_scan_on_air_us(runs, n, repeats)) )
+    if ( s_abort || (NULL == hw) || (NULL == runs) || (0U == n) || (FCK_DRV_CC1101_SEND_RUNS_MAX < n) || (0U == repeats) || (FCK_DRV_CC1101_SEND_REPEATS_MAX < repeats) || !fck_drv_subghz_scan_may_transmit(hz) || !leg_open(tca, hz) || !fck_drv_subghz_scan_send_fits(fck_drv_subghz_scan_on_air_us(runs, n, repeats)) )
     {
         return KODE_DENIED;
     }
     uint32_t     ms     = 0U;
     size_t const halves = tx_halves(runs, n, &ms);
-    if ( halves == 0U )
+    if ( 0U == halves )
     {
         return KODE_DENIED;
     }
     size_t const             cap = (halves / 2U) + 1U;
     rmt_symbol_word_t *const sym =
         heap_caps_malloc(cap * sizeof(rmt_symbol_word_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    if ( sym == NULL )
+    if ( NULL == sym )
     {
         return KODE_NO_RESOURCES;
     }
     size_t const  ns = tx_fill(runs, n, sym, cap);
     cc_t          c;
-    kode_status_t st = (ns == 0U) ? KODE_DENIED : listen_open(&c, hw, tca);
-    if ( ns != 0U && st == KODE_OK )
+    kode_status_t st = (0U == ns) ? KODE_DENIED : listen_open(&c, hw, tca);
+    if ( (0U != ns) && (KODE_OK == st) )
     {
         st = tx_tune(&c, hz);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             st = tx_play(&c, sym, ns, ms, repeats);
         }
@@ -1498,7 +1498,7 @@ static volatile uint32_t s_listen_hz;
 
 void fck_drv_cc1101_listen_start(fck_drv_cc1101_listen_t *l, uint32_t hz)
 {
-    if ( l != NULL )
+    if ( NULL != l )
     {
         *l = (fck_drv_cc1101_listen_t){ .hold = fck_drv_subghz_scan_hold_start(hz) };
     }
@@ -1514,16 +1514,16 @@ uint32_t fck_drv_cc1101_listen_now(void)
 static int16_t loudest(const cc_t *c, uint32_t ms)
 {
     int16_t       best  = FCK_DRV_SUBGHZ_SCAN_NO_RECEIVE;
-    int64_t const end   = now_us() + (int64_t)ms * 1000;
+    int64_t const end   = now_us() + ((int64_t)ms * 1000);
     int64_t       yield = now_us();
     for ( int64_t t = yield; (t < end) && !s_abort; t = now_us() )
     {
         int16_t const v = rssi_half(c);
-        if ( v >= FCK_DRV_OOK_BOGUS_HALF && v > best )
+        if ( (FCK_DRV_OOK_BOGUS_HALF <= v) && (v > best) )
         {
             best = v;
         }
-        if ( t - yield >= YIELD_US )
+        if ( YIELD_US <= (t - yield) )
         {
             vTaskDelay(1);
             yield = now_us();
@@ -1547,7 +1547,7 @@ static kode_status_t hear(cc_t *c, fck_drv_cc1101_listen_t *l, size_t k, uint32_
     *decoded         = false;
     s_listen_hz      = hz;
     kode_status_t st = ook_tune(c, hz);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -1555,21 +1555,21 @@ static kode_status_t hear(cc_t *c, fck_drv_cc1101_listen_t *l, size_t k, uint32_
     if ( !l->known[k] )
     {
         int16_t v[FLOOR_READS];
-        for ( size_t i = 0U; i < FLOOR_READS; i++ )
+        for ( size_t i = 0U; FLOOR_READS > i; i++ )
         {
             v[i] = rssi_half(c);
             esp_rom_delay_us(FLOOR_GAP_US);
         }
         fck_drv_ook_floor_start(&noise_floor, v, FLOOR_READS);
     }
-    while ( *got == 0U && st == KODE_OK && wait_rise(c, &noise_floor, end, peak) )
+    while ( (0U == *got) && (KODE_OK == st) && wait_rise(c, &noise_floor, end, peak) )
     {
         *noise = fck_drv_ook_floor_half(&noise_floor);
         st     = capture(c, &noise_floor, edges, got, peak);
-        if ( st == KODE_OK && *got > 0U )
+        if ( (KODE_OK == st) && (0U < *got) )
         {
             fck_drv_ook_code_t code;
-            *decoded = fck_drv_ook_decode((const int32_t *)edges, *got, &code, 1U) > 0U;
+            *decoded = 0U < fck_drv_ook_decode((const int32_t *)edges, *got, &code, 1U);
             if ( !fck_drv_subghz_scan_worth(*got, *decoded) )
             {
                 *got = 0U;
@@ -1589,7 +1589,7 @@ static size_t stay(cc_t *c, const uint32_t *hops, size_t nh, size_t i, int16_t *
     size_t best = i;
     for ( size_t k = 0U; k < nh; k++ )
     {
-        if ( !fck_drv_subghz_scan_neighbours(hops[i], hops[k]) || !leg_open(c->tca, hops[k]) || ook_tune(c, hops[k]) != KODE_OK )
+        if ( !fck_drv_subghz_scan_neighbours(hops[i], hops[k]) || !leg_open(c->tca, hops[k]) || (KODE_OK != ook_tune(c, hops[k])) )
         {
             continue;
         }
@@ -1608,7 +1608,7 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
                                     fck_drv_cc1101_listen_t *l, uint32_t ms, int32_t *runs, size_t cap,
                                     size_t *n, fck_drv_cc1101_heard_t *heard)
 {
-    if ( hw == NULL || l == NULL || runs == NULL || cap == 0U || n == NULL || heard == NULL || (!l->hold.hops && (!fck_drv_cc1101_tunes(l->hold.hz) || !leg_open(tca, l->hold.hz))) )
+    if ( (NULL == hw) || (NULL == l) || (NULL == runs) || (0U == cap) || (NULL == n) || (NULL == heard) || (!l->hold.hops && (!fck_drv_cc1101_tunes(l->hold.hz) || !leg_open(tca, l->hold.hz))) )
     {
         return KODE_DENIED;
     }
@@ -1617,13 +1617,13 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
         return KODE_ERROR;
     }
     uint32_t *const edges = edges_take();
-    if ( edges == NULL )
+    if ( NULL == edges )
     {
         return KODE_NO_RESOURCES;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         heap_caps_free(edges);
         return st;
@@ -1635,28 +1635,28 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
     int16_t                 peak    = 0;
     int16_t                 noise   = 0;
     bool                    decoded = false;
-    int64_t const           end     = now_us() + (int64_t)ms * 1000;
-    bool const              exp     = (tca != NULL);
+    int64_t const           end     = now_us() + ((int64_t)ms * 1000);
+    bool const              exp     = (NULL != tca);
     fck_drv_subghz_scan_hold_check(&w.hold, now_us(), exp);
-    if ( w.hold.hz != 0U )
+    if ( 0U != w.hold.hz )
     {
         /* Held on one frequency: to the read's end, or the hold's first. */
         st = hear(&c, &w, FIXED, w.hold.hz, fck_drv_subghz_scan_hold_end(&w.hold, end), edges, &got,
                   &peak, &noise, &decoded);
-        if ( st == KODE_OK && got > 0U )
+        if ( (KODE_OK == st) && (0U < got) )
         {
             out = (fck_drv_cc1101_heard_t){ .heard = true, .hz = w.hold.hz, .half = peak, .noise_half = noise };
             fck_drv_subghz_scan_hold_heard(&w.hold, w.hold.hz, decoded, now_us());
         }
         fck_drv_subghz_scan_hold_check(&w.hold, now_us(), exp);
     }
-    if ( w.hold.hz == 0U )
+    if ( 0U == w.hold.hz )
     {
         /* Hopping: from the start, or for what is left of a read whose hold
          * ended in it. */
         size_t                nh   = 0U;
         const uint32_t *const hops = fck_drv_subghz_scan_hops(&nh);
-        while ( st == KODE_OK && got == 0U && now_us() < end && !s_abort )
+        while ( (KODE_OK == st) && (0U == got) && (now_us() < end) && !s_abort )
         {
             size_t const i = w.next;
             w.next         = (i + 1U) % nh;
@@ -1664,10 +1664,10 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
             {
                 continue;   /* SW0 off its rest, with the GNSS receiver on the bus */
             }
-            int64_t const window = now_us() + (int64_t)FCK_DRV_SUBGHZ_SCAN_HOP_MS * 1000;
+            int64_t const window = now_us() + ((int64_t)FCK_DRV_SUBGHZ_SCAN_HOP_MS * 1000);
             st                   = hear(&c, &w, i, hops[i], (window < end) ? window : end, edges, &got, &peak, &noise,
                                         &decoded);
-            if ( st != KODE_OK || got == 0U )
+            if ( (KODE_OK != st) || (0U == got) )
             {
                 continue;
             }
@@ -1690,7 +1690,7 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
     }
     s_listen_hz = 0U;
     st          = listen_close(&c, st);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         size_t const k = (got < cap) ? got : cap;
         (void)memcpy(runs, edges, k * sizeof(int32_t));
@@ -1716,7 +1716,7 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
 static uint8_t fifo_count(const cc_t *c, uint8_t reg)
 {
     uint8_t a = cc_status(c, reg);
-    for ( unsigned i = 0U; i < 8U; i++ )
+    for ( unsigned i = 0U; 8U > i; i++ )
     {
         uint8_t const b = cc_status(c, reg);
         if ( a == b )
@@ -1738,7 +1738,7 @@ static bool fifo_read(const cc_t *c, uint8_t *out, size_t n)
     uint8_t tx[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX + 3U] = { 0 };
     uint8_t rx[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX + 3U];
     tx[0] = (uint8_t)(REG_FIFO | HDR_READ_BURST);
-    if ( n + 1U > sizeof(tx) || !cc_begin(c) )
+    if ( ((n + 1U) > sizeof(tx)) || !cc_begin(c) )
     {
         return false;
     }
@@ -1790,7 +1790,7 @@ static kode_status_t packet_tune(cc_t *c, uint32_t hz, const fck_drv_subghz_mode
         return KODE_IO_ERROR;
     }
     kode_status_t const st = take_leg(c, hz);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -1803,34 +1803,34 @@ kode_status_t fck_drv_cc1101_packets(const fck_drv_pins_t *hw, fck_drv_tca6408a_
                                      fck_drv_cc1101_packet_t *out, size_t cap, size_t *got)
 {
     fck_drv_subghz_modem_registers_t r;
-    if ( hw == NULL || modem == NULL || out == NULL || cap == 0U || got == NULL || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) || !fck_drv_subghz_modem_registers(modem, &r) )
+    if ( (NULL == hw) || (NULL == modem) || (NULL == out) || (0U == cap) || (NULL == got) || !fck_drv_cc1101_tunes(hz) || !leg_open(tca, hz) || !fck_drv_subghz_modem_registers(modem, &r) )
     {
         return KODE_DENIED;
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
     size_t const  len   = modem->length;
     size_t        k     = 0U;
-    int64_t const end   = now_us() + (int64_t)ms * 1000;
+    int64_t const end   = now_us() + ((int64_t)ms * 1000);
     int64_t       yield = now_us();
     st                  = packet_tune(&c, hz, &r);
-    for ( int64_t t = now_us(); st == KODE_OK && k < cap && t < end && !s_abort; t = now_us() )
+    for ( int64_t t = now_us(); (KODE_OK == st) && (k < cap) && (t < end) && !s_abort; t = now_us() )
     {
         uint8_t const m = marc(&c);
-        if ( m == MARC_RX_OVERFLOW )
+        if ( MARC_RX_OVERFLOW == m )
         {
             st = rearm(&c) ? KODE_OK : KODE_IO_ERROR;
         }
-        else if ( m == MARC_IDLE )
+        else if ( MARC_IDLE == m )
         {
             /* RXOFF_MODE IDLE: a packet ended. Shorter than one is a sync
              * word found in noise, cut short; it is dropped. */
             uint8_t buf[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX + 2U];
-            if ( rx_bytes(&c) >= len + 2U && fifo_read(&c, buf, len + 2U) )
+            if ( (rx_bytes(&c) >= (len + 2U)) && fifo_read(&c, buf, len + 2U) )
             {
                 fck_drv_cc1101_packet_t *const p = &out[k];
                 (void)memcpy(p->bytes, buf, len);
@@ -1845,7 +1845,7 @@ kode_status_t fck_drv_cc1101_packets(const fck_drv_pins_t *hw, fck_drv_tca6408a_
         {
             /* Receiving, or between states: nothing to read yet. */
         }
-        if ( t - yield >= YIELD_US )
+        if ( YIELD_US <= (t - yield) )
         {
             vTaskDelay(1);
             yield = now_us();
@@ -1856,7 +1856,7 @@ kode_status_t fck_drv_cc1101_packets(const fck_drv_pins_t *hw, fck_drv_tca6408a_
         }
     }
     st = listen_close(&c, st);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         *got = k;
     }
@@ -1882,7 +1882,7 @@ static bool fifo_write(const cc_t *c, const uint8_t *bytes, size_t n)
 {
     uint8_t tx[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX + 1U];
     uint8_t rx[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX + 1U];
-    if ( (n == 0U) || (n > FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX) )
+    if ( (0U == n) || (FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX < n) )
     {
         return false;
     }
@@ -1909,7 +1909,7 @@ static kode_status_t packet_tx_tune(cc_t *c, uint32_t hz, const fck_drv_subghz_m
         return KODE_IO_ERROR;
     }
     kode_status_t const st = take_leg(c, hz);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -1938,21 +1938,21 @@ static kode_status_t packet_tx_once(const cc_t *c, const uint8_t *bytes, size_t 
     }
     int64_t const start = now_us();
     uint8_t       m     = marc(c);
-    while ( (m == MARC_IDLE) && ((now_us() - start) < (int64_t)TX_WAIT_US) )
+    while ( (MARC_IDLE == m) && ((int64_t)TX_WAIT_US > (now_us() - start)) )
     {
         esp_rom_delay_us(MARC_POLL_US);
         m = marc(c);
     }
-    if ( m == MARC_IDLE )
+    if ( MARC_IDLE == m )
     {
         (void)cc_strobe(c, STB_SFTX);
         return KODE_IO_ERROR;
     }
     int64_t const end   = start + (int64_t)air_us + ((int64_t)PACKET_SLACK_MS * 1000);
     int64_t       yield = start;
-    while ( (m != MARC_IDLE) && (m != MARC_TX_UNDERFLOW) && (now_us() < end) && !s_abort )
+    while ( (MARC_IDLE != m) && (MARC_TX_UNDERFLOW != m) && (now_us() < end) && !s_abort )
     {
-        if ( (now_us() - yield) >= YIELD_US )
+        if ( YIELD_US <= (now_us() - yield) )
         {
             vTaskDelay(1);
             yield = now_us();
@@ -1964,18 +1964,18 @@ static kode_status_t packet_tx_once(const cc_t *c, const uint8_t *bytes, size_t 
         m = marc(c);
     }
     kode_status_t st = KODE_OK;
-    if ( m == MARC_TX_UNDERFLOW )
+    if ( MARC_TX_UNDERFLOW == m )
     {
         (void)cc_strobe(c, STB_SFTX);
         st = KODE_IO_ERROR;
     }
-    else if ( m != MARC_IDLE )
+    else if ( MARC_IDLE != m )
     {
         idle(c);   /* SFTX only in IDLE or on the underflow */
         (void)cc_strobe(c, STB_SFTX);
         st = s_abort ? KODE_IO_ERROR : KODE_TIMEOUT;     /* cut short, or never ended */
     }
-    else if ( fifo_count(c, STA_TXBYTES) != 0U )
+    else if ( 0U != fifo_count(c, STA_TXBYTES) )
     {
         (void)cc_strobe(c, STB_SFTX);
         st = KODE_IO_ERROR;
@@ -1993,21 +1993,21 @@ kode_status_t fck_drv_cc1101_packet_send(const fck_drv_pins_t *hw, fck_drv_tca64
 {
     fck_drv_subghz_modem_registers_t r;
     uint32_t                         air_us = 0U;
-    if ( s_abort || (hw == NULL) || (modem == NULL) || (bytes == NULL) || (length == 0U) || (length != modem->length) || (repeats == 0U) || (repeats > FCK_DRV_CC1101_SEND_REPEATS_MAX) || !fck_drv_subghz_scan_may_transmit(hz) || !fck_drv_subghz_modem_may_transmit(modem, hz) || !leg_open(tca, hz) || !fck_drv_subghz_modem_registers(modem, &r) || !fck_drv_subghz_modem_air_time_us(modem, &air_us) || !fck_drv_subghz_scan_send_fits((uint64_t)air_us * repeats) )
+    if ( s_abort || (NULL == hw) || (NULL == modem) || (NULL == bytes) || (0U == length) || (length != modem->length) || (0U == repeats) || (FCK_DRV_CC1101_SEND_REPEATS_MAX < repeats) || !fck_drv_subghz_scan_may_transmit(hz) || !fck_drv_subghz_modem_may_transmit(modem, hz) || !leg_open(tca, hz) || !fck_drv_subghz_modem_registers(modem, &r) || !fck_drv_subghz_modem_air_time_us(modem, &air_us) || !fck_drv_subghz_scan_send_fits((uint64_t)air_us * repeats) )
     {
         return KODE_DENIED;   /* KODE_DENIED only before the chip is opened: never charged */
     }
     cc_t          c;
     kode_status_t st = listen_open(&c, hw, tca);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
     st = packet_tx_tune(&c, hz, &r);
-    for ( uint8_t i = 0U; (st == KODE_OK) && (i < repeats); i++ )
+    for ( uint8_t i = 0U; (KODE_OK == st) && (i < repeats); i++ )
     {
-        st = (s_abort && (i > 0U)) ? KODE_IO_ERROR : packet_tx_once(&c, bytes, length, air_us);
-        if ( (st == KODE_OK) && ((i + 1U) < repeats) )
+        st = (s_abort && (0U < i)) ? KODE_IO_ERROR : packet_tx_once(&c, bytes, length, air_us);
+        if ( (KODE_OK == st) && ((i + 1U) < repeats) )
         {
             vTaskDelay(pdMS_TO_TICKS(PACKET_PAUSE_MS));   /* the worker's core is free meanwhile */
         }

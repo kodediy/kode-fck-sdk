@@ -342,24 +342,24 @@ static kode_status_t door_take(QActive *me, door_t door)
     kode_status_t st = KODE_NO_RESOURCES;
     taskENTER_CRITICAL(&s_mux);
     int free_slot = -1;
-    for ( size_t i = 0U; i < FCK_SYS_ASKERS_MAX; i++ )
+    for ( size_t i = 0U; FCK_SYS_ASKERS_MAX > i; i++ )
     {
         if ( s_asker[i].me == me )
         {
-            st = ((s_asker[i].open & (1U << (unsigned)door)) != 0U) ? KODE_DENIED : KODE_OK;
-            if ( st == KODE_OK )
+            st = (0U != (s_asker[i].open & (1U << (unsigned)door))) ? KODE_DENIED : KODE_OK;
+            if ( KODE_OK == st )
             {
                 s_asker[i].open |= (uint16_t)(1U << (unsigned)door);
             }
             free_slot = -2;
             break;
         }
-        if ( s_asker[i].me == NULL && free_slot == -1 )
+        if ( (NULL == s_asker[i].me) && (-1 == free_slot) )
         {
             free_slot = (int)i;
         }
     }
-    if ( free_slot >= 0 )
+    if ( 0 <= free_slot )
     {
         s_asker[free_slot].me   = me;
         s_asker[free_slot].open = (uint16_t)(1U << (unsigned)door);
@@ -372,12 +372,12 @@ static kode_status_t door_take(QActive *me, door_t door)
 static void door_give(QActive *me, door_t door)
 {
     taskENTER_CRITICAL(&s_mux);
-    for ( size_t i = 0U; i < FCK_SYS_ASKERS_MAX; i++ )
+    for ( size_t i = 0U; FCK_SYS_ASKERS_MAX > i; i++ )
     {
         if ( s_asker[i].me == me )
         {
             s_asker[i].open &= (uint16_t)~(1U << (unsigned)door);
-            if ( s_asker[i].open == 0U )
+            if ( 0U == s_asker[i].open )
             {
                 s_asker[i].me = NULL;
             }
@@ -395,10 +395,10 @@ static void answer(const req_t *r, kode_status_t rc, fck_why_t why, uint32_t cou
     QSignal const signal = KIND[r->kind].signal;
     /* Free again before the answer, so that the handler may ask again. */
     door_give(r->me, KIND[r->kind].door);
-    for ( unsigned i = 0U; i < ANSWER_TRIES; i++ )
+    for ( unsigned i = 0U; ANSWER_TRIES > i; i++ )
     {
         fck_sys_answer_t *const e = Q_NEW_X(fck_sys_answer_t, 0U, signal);
-        if ( e != NULL )
+        if ( NULL != e )
         {
             e->rc    = rc;
             e->why   = why;
@@ -411,7 +411,7 @@ static void answer(const req_t *r, kode_status_t rc, fck_why_t why, uint32_t cou
                 return;
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(ANSWER_STEP_MS) > 0U ? pdMS_TO_TICKS(ANSWER_STEP_MS) : 1U);
+        vTaskDelay(0U < pdMS_TO_TICKS(ANSWER_STEP_MS) ? pdMS_TO_TICKS(ANSWER_STEP_MS) : 1U);
     }
     KLOG_E(TAG, "an answer (signal %u) found no event block or no room in the asker's queue for 1 s: lost. "
                 "The queue must hold one slot per door open (fck_sys.h, queue depth)",
@@ -423,7 +423,7 @@ static void answer(const req_t *r, kode_status_t rc, fck_why_t why, uint32_t cou
 static bool post_wifi_entry(QActive *me, uint16_t index, const fck_wifi_network_t *n)
 {
     fck_sys_wifi_entry_t *const e = Q_NEW_X(fck_sys_wifi_entry_t, POOL_MARGIN, FCK_WIFI_SCAN_ENTRY_SIG);
-    if ( e == NULL )
+    if ( NULL == e )
     {
         return false;
     }
@@ -435,7 +435,7 @@ static bool post_wifi_entry(QActive *me, uint16_t index, const fck_wifi_network_
 static bool post_ble_entry(QActive *me, uint16_t index, const fck_ble_device_t *d)
 {
     fck_sys_ble_entry_t *const e = Q_NEW_X(fck_sys_ble_entry_t, POOL_MARGIN, FCK_BLE_SCAN_ENTRY_SIG);
-    if ( e == NULL )
+    if ( NULL == e )
     {
         return false;
     }
@@ -474,7 +474,7 @@ static bool news_sink(fck_aos_event_t ev, uint32_t arg, void *ctx)
             break;
         case FCK_AOS_EVENT_SEND_CANCELLED:
             signal = FCK_SEND_CANCELLED_SIG;
-            value  = (arg == FCK_AOS_CANCEL_CALL) ? FCK_CANCEL_CALL : FCK_CANCEL_LEAVING;
+            value  = (FCK_AOS_CANCEL_CALL == arg) ? FCK_CANCEL_CALL : FCK_CANCEL_LEAVING;
             break;
         default:
             return true;
@@ -484,14 +484,14 @@ static bool news_sink(fck_aos_event_t ev, uint32_t arg, void *ctx)
     (void)memcpy(to, s_subscriber, sizeof(to));
     taskEXIT_CRITICAL(&s_mux);
     bool all = true;
-    for ( size_t i = 0U; i < FCK_SUBSCRIBERS_MAX; i++ )
+    for ( size_t i = 0U; FCK_SUBSCRIBERS_MAX > i; i++ )
     {
-        if ( to[i] == NULL )
+        if ( NULL == to[i] )
         {
             continue;
         }
         fck_sys_news_t *const e = Q_NEW_X(fck_sys_news_t, POOL_MARGIN, signal);
-        if ( e == NULL )
+        if ( NULL == e )
         {
             all = false;
             continue;
@@ -519,7 +519,7 @@ typedef struct
 static void reply_put(reply_t *r, const char *text)
 {
     size_t const len  = strlen(text);
-    size_t const room = (r->cap > r->n + 1U) ? (r->cap - r->n - 1U) : 0U;
+    size_t const room = (r->cap > (r->n + 1U)) ? (r->cap - r->n - 1U) : 0U;
     size_t const k    = (len < room) ? len : room;
     (void)memcpy(&r->buf[r->n], text, k);
     r->n += k;
@@ -541,10 +541,10 @@ static void on_reply_line(void *ctx, const fck_line_t *line)
 
 static void exec_scan_entries(req_t *r, kode_status_t *st, uint32_t *count, int32_t *value)
 {
-    if ( r->kind == K_WIFI_SCAN )
+    if ( K_WIFI_SCAN == r->kind )
     {
         fck_wifi_network_t *const list = malloc(FCK_WIFI_NETWORK_MAX * sizeof(list[0]));
-        if ( list == NULL )
+        if ( NULL == list )
         {
             *st = KODE_NO_RESOURCES;
             fck_aos_error_set_for(*st, "no memory for the scan's list");
@@ -552,7 +552,7 @@ static void exec_scan_entries(req_t *r, kode_status_t *st, uint32_t *count, int3
         }
         size_t n = 0U;
         *st      = fck_core_wifi_scan(r->a.wifi.band, list, FCK_WIFI_NETWORK_MAX, &n);
-        if ( *st == KODE_OK )
+        if ( KODE_OK == *st )
         {
             int32_t lost = 0;
             for ( size_t i = 0U; i < n; i++ )
@@ -570,7 +570,7 @@ static void exec_scan_entries(req_t *r, kode_status_t *st, uint32_t *count, int3
     else
     {
         fck_ble_device_t *const list = malloc(FCK_BLE_DEVICE_MAX * sizeof(list[0]));
-        if ( list == NULL )
+        if ( NULL == list )
         {
             *st = KODE_NO_RESOURCES;
             fck_aos_error_set_for(*st, "no memory for the scan's list");
@@ -578,7 +578,7 @@ static void exec_scan_entries(req_t *r, kode_status_t *st, uint32_t *count, int3
         }
         size_t n = 0U;
         *st      = fck_core_ble_scan(r->a.ble.duration_s, list, FCK_BLE_DEVICE_MAX, &n);
-        if ( *st == KODE_OK )
+        if ( KODE_OK == *st )
         {
             int32_t lost = 0;
             for ( size_t i = 0U; i < n; i++ )
@@ -603,14 +603,14 @@ static kode_status_t exec_run(req_t *r, uint32_t *count, int32_t *value, uint32_
     {
         case K_COMMAND: {
             reply_t reply = { .buf = r->a.command.reply, .cap = r->a.command.cap };
-            if ( reply.buf != NULL && reply.cap > 0U )
+            if ( (NULL != reply.buf) && (0U < reply.cap) )
             {
                 reply.buf[0] = '\0';
             }
             int32_t rc = -1;
             st         = fck_core_command(r->a.command.chip, r->a.command.line,
                                           r->a.command.has_verb ? r->a.command.verb : NULL,
-                                          (reply.buf != NULL && reply.cap > 0U) ? on_reply_line : NULL, &reply,
+                                          ((NULL != reply.buf) && (0U < reply.cap)) ? on_reply_line : NULL, &reply,
                                           r->a.command.ms, &rc);
             *value     = rc;
             *count     = (uint32_t)reply.n;
@@ -718,7 +718,7 @@ static void execute(req_t *r)
          * command's reply is NUL-terminated all the same, as fck_sys_command() promises. */
         st = KODE_DENIED;
         fck_aos_error_set_for(st, "cancelled by fck_cancel()");
-        if ( (r->kind == K_COMMAND) && (r->a.command.reply != NULL) && (r->a.command.cap > 0U) )
+        if ( (K_COMMAND == r->kind) && (NULL != r->a.command.reply) && (0U < r->a.command.cap) )
         {
             r->a.command.reply[0] = '\0';
         }
@@ -728,10 +728,10 @@ static void execute(req_t *r)
         st = exec_run(r, &count, &value, &flags);
     }
     fck_why_t why = FCK_WHY_NONE;
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         why = (fck_why_t)fck_aos_error_why();
-        if ( why == FCK_WHY_NONE )
+        if ( FCK_WHY_NONE == why )
         {
             why = FCK_WHY_REFUSED;
         }
@@ -745,7 +745,7 @@ static void executor_task(void *arg)
     for ( ;; )
     {
         req_t *r = NULL;
-        if ( xQueueReceive(s_queue, &r, pdMS_TO_TICKS(POLL_MS)) != pdTRUE || r == NULL )
+        if ( (xQueueReceive(s_queue, &r, pdMS_TO_TICKS(POLL_MS)) != pdTRUE) || (NULL == r) )
         {
             continue;
         }
@@ -765,7 +765,7 @@ static void end_task(void *arg)
         }
         bool const          was = fck_aos_present();
         kode_status_t const st  = fck_core_end();
-        if ( st != KODE_OK )
+        if ( KODE_OK != st )
         {
             /* fck_sys_end() has returned already: the log is where its failure is told. */
             KLOG_E(TAG, "fck_sys_end(): the end failed (status %d): %s", (int)st, fck_aos_error());
@@ -792,7 +792,7 @@ static void end_task(void *arg)
 static kode_status_t tasks_ready(void)
 {
     taskENTER_CRITICAL(&s_mux);
-    bool const mine = !s_tasks_making && (s_executors < EXECUTORS);
+    bool const mine = !s_tasks_making && (EXECUTORS > s_executors);
     if ( mine )
     {
         s_tasks_making = true;
@@ -801,18 +801,18 @@ static kode_status_t tasks_ready(void)
     if ( mine )
     {
         bool ok = true;
-        if ( s_queue == NULL )
+        if ( NULL == s_queue )
         {
             QueueHandle_t const q = xQueueCreate(FCK_SYS_QUEUE, sizeof(req_t *));
             taskENTER_CRITICAL(&s_mux);
             s_queue = q;
             taskEXIT_CRITICAL(&s_mux);
-            ok = (q != NULL);
+            ok = (NULL != q);
         }
         taskENTER_CRITICAL(&s_mux);
         unsigned made = s_executors;
         taskEXIT_CRITICAL(&s_mux);
-        while ( ok && (made < EXECUTORS) )
+        while ( ok && (EXECUTORS > made) )
         {
             ok = (xTaskCreate(executor_task, "fck_sys", EXECUTOR_STACK, NULL, EXECUTOR_PRIORITY, NULL) == pdPASS);
             if ( ok )
@@ -832,7 +832,7 @@ static kode_status_t tasks_ready(void)
         taskEXIT_CRITICAL(&s_mux);
     }
     taskENTER_CRITICAL(&s_mux);
-    bool const ready = (s_queue != NULL) && ((s_executors > 0U) || s_tasks_making);
+    bool const ready = (NULL != s_queue) && ((0U < s_executors) || s_tasks_making);
     taskEXIT_CRITICAL(&s_mux);
     return ready ? KODE_OK : KODE_NO_RESOURCES;
 }
@@ -844,7 +844,7 @@ static kode_status_t tasks_ready(void)
  * posting to it would reach QP's assert. */
 static bool asker_started(QActive const *who)
 {
-    return (who != NULL) && (who->prio != 0U) && (who->prio <= QF_MAX_ACTIVE);
+    return (NULL != who) && (0U != who->prio) && (QF_MAX_ACTIVE >= who->prio);
 }
 
 static bool began(void)
@@ -869,22 +869,22 @@ static req_t *request_new(kind_t kind, QActive *me, kode_status_t *st)
         fck_aos_error_set_for(*st, "fck_begin() has not run, or fck_end() was called");
         return NULL;
     }
-    if ( tasks_ready() != KODE_OK )
+    if ( KODE_OK != tasks_ready() )
     {
         *st = KODE_NO_RESOURCES;
         fck_aos_error_set_for(*st, "no memory for the requests' task and queue");
         return NULL;
     }
     *st = door_take(me, KIND[kind].door);
-    if ( *st != KODE_OK )
+    if ( KODE_OK != *st )
     {
-        fck_aos_error_set_for(*st, (*st == KODE_DENIED) ? "the door of this kind of request is busy"
+        fck_aos_error_set_for(*st, (KODE_DENIED == *st) ? "the door of this kind of request is busy"
                                                         : "FCK_SYS_ASKERS_MAX Active Objects hold a door already");
         return NULL;
     }
     /* cppcheck-suppress misra-c2012-21.3 ; the request, freed by the executor that answers it */
     req_t *const r = calloc(1U, sizeof(*r));
-    if ( r == NULL )
+    if ( NULL == r )
     {
         door_give(me, KIND[kind].door);
         *st = KODE_NO_RESOURCES;
@@ -918,7 +918,7 @@ static kode_status_t deny(const char *why)
 
 static bool chip_ok(fck_chip_t chip)
 {
-    return chip == FCK_C5 || chip == FCK_NRF;
+    return (FCK_C5 == chip) || (FCK_NRF == chip);
 }
 
 /* ---- Start and end -------------------------------------------------------------------------------- */
@@ -933,7 +933,7 @@ kode_status_t fck_sys_begin(void)
         return deny("fck_sys_end() is still under way: ask again when FCK_MODULE_LOST_SIG or a moment has passed");
     }
     kode_status_t const tasks = tasks_ready();
-    if ( tasks != KODE_OK )
+    if ( KODE_OK != tasks )
     {
         fck_aos_error_set_for(tasks, "no memory for the requests' task and queue");
         return tasks;
@@ -944,7 +944,7 @@ kode_status_t fck_sys_begin(void)
         s_sink_set = true;
     }
     kode_status_t const st = fck_core_begin();
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         fck_aos_error_ok();
     }
@@ -1015,19 +1015,19 @@ kode_status_t fck_sys_radio_sniff_tune(const fck_radio_sniff_config_t *cfg)
 kode_status_t fck_sys_command(QActive *me, fck_chip_t chip, const char *line, const char *verb,
                               uint32_t ms, char *reply, size_t reply_cap)
 {
-    if ( !chip_ok(chip) || line == NULL || strnlen(line, COMMAND_LINE_MAX) >= COMMAND_LINE_MAX || (verb != NULL && strnlen(verb, COMMAND_VERB_MAX) >= COMMAND_VERB_MAX) || (reply == NULL && reply_cap > 0U) )
+    if ( !chip_ok(chip) || (NULL == line) || (COMMAND_LINE_MAX <= strnlen(line, COMMAND_LINE_MAX)) || ((NULL != verb) && (COMMAND_VERB_MAX <= strnlen(verb, COMMAND_VERB_MAX))) || ((NULL == reply) && (0U < reply_cap)) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, line is NULL or 256 bytes or more, verb is 32 or more, or reply is NULL with a cap");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_COMMAND, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
     r->a.command.chip = chip;
     (void)strncpy(r->a.command.line, line, COMMAND_LINE_MAX - 1U);
-    if ( verb != NULL )
+    if ( NULL != verb )
     {
         (void)strncpy(r->a.command.verb, verb, COMMAND_VERB_MAX - 1U);
         r->a.command.has_verb = true;
@@ -1046,7 +1046,7 @@ kode_status_t fck_sys_reset(QActive *me, fck_chip_t chip)
     }
     kode_status_t st;
     req_t *const  r = request_new(K_RESET, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1062,7 +1062,7 @@ kode_status_t fck_sys_power(QActive *me, fck_chip_t chip, bool on)
     }
     kode_status_t st;
     req_t *const  r = request_new(K_POWER, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1073,13 +1073,13 @@ kode_status_t fck_sys_power(QActive *me, fck_chip_t chip, bool on)
 
 kode_status_t fck_sys_firmware(QActive *me, fck_chip_t chip, fck_firmware_t *out)
 {
-    if ( !chip_ok(chip) || out == NULL )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_FIRMWARE, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1091,13 +1091,13 @@ kode_status_t fck_sys_firmware(QActive *me, fck_chip_t chip, fck_firmware_t *out
 kode_status_t fck_sys_flash(QActive *me, fck_chip_t chip, const fck_image_t *img, size_t n,
                             fck_flash_report_t *rep)
 {
-    if ( !chip_ok(chip) || img == NULL || n == 0U )
+    if ( !chip_ok(chip) || (NULL == img) || (0U == n) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, img is NULL, or n is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_FLASH, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1110,13 +1110,13 @@ kode_status_t fck_sys_flash(QActive *me, fck_chip_t chip, const fck_image_t *img
 
 kode_status_t fck_sys_rescue_probe(QActive *me, fck_chip_t chip, fck_rescue_report_t *out)
 {
-    if ( !chip_ok(chip) || out == NULL )
+    if ( !chip_ok(chip) || (NULL == out) )
     {
         return deny("chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_RESCUE, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1129,7 +1129,7 @@ kode_status_t fck_sys_wifi_scan(QActive *me, fck_band_t band)
 {
     kode_status_t st;
     req_t *const  r = request_new(K_WIFI_SCAN, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1140,13 +1140,13 @@ kode_status_t fck_sys_wifi_scan(QActive *me, fck_band_t band)
 kode_status_t fck_sys_wifi_channels(QActive *me, fck_band_t band, uint16_t dwell_ms,
                                     fck_wifi_channel_t *out, size_t cap)
 {
-    if ( out == NULL || cap == 0U )
+    if ( (NULL == out) || (0U == cap) )
     {
         return deny("out is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_WIFI_CHANNELS, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1161,7 +1161,7 @@ kode_status_t fck_sys_ble_scan(QActive *me, uint8_t duration_s)
 {
     kode_status_t st;
     req_t *const  r = request_new(K_BLE_SCAN, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1173,26 +1173,26 @@ kode_status_t fck_sys_gnss_begin(QActive *me)
 {
     kode_status_t st;
     req_t *const  r = request_new(K_GNSS_BEGIN, me, &st);
-    return (r == NULL) ? st : request_send(r);
+    return (NULL == r) ? st : request_send(r);
 }
 
 kode_status_t fck_sys_gnss_end(QActive *me)
 {
     kode_status_t st;
     req_t *const  r = request_new(K_GNSS_END, me, &st);
-    return (r == NULL) ? st : request_send(r);
+    return (NULL == r) ? st : request_send(r);
 }
 
 kode_status_t fck_sys_radio_spectrum(QActive *me, uint16_t first_mhz, uint16_t last_mhz,
                                      uint32_t dwell_us, uint16_t sweeps, int8_t *dbm, size_t cap)
 {
-    if ( dbm == NULL || cap == 0U )
+    if ( (NULL == dbm) || (0U == cap) )
     {
         return deny("dbm is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_RADIO_SPECTRUM, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1208,13 +1208,13 @@ kode_status_t fck_sys_radio_spectrum(QActive *me, uint16_t first_mhz, uint16_t l
 kode_status_t fck_sys_radio_sniff(QActive *me, uint16_t mhz, uint32_t ms, int8_t rssi_min,
                                   fck_radio_frame_t *out, size_t cap, fck_radio_sniff_statistics_t *stats)
 {
-    if ( out == NULL || cap == 0U )
+    if ( (NULL == out) || (0U == cap) )
     {
         return deny("out is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_RADIO_SNIFF, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1230,13 +1230,13 @@ kode_status_t fck_sys_radio_sniff(QActive *me, uint16_t mhz, uint32_t ms, int8_t
 kode_status_t fck_sys_radio_ping(QActive *me, uint16_t count, uint16_t mhz, uint16_t gap_ms, int8_t dbm,
                                  fck_radio_ping_statistics_t *stats)
 {
-    if ( stats == NULL )
+    if ( NULL == stats )
     {
         return deny("stats is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_RADIO_PING, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1252,7 +1252,7 @@ kode_status_t fck_sys_radio_echo_start(QActive *me, uint16_t mhz, int8_t dbm)
 {
     kode_status_t st;
     req_t *const  r = request_new(K_ECHO_START, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1265,7 +1265,7 @@ kode_status_t fck_sys_radio_echo_stop(QActive *me, fck_radio_echo_statistics_t *
 {
     kode_status_t st;
     req_t *const  r = request_new(K_ECHO_STOP, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1275,13 +1275,13 @@ kode_status_t fck_sys_radio_echo_stop(QActive *me, fck_radio_echo_statistics_t *
 
 kode_status_t fck_sys_subghz_level(QActive *me, uint32_t hz, fck_subghz_bandwidth_t bw, int16_t *dbm)
 {
-    if ( dbm == NULL )
+    if ( NULL == dbm )
     {
         return deny("dbm is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_LEVEL, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1294,13 +1294,13 @@ kode_status_t fck_sys_subghz_level(QActive *me, uint32_t hz, fck_subghz_bandwidt
 kode_status_t fck_sys_subghz_spectrum(QActive *me, uint32_t first_hz, uint32_t step_hz, uint16_t count,
                                       fck_subghz_bandwidth_t bw, int16_t *dbm, size_t cap)
 {
-    if ( dbm == NULL || cap == 0U )
+    if ( (NULL == dbm) || (0U == cap) )
     {
         return deny("dbm is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_SPECTRUM, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1315,13 +1315,13 @@ kode_status_t fck_sys_subghz_spectrum(QActive *me, uint32_t first_hz, uint32_t s
 
 kode_status_t fck_sys_subghz_find(QActive *me, uint32_t ms, fck_subghz_hit_t *hit)
 {
-    if ( hit == NULL )
+    if ( NULL == hit )
     {
         return deny("hit is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_FIND, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1332,13 +1332,13 @@ kode_status_t fck_sys_subghz_find(QActive *me, uint32_t ms, fck_subghz_hit_t *hi
 
 kode_status_t fck_sys_subghz_capture(QActive *me, uint32_t hz, uint32_t ms, int32_t *us, size_t cap)
 {
-    if ( us == NULL || cap == 0U )
+    if ( (NULL == us) || (0U == cap) )
     {
         return deny("us is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_CAPTURE, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1353,13 +1353,13 @@ kode_status_t fck_sys_subghz_packet_receive(QActive *me, uint32_t hz,
                                             const fck_subghz_packet_settings_t *settings, uint32_t ms,
                                             fck_subghz_packet_t *packets, size_t cap)
 {
-    if ( settings == NULL || packets == NULL || cap == 0U )
+    if ( (NULL == settings) || (NULL == packets) || (0U == cap) )
     {
         return deny("settings or packets is NULL, or cap is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_PACKET_RECEIVE, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1373,13 +1373,13 @@ kode_status_t fck_sys_subghz_packet_receive(QActive *me, uint32_t hz,
 
 kode_status_t fck_sys_subghz_send_raw(QActive *me, uint32_t hz, const int32_t *us, size_t n, uint8_t repeats)
 {
-    if ( us == NULL || n == 0U )
+    if ( (NULL == us) || (0U == n) )
     {
         return deny("us is NULL, or n is 0");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_SEND_RAW, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1392,13 +1392,13 @@ kode_status_t fck_sys_subghz_send_raw(QActive *me, uint32_t hz, const int32_t *u
 
 kode_status_t fck_sys_subghz_send_code(QActive *me, uint32_t hz, const fck_subghz_code_t *code, uint8_t frames)
 {
-    if ( code == NULL )
+    if ( NULL == code )
     {
         return deny("code is NULL");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_SEND_CODE, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1411,13 +1411,13 @@ kode_status_t fck_sys_subghz_send_code(QActive *me, uint32_t hz, const fck_subgh
 kode_status_t fck_sys_subghz_packet_send(QActive *me, uint32_t hz, const fck_subghz_packet_settings_t *settings,
                                          const uint8_t *bytes, uint8_t length, uint8_t repeats)
 {
-    if ( settings == NULL || bytes == NULL || length == 0U || length > FCK_SUBGHZ_PACKET_MAX )
+    if ( (NULL == settings) || (NULL == bytes) || (0U == length) || (FCK_SUBGHZ_PACKET_MAX < length) )
     {
         return deny("settings or bytes is NULL, or length is 0 or above FCK_SUBGHZ_PACKET_MAX");
     }
     kode_status_t st;
     req_t *const  r = request_new(K_PACKET_SEND, me, &st);
-    if ( r == NULL )
+    if ( NULL == r )
     {
         return st;
     }
@@ -1496,7 +1496,7 @@ kode_status_t fck_sys_subscribe(QActive *me)
     kode_status_t st = KODE_NO_RESOURCES;
     taskENTER_CRITICAL(&s_mux);
     int free_slot = -1;
-    for ( size_t i = 0U; i < FCK_SUBSCRIBERS_MAX; i++ )
+    for ( size_t i = 0U; FCK_SUBSCRIBERS_MAX > i; i++ )
     {
         if ( s_subscriber[i] == me )
         {
@@ -1504,18 +1504,18 @@ kode_status_t fck_sys_subscribe(QActive *me)
             free_slot = -2;
             break;
         }
-        if ( s_subscriber[i] == NULL && free_slot == -1 )
+        if ( (NULL == s_subscriber[i]) && (-1 == free_slot) )
         {
             free_slot = (int)i;
         }
     }
-    if ( free_slot >= 0 )
+    if ( 0 <= free_slot )
     {
         s_subscriber[free_slot] = me;
         st                      = KODE_OK;
     }
     taskEXIT_CRITICAL(&s_mux);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         fck_aos_error_set_for(st, "FCK_SUBSCRIBERS_MAX Active Objects are subscribed already");
     }
@@ -1524,17 +1524,21 @@ kode_status_t fck_sys_subscribe(QActive *me)
         fck_aos_sink_set(FCK_AOS_SINK_NEWS, news_sink, NULL);
         s_sink_set = true;
     }
+    else
+    {
+        /* the sink is set already */
+    }
     return st;
 }
 
 kode_status_t fck_sys_unsubscribe(QActive *me)
 {
-    if ( me == NULL )
+    if ( NULL == me )
     {
         return deny("me is NULL");
     }
     taskENTER_CRITICAL(&s_mux);
-    for ( size_t i = 0U; i < FCK_SUBSCRIBERS_MAX; i++ )
+    for ( size_t i = 0U; FCK_SUBSCRIBERS_MAX > i; i++ )
     {
         if ( s_subscriber[i] == me )
         {

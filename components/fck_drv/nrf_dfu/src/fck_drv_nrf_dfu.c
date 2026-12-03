@@ -91,13 +91,13 @@ static void text_feed(const uint8_t *b, size_t n);
 static kode_status_t call(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 {
     size_t const n = fck_drv_smp_frame(&s.req, s.wire, sizeof(s.wire));
-    if ( n == 0U )
+    if ( 0U == n )
     {
         return KODE_DENIED;
     }
     fck_drv_uart_flush(io->uart);
     fck_drv_smp_receive_init(&s.rx);
-    if ( fck_drv_uart_write(io->uart, s.wire, n) != KODE_OK )
+    if ( KODE_OK != fck_drv_uart_write(io->uart, s.wire, n) )
     {
         return KODE_IO_ERROR;
     }
@@ -109,13 +109,13 @@ static kode_status_t call(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
         {
             return KODE_TIMEOUT;
         }
-        uint32_t const wait = (ms - gone < READ_SLICE_MS) ? ms - gone : READ_SLICE_MS;
+        uint32_t const wait = (READ_SLICE_MS > (ms - gone)) ? ms - gone : READ_SLICE_MS;
         size_t const   got  = fck_drv_uart_read_wait(io->uart, s.in, sizeof(s.in), wait);
         text_feed(s.in, got);
         for ( size_t k = 0U; k < got; k++ )
         {
             size_t const pn = fck_drv_smp_receive_byte(&s.rx, s.in[k], s.pkt, sizeof(s.pkt));
-            if ( pn != 0U && fck_drv_smp_parse(s.pkt, pn, &s.rsp) && fck_drv_smp_answers(&s.rsp, &s.req) )
+            if ( (0U != pn) && fck_drv_smp_parse(s.pkt, pn, &s.rsp) && fck_drv_smp_answers(&s.rsp, &s.req) )
             {
                 return KODE_OK;
             }
@@ -125,14 +125,14 @@ static kode_status_t call(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 
 static bool rc_ok(void)
 {
-    return !s.rsp.has_rc || s.rsp.rc == 0;
+    return !s.rsp.has_rc || (0 == s.rsp.rc);
 }
 
 /* KODE_OK when the answer came and says done; KODE_ERROR when it refused. */
 static kode_status_t call_ok(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 {
     kode_status_t const st = call(io, ms);
-    if ( st == KODE_OK && !rc_ok() )
+    if ( (KODE_OK == st) && !rc_ok() )
     {
         s.refused = s.rsp.rc;
         return KODE_ERROR;
@@ -144,7 +144,7 @@ static kode_status_t echo(const fck_drv_nrf_dfu_io_t *io)
 {
     (void)fck_drv_smp_request_echo(&s.req, s.seq++, ECHO_TEXT);
     kode_status_t const st = call_ok(io, ECHO_MS);
-    return (st == KODE_OK && strcmp(s.rsp.echo, ECHO_TEXT) != 0) ? KODE_ERROR : st;
+    return ((KODE_OK == st) && (0 != strcmp(s.rsp.echo, ECHO_TEXT))) ? KODE_ERROR : st;
 }
 
 static kode_status_t state(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
@@ -160,7 +160,7 @@ static kode_status_t state(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
  * an image, not MCUboot. */
 static bool list(const fck_drv_nrf_dfu_io_t *io)
 {
-    if ( state(io, STATE_MS) != KODE_OK )
+    if ( KODE_OK != state(io, STATE_MS) )
     {
         (void)memset(&s.rsp, 0, sizeof(s.rsp));
         return false;
@@ -179,12 +179,12 @@ static bool image_ok(const uint8_t *img, size_t len, const uint8_t **hash, size_
                    "the two-slot map's slot is the shorter one");
     rep->image = fck_drv_smp_image_check(img, len, FCK_BSP_NRF_SLOT0, FCK_BSP_NRF_IMAGE_MAX,
                                          FCK_BSP_NRF_RAM, FCK_BSP_NRF_RAM_SIZE);
-    if ( rep->image != FCK_DRV_SMP_IMAGE_FITS )
+    if ( FCK_DRV_SMP_IMAGE_FITS != rep->image )
     {
         return false;
     }
     rep->has_map = fck_drv_smp_image_map(img, len, &rep->map);
-    if ( rep->has_map && rep->map != FCK_BSP_NRF_IMAGE_START )
+    if ( rep->has_map && (FCK_BSP_NRF_IMAGE_START != rep->map) )
     {
         rep->image = FCK_DRV_SMP_IMAGE_MAP;
         return false;
@@ -206,14 +206,14 @@ static const fck_drv_smp_image_t *slot0_is(const fck_drv_smp_response_t *st, con
                                            size_t hash_len)
 {
     const fck_drv_smp_image_t *const i = fck_drv_smp_slot(st, 0);
-    return (i != NULL && i->hash_len == hash_len && memcmp(i->hash, hash, hash_len) == 0) ? i
-                                                                                          : NULL;
+    return ((NULL != i) && (i->hash_len == hash_len) && (0 == memcmp(i->hash, hash, hash_len))) ? i
+                                                                                                : NULL;
 }
 
 static void keep_version(char *dst, size_t cap, const fck_drv_smp_response_t *st)
 {
     const fck_drv_smp_image_t *const i = fck_drv_smp_slot(st, 0);
-    (void)strncpy(dst, (i != NULL) ? i->version : "", cap - 1U);
+    (void)strncpy(dst, (NULL != i) ? i->version : "", cap - 1U);
     dst[cap - 1U] = '\0';
 }
 
@@ -225,26 +225,26 @@ static kode_status_t upload(const fck_drv_nrf_dfu_io_t *io, const uint8_t *img, 
     while ( off < len )
     {
         size_t took;
-        if ( fck_drv_smp_request_upload(&s.req, s.seq++, img, len, off, &took) != KODE_OK )
+        if ( KODE_OK != fck_drv_smp_request_upload(&s.req, s.seq++, img, len, off, &took) )
         {
             return KODE_DENIED;
         }
-        kode_status_t const st = call(io, (off == 0U) ? FIRST_UPLOAD_MS : UPLOAD_MS);
-        if ( st == KODE_IO_ERROR )
+        kode_status_t const st = call(io, (0U == off) ? FIRST_UPLOAD_MS : UPLOAD_MS);
+        if ( KODE_IO_ERROR == st )
         {
             return st;
         }
-        bool const moved = st == KODE_OK && rc_ok() && s.rsp.has_off && s.rsp.off > off && s.rsp.off <= len;
+        bool const moved = (KODE_OK == st) && rc_ok() && s.rsp.has_off && (s.rsp.off > off) && (s.rsp.off <= len);
         if ( !moved )
         {
             /* A piece lost on the way, or an answer to it: the next one
              * goes again from where the server last said. */
-            if ( ++tries >= UPLOAD_TRIES )
+            if ( UPLOAD_TRIES <= ++tries )
             {
-                s.refused = (st == KODE_OK && s.rsp.has_rc) ? s.rsp.rc : -1;
-                return (st == KODE_OK) ? KODE_ERROR : st;
+                s.refused = ((KODE_OK == st) && s.rsp.has_rc) ? s.rsp.rc : -1;
+                return (KODE_OK == st) ? KODE_ERROR : st;
             }
-            if ( st == KODE_OK && rc_ok() && s.rsp.has_off && s.rsp.off < len )
+            if ( (KODE_OK == st) && rc_ok() && s.rsp.has_off && (s.rsp.off < len) )
             {
                 off = s.rsp.off;
             }
@@ -262,12 +262,12 @@ static kode_status_t pulse(const fck_drv_nrf_dfu_io_t *io)
     kode_status_t const st = fck_drv_tca6408a_mask(io->tca, P6_MASK, true, false);
     sleep_ms(RESET_PULSE_MS);
     kode_status_t const up = fck_drv_tca6408a_mask(io->tca, P6_MASK, false, true);
-    return (st == KODE_OK) ? up : st;
+    return (KODE_OK == st) ? up : st;
 }
 
 static bool line_taken(void)
 {
-    return (s.text != NULL) && (s.text->rep->line[0] != '\0');
+    return (NULL != s.text) && ('\0' != s.text->rep->line[0]);
 }
 
 /* Right after a reset: an echo every KNOCK_MS for up to @p for_ms, until
@@ -282,11 +282,11 @@ static kode_status_t knock(const fck_drv_nrf_dfu_io_t *io, uint32_t for_ms, bool
 {
     uint32_t const t0 = now_ms();
     kode_status_t  st = KODE_TIMEOUT;
-    while ( (st != KODE_OK) && ((now_ms() - t0) < for_ms) && !(stop_on_line && line_taken()) )
+    while ( (KODE_OK != st) && ((now_ms() - t0) < for_ms) && !(stop_on_line && line_taken()) )
     {
         (void)fck_drv_smp_request_echo(&s.req, s.seq++, ECHO_TEXT);
         st = call(io, KNOCK_MS);
-        if ( st == KODE_IO_ERROR )
+        if ( KODE_IO_ERROR == st )
         {
             break;
         }
@@ -300,12 +300,12 @@ static kode_status_t knock(const fck_drv_nrf_dfu_io_t *io, uint32_t for_ms, bool
 static kode_status_t mcuboot_reset(const fck_drv_nrf_dfu_io_t *io)
 {
     (void)fck_drv_smp_request_reset(&s.req, s.seq++);
-    return ((call(io, RESET_MS) == KODE_OK) || (pulse(io) == KODE_OK)) ? KODE_OK : KODE_IO_ERROR;
+    return ((KODE_OK == call(io, RESET_MS)) || (KODE_OK == pulse(io))) ? KODE_OK : KODE_IO_ERROR;
 }
 
 static void report_start(fck_drv_nrf_dfu_report_t *rep)
 {
-    memset(rep, 0, sizeof(*rep));
+    (void)memset(rep, 0, sizeof(*rep));
     rep->rc   = -1;
     rep->ms   = now_ms();
     s.refused = -1;
@@ -314,7 +314,7 @@ static void report_start(fck_drv_nrf_dfu_report_t *rep)
 static kode_status_t report_end(fck_drv_nrf_dfu_report_t *rep, fck_drv_nrf_dfu_step_t step,
                                 kode_status_t st)
 {
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         rep->failed = step;
         rep->rc     = s.refused;
@@ -328,22 +328,22 @@ static kode_status_t report_end(fck_drv_nrf_dfu_report_t *rep, fck_drv_nrf_dfu_s
 static kode_status_t loader_of(const fck_drv_nrf_dfu_io_t *io, fck_drv_smp_loader_t *out)
 {
     kode_status_t st = KODE_TIMEOUT;
-    for ( unsigned k = 0U; k < LOADER_TRIES; k++ )
+    for ( unsigned k = 0U; LOADER_TRIES > k; k++ )
     {
         st = echo(io);
-        if ( st == KODE_OK )
+        if ( KODE_OK == st )
         {
             *out = FCK_DRV_SMP_LOADER_HASH;
             return KODE_OK;
         }
-        if ( st == KODE_ERROR )
+        if ( KODE_ERROR == st )
         {
             /* It answered, and not with the echo: a loader without one. */
             *out      = FCK_DRV_SMP_LOADER_SIGNED;
             s.refused = -1;
             return KODE_OK;
         }
-        if ( st == KODE_IO_ERROR )
+        if ( KODE_IO_ERROR == st )
         {
             break;
         }
@@ -366,42 +366,42 @@ static bool started(const fck_drv_nrf_dfu_io_t *io, fck_drv_nrf_dfu_report_t *re
     s.text = NULL;
     _Static_assert(sizeof(rep->line) == sizeof(heard.line), "the report keeps the image's first line");
     (void)memcpy(rep->line, heard.line, sizeof(rep->line));
-    return (heard.line[0] != '\0') || heard.banner;
+    return ('\0' != heard.line[0]) || heard.banner;
 }
 
 kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint8_t *img, size_t len,
                                       fck_drv_nrf_dfu_report_t *rep)
 {
     fck_drv_nrf_dfu_report_t dummy;
-    rep = (rep != NULL) ? rep : &dummy;
+    rep = (NULL != rep) ? rep : &dummy;
     report_start(rep);
     const uint8_t *hash;
     size_t         hash_len;
-    if ( io == NULL || !image_ok(img, len, &hash, &hash_len, rep) )
+    if ( (NULL == io) || !image_ok(img, len, &hash, &hash_len, rep) )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_IMAGE, KODE_DENIED);
     }
-    if ( io->tca == NULL )
+    if ( NULL == io->tca )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_RESET, KODE_DENIED);
     }
     kode_status_t st = pulse(io);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_RESET, KODE_IO_ERROR);
     }
     rep->reset = true;
     uint32_t at_ms;
     st = knock(io, KNOCK_FOR_MS, false, &at_ms);
-    if ( st == KODE_IO_ERROR )
+    if ( KODE_IO_ERROR == st )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_SERVER, st);
     }
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_SERVER, KODE_TIMEOUT);
     }
-    if ( at_ms > WINDOW_MS )
+    if ( WINDOW_MS < at_ms )
     {
         /* Past MCUboot's window: the image answered, and MCUboot has gone. */
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_SERVER, KODE_ERROR);
@@ -415,19 +415,19 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_SERVER, KODE_ERROR);
     }
     keep_version(rep->before, sizeof(rep->before), &s.rsp);
-    bool const same = slot0_is(&s.rsp, hash, hash_len) != NULL;
+    bool const same = NULL != slot0_is(&s.rsp, hash, hash_len);
 
     /* Which MCUboot it is, before a byte is uploaded: an image it would not
      * boot would leave the nRF in recovery, with nothing to go back to. */
     st = loader_of(io, &rep->loader);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         (void)mcuboot_reset(io);
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_SERVER, st);
     }
     rep->loader_known = true;
-    bool const first  = (rep->loader == FCK_DRV_SMP_LOADER_SIGNED);
-    if ( !fck_drv_smp_image_suits(img, len, rep->loader) || (first && len > FCK_BSP_NRF_FIRST_IMAGE_MAX) )
+    bool const first  = (FCK_DRV_SMP_LOADER_SIGNED == rep->loader);
+    if ( !fck_drv_smp_image_suits(img, len, rep->loader) || (first && (FCK_BSP_NRF_FIRST_IMAGE_MAX < len)) )
     {
         rep->image = fck_drv_smp_image_suits(img, len, rep->loader) ? FCK_DRV_SMP_IMAGE_LARGER
                                                                     : FCK_DRV_SMP_IMAGE_LOADER;
@@ -442,9 +442,9 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
     else
     {
         st = upload(io, img, len, rep);
-        if ( st != KODE_OK )
+        if ( KODE_OK != st )
         {
-            if ( rep->written == 0U )
+            if ( 0U == rep->written )
             {
                 /* Not a byte taken: the slot was not touched, and MCUboot
                  * would stay in recovery for good. Let it go, to boot the
@@ -460,12 +460,12 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
          * that does not come within STATE_MS is not a failure - MCUboot
          * validates the whole image on each list, and a large one takes
          * long - so the write goes on as it did before. */
-        if ( state(io, STATE_MS) == KODE_OK && slot0_is(&s.rsp, hash, hash_len) == NULL )
+        if ( (KODE_OK == state(io, STATE_MS)) && (NULL == slot0_is(&s.rsp, hash, hash_len)) )
         {
             return report_end(rep, FCK_DRV_NRF_DFU_STEP_UPLOAD, KODE_ERROR);
         }
     }
-    if ( mcuboot_reset(io) != KODE_OK )
+    if ( KODE_OK != mcuboot_reset(io) )
     {
         return report_end(rep, FCK_DRV_NRF_DFU_STEP_RESET, KODE_IO_ERROR);
     }
@@ -485,9 +485,9 @@ kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint
 static void text_feed(const uint8_t *b, size_t n)
 {
     text_t *const t = s.text;
-    for ( size_t k = 0U; (t != NULL) && (t->rep->line[0] == '\0') && (k < n); k++ )
+    for ( size_t k = 0U; (NULL != t) && ('\0' == t->rep->line[0]) && (k < n); k++ )
     {
-        if ( fck_drv_smp_text_byte(&t->reader, b[k], t->rep->line, sizeof(t->rep->line)) == FCK_DRV_SMP_LINE_BANNER )
+        if ( FCK_DRV_SMP_LINE_BANNER == fck_drv_smp_text_byte(&t->reader, b[k], t->rep->line, sizeof(t->rep->line)) )
         {
             t->rep->banner = true;
         }
@@ -514,7 +514,7 @@ static kode_status_t listen(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
         {
             return KODE_TIMEOUT;
         }
-        uint32_t const wait = ((ms - gone) < READ_SLICE_MS) ? (ms - gone) : READ_SLICE_MS;
+        uint32_t const wait = (READ_SLICE_MS > (ms - gone)) ? (ms - gone) : READ_SLICE_MS;
         size_t const   got  = fck_drv_uart_read_wait(io->uart, s.in, sizeof(s.in), wait);
         text_feed(s.in, got);
     }
@@ -525,7 +525,7 @@ static kode_status_t listen(const fck_drv_nrf_dfu_io_t *io, uint32_t ms)
 static void probe_slot0(fck_drv_nrf_dfu_probe_t *rep)
 {
     const fck_drv_smp_image_t *const i = fck_drv_smp_slot(&s.rsp, 0);
-    if ( i == NULL )
+    if ( NULL == i )
     {
         return;
     }
@@ -540,7 +540,7 @@ static void probe_slot0(fck_drv_nrf_dfu_probe_t *rep)
 static kode_status_t probe(const fck_drv_nrf_dfu_io_t *io, text_t *t)
 {
     fck_drv_nrf_dfu_probe_t *const rep = t->rep;
-    if ( pulse(io) != KODE_OK )
+    if ( KODE_OK != pulse(io) )
     {
         return KODE_IO_ERROR;
     }
@@ -548,11 +548,11 @@ static kode_status_t probe(const fck_drv_nrf_dfu_io_t *io, text_t *t)
     s.text     = t;
     uint32_t      at_ms;
     kode_status_t st = knock(io, KNOCK_FOR_MS, false, &at_ms);
-    if ( st == KODE_IO_ERROR )
+    if ( KODE_IO_ERROR == st )
     {
         return st;
     }
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         /* No MCUboot and no image that speaks SMP; one that prints may have
          * said something meanwhile, and rep->line has it. */
@@ -560,7 +560,7 @@ static kode_status_t probe(const fck_drv_nrf_dfu_io_t *io, text_t *t)
     }
     (void)list(io);
     probe_slot0(rep);
-    if ( at_ms > WINDOW_MS )
+    if ( WINDOW_MS < at_ms )
     {
         /* An image answered, and MCUboot's window was missed: it runs. */
         rep->late = true;
@@ -570,29 +570,29 @@ static kode_status_t probe(const fck_drv_nrf_dfu_io_t *io, text_t *t)
     rep->mcuboot_ms = at_ms;
     rep->running    = false;   /* MCUboot's own list says nothing runs */
     fck_drv_smp_loader_t loader;
-    rep->echo = (loader_of(io, &loader) == KODE_OK) && (loader == FCK_DRV_SMP_LOADER_HASH);
-    if ( mcuboot_reset(io) != KODE_OK )
+    rep->echo = (KODE_OK == loader_of(io, &loader)) && (FCK_DRV_SMP_LOADER_HASH == loader);
+    if ( KODE_OK != mcuboot_reset(io) )
     {
         return KODE_IO_ERROR;
     }
     text_start(t);
-    if ( listen(io, LISTEN_MS) == KODE_OK )
+    if ( KODE_OK == listen(io, LISTEN_MS) )
     {
         return KODE_OK;
     }
     st = knock(io, LAST_KNOCK_FOR_MS, true, &at_ms);
-    if ( st == KODE_IO_ERROR )
+    if ( KODE_IO_ERROR == st )
     {
         return st;
     }
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         bool const                       listed = list(io);
         const fck_drv_smp_image_t *const i      = fck_drv_smp_slot(&s.rsp, 0);
         rep->answered                           = true;
         /* No list: an image that answers the echo and not the list runs (an
          * MCUboot in recovery always gives its list). */
-        rep->running = listed ? ((i != NULL) && i->active) : true;
+        rep->running = listed ? ((NULL != i) && i->active) : true;
         if ( !rep->running )
         {
             /* MCUboot, kept in recovery by that knock: let it go on as it
@@ -606,11 +606,11 @@ static kode_status_t probe(const fck_drv_nrf_dfu_io_t *io, text_t *t)
 kode_status_t fck_drv_nrf_dfu_probe(const fck_drv_nrf_dfu_io_t *io, fck_drv_nrf_dfu_probe_t *rep)
 {
     fck_drv_nrf_dfu_probe_t        dummy;
-    fck_drv_nrf_dfu_probe_t *const r = (rep != NULL) ? rep : &dummy;
+    fck_drv_nrf_dfu_probe_t *const r = (NULL != rep) ? rep : &dummy;
     (void)memset(r, 0, sizeof(*r));
     uint32_t const t0 = now_ms();
     s.refused         = -1;
-    if ( (io == NULL) || (io->tca == NULL) )
+    if ( (NULL == io) || (NULL == io->tca) )
     {
         return KODE_DENIED;
     }

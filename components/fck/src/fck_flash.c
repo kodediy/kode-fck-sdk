@@ -29,7 +29,7 @@
 
 static fck_aos_chip_t own_of(fck_chip_t chip)
 {
-    return (chip == FCK_NRF) ? FCK_AOS_NRF : FCK_AOS_C5;
+    return (FCK_NRF == chip) ? FCK_AOS_NRF : FCK_AOS_C5;
 }
 
 static void note_set(fck_flash_report_t *rep, const char *text)
@@ -41,7 +41,7 @@ static void note_set(fck_flash_report_t *rep, const char *text)
  * chip said it ran so far. */
 static void report_start(fck_flash_report_t *rep, fck_chip_t chip)
 {
-    memset(rep, 0, sizeof(*rep));
+    (void)memset(rep, 0, sizeof(*rep));
     rep->step            = FCK_FLASH_CHECK;
     rep->failed          = -1;
     rep->rc              = -1;
@@ -95,7 +95,7 @@ static fck_flash_step_t c5_step(kode_status_t st, const fck_drv_c5_rom_report_t 
         case KODE_IO_ERROR:
             /* It answered; before the first image, only the loader's own
              * questions and its speed change had been asked. */
-            return (r->failed >= 0) ? FCK_FLASH_WRITE : FCK_FLASH_CONNECT;
+            return (0 <= r->failed) ? FCK_FLASH_WRITE : FCK_FLASH_CONNECT;
         case KODE_DENIED:
         case KODE_NO_RESOURCES:
             return FCK_FLASH_CHECK;
@@ -106,7 +106,7 @@ static fck_flash_step_t c5_step(kode_status_t st, const fck_drv_c5_rom_report_t 
 
 static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report_t *rep)
 {
-    if ( n == 0U || n > FCK_DRV_C5_ROM_PARTS_MAX )
+    if ( (0U == n) || (FCK_DRV_C5_ROM_PARTS_MAX < n) )
     {
         note_set(rep, "the C5 takes one to eight images");
         return fck_fail(KODE_DENIED, "the C5 takes one to eight images");
@@ -114,7 +114,7 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
     fck_drv_c5_rom_part_t parts[FCK_DRV_C5_ROM_PARTS_MAX];
     for ( size_t i = 0U; i < n; i++ )
     {
-        bool const deflated = (img[i].inflated_len != 0U);
+        bool const deflated = (0U != img[i].inflated_len);
         parts[i]            = (fck_drv_c5_rom_part_t){
             .name  = NULL,
             .addr  = img[i].addr,
@@ -136,7 +136,7 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
     {
         /* The job never started: no module, or the chips stayed busy, which
          * is a TIMEOUT of the owner's and not the loader's. */
-        if ( st == KODE_TIMEOUT )
+        if ( KODE_TIMEOUT == st )
         {
             note_set(rep, "the chips stayed busy");
             fck_aos_error_set("the chips stayed busy: another task holds the module");
@@ -146,8 +146,8 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
 
     rep->step = c5_step(st, &j.rom);
     rep->ms   = j.rom.ms;
-    rep->rc   = (j.rom.loader_error != 0) ? (int32_t)j.rom.loader_error : -1;
-    if ( st == KODE_OK )
+    rep->rc   = (0 != j.rom.loader_error) ? (int32_t)j.rom.loader_error : -1;
+    if ( KODE_OK == st )
     {
         for ( size_t i = 0U; i < n; i++ )
         {
@@ -157,13 +157,13 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
     else
     {
         rep->failed = j.rom.failed;
-        for ( int i = 0; i < j.rom.failed && (size_t)i < n; i++ )
+        for ( int i = 0; (i < j.rom.failed) && ((size_t)i < n); i++ )
         {
             rep->written += parts[i].size;
         }
     }
     note_set(rep, j.rom.note);
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         greeting(FCK_C5, FCK_DRV_C5_BOOT_MS, rep);
     }
@@ -240,11 +240,11 @@ static fck_flash_step_t nrf_step(fck_drv_nrf_dfu_step_t step)
  * it wants. */
 static const char *loader_note(const fck_drv_nrf_dfu_report_t *r)
 {
-    if ( r->image == FCK_DRV_SMP_IMAGE_LARGER )
+    if ( FCK_DRV_SMP_IMAGE_LARGER == r->image )
     {
         return "larger than the two-slot MCUboot's slot";
     }
-    if ( r->loader == FCK_DRV_SMP_LOADER_HASH )
+    if ( FCK_DRV_SMP_LOADER_HASH == r->loader )
     {
         return "this MCUboot takes an image by its SHA-256, with no signature: this one is signed for another";
     }
@@ -253,7 +253,7 @@ static const char *loader_note(const fck_drv_nrf_dfu_report_t *r)
 
 static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_report_t *rep)
 {
-    if ( n != 1U || img->data == NULL || img->len == 0U || img->inflated_len != 0U || img->md5 != NULL || img->addr != FCK_BSP_NRF_SLOT0 )
+    if ( (1U != n) || (NULL == img->data) || (0U == img->len) || (0U != img->inflated_len) || (NULL != img->md5) || (FCK_BSP_NRF_SLOT0 != img->addr) )
     {
         note_set(rep, "the nRF takes one image, at FCK_BSP_NRF_SLOT0");
         return fck_fail(KODE_DENIED, "the nRF takes one image, at FCK_BSP_NRF_SLOT0: it is written through MCUboot's recovery only");
@@ -263,7 +263,7 @@ static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_repor
     kode_status_t st = fck_aos_run_job(nrf_job, &j, LOCK_MS);
     if ( !j.ran )
     {
-        if ( st == KODE_TIMEOUT )
+        if ( KODE_TIMEOUT == st )
         {
             note_set(rep, "the chips stayed busy");
             fck_aos_error_set("the chips stayed busy: another task holds the module");
@@ -276,24 +276,28 @@ static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_repor
     rep->rc      = j.dfu.rc;
     rep->same    = j.dfu.same;
     rep->written = j.dfu.written;
-    if ( j.dfu.failed == FCK_DRV_NRF_DFU_STEP_IMAGE )
+    if ( FCK_DRV_NRF_DFU_STEP_IMAGE == j.dfu.failed )
     {
         note_set(rep, j.dfu.loader_known ? loader_note(&j.dfu) : image_note(j.dfu.image));
         fck_aos_error_set("the nRF's image was refused before anything was written: the report's note says why");
     }
     else
     {
-        if ( j.dfu.failed == FCK_DRV_NRF_DFU_STEP_BOOT )
+        if ( FCK_DRV_NRF_DFU_STEP_BOOT == j.dfu.failed )
         {
             note_set(rep, "written, and it said nothing once started");
             fck_aos_error_set("the nRF's new image was written and said nothing once started: MCUboot will not boot it, it hangs, or it never prints");
         }
-        else if ( j.dfu.before[0] != '\0' )
+        else if ( '\0' != j.dfu.before[0] )
         {
             /* Same: nothing was written, and the slot holds what it held. */
             (void)snprintf(rep->note, sizeof(rep->note),
                            j.dfu.same ? "the slot holds %s already: nothing written" : "the slot held %s",
                            j.dfu.before);
+        }
+        else
+        {
+            /* what the slot held is not known: no note */
         }
         if ( !j.dfu.has_map && !j.dfu.holds_start )
         {
@@ -301,10 +305,10 @@ static kode_status_t flash_nrf(const fck_image_t *img, size_t n, fck_flash_repor
             size_t const used = strlen(rep->note);
             (void)snprintf(&rep->note[used], sizeof(rep->note) - used,
                            "%sno 0x%08lX in the image: built for another map?",
-                           (used != 0U) ? "; " : "", (unsigned long)FCK_BSP_NRF_IMAGE_START);
+                           (0U != used) ? "; " : "", (unsigned long)FCK_BSP_NRF_IMAGE_START);
         }
     }
-    if ( st == KODE_OK )
+    if ( KODE_OK == st )
     {
         greeting(FCK_NRF, FCK_BSP_NRF_BOOT_TO_FIRMWARE_MS, rep);
     }
@@ -317,14 +321,14 @@ kode_status_t fck_core_flash(fck_chip_t chip, const fck_image_t *img, size_t n,
                              fck_flash_report_t *rep)
 {
     fck_flash_report_t dummy;
-    rep = (rep != NULL) ? rep : &dummy;
-    if ( (chip != FCK_C5 && chip != FCK_NRF) || img == NULL )
+    rep = (NULL != rep) ? rep : &dummy;
+    if ( ((FCK_C5 != chip) && (FCK_NRF != chip)) || (NULL == img) )
     {
-        memset(rep, 0, sizeof(*rep));
+        (void)memset(rep, 0, sizeof(*rep));
         rep->failed = -1;
         rep->rc     = -1;
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or img is NULL");
     }
     report_start(rep, chip);
-    return (chip == FCK_C5) ? flash_c5(img, n, rep) : flash_nrf(img, n, rep);
+    return (FCK_C5 == chip) ? flash_c5(img, n, rep) : flash_nrf(img, n, rep);
 }

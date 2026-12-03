@@ -48,9 +48,9 @@ static void line_low(int gpio)
 
 void fck_drv_pins_rest(const fck_drv_pins_t *hw)
 {
-    for ( uint8_t pos = 1U; pos <= FCK_BSP_POSITIONS; pos++ )
+    for ( uint8_t pos = 1U; FCK_BSP_POSITIONS >= pos; pos++ )
     {
-        line_input(fck_drv_pins_gpio(hw, pos), pos == FCK_BSP_POSITION_CC_CS, false);
+        line_input(fck_drv_pins_gpio(hw, pos), FCK_BSP_POSITION_CC_CS == pos, false);
     }
 }
 
@@ -58,7 +58,7 @@ static bool held(int gpio)
 {
     line_input(gpio, false, true);
     esp_rom_delay_us(LINES_SETTLE_US);
-    bool high = gpio_get_level(gpio) != 0;
+    bool high = 0 != gpio_get_level(gpio);
     line_input(gpio, false, false);
     return high;
 }
@@ -121,11 +121,11 @@ void fck_drv_pins_c5_park(const fck_drv_pins_t *hw)
     s_c5_parked = true;
     /* Twice: a call that passed its check before the flag was set may still
      * be writing a line, and it ends well within the tick between the two. */
-    for ( int i = 0; i < 2; i++ )
+    for ( int i = 0; 2 > i; i++ )
     {
         line_input(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_BOOT), true, false);
         line_low(fck_drv_pins_gpio(hw, FCK_BSP_POSITION_C5_EN));
-        if ( i == 0 )
+        if ( 0 == i )
         {
             vTaskDelay(1);
         }

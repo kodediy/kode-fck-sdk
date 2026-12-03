@@ -21,7 +21,7 @@
 
 kode_status_t fck_drv_tca6408a_open(fck_drv_tca6408a_t *t, const fck_drv_pins_t *hw)
 {
-    if ( t->bus != NULL )
+    if ( NULL != t->bus )
     {
         return KODE_OK;
     }
@@ -36,7 +36,7 @@ kode_status_t fck_drv_tca6408a_open(fck_drv_tca6408a_t *t, const fck_drv_pins_t 
         .flags.enable_internal_pullup = false,   /* the module has 2.2 k to its 3V3 */
     };
     i2c_master_bus_handle_t bus = NULL;
-    if ( i2c_new_master_bus(&cfg, &bus) != ESP_OK )
+    if ( ESP_OK != i2c_new_master_bus(&cfg, &bus) )
     {
         return KODE_ERROR;
     }
@@ -46,7 +46,7 @@ kode_status_t fck_drv_tca6408a_open(fck_drv_tca6408a_t *t, const fck_drv_pins_t 
         .scl_speed_hz    = FCK_BSP_I2C_HZ,
     };
     i2c_master_dev_handle_t dev = NULL;
-    if ( i2c_master_bus_add_device(bus, &dcfg, &dev) != ESP_OK )
+    if ( ESP_OK != i2c_master_bus_add_device(bus, &dcfg, &dev) )
     {
         (void)i2c_del_master_bus(bus);
         return KODE_ERROR;
@@ -58,17 +58,17 @@ kode_status_t fck_drv_tca6408a_open(fck_drv_tca6408a_t *t, const fck_drv_pins_t 
 
 bool fck_drv_tca6408a_close(fck_drv_tca6408a_t *t)
 {
-    if ( t->dev != NULL )
+    if ( NULL != t->dev )
     {
-        if ( i2c_master_bus_rm_device((i2c_master_dev_handle_t)t->dev) != ESP_OK )
+        if ( ESP_OK != i2c_master_bus_rm_device((i2c_master_dev_handle_t)t->dev) )
         {
             return false;
         }
         t->dev = NULL;
     }
-    if ( t->bus != NULL )
+    if ( NULL != t->bus )
     {
-        if ( i2c_del_master_bus((i2c_master_bus_handle_t)t->bus) != ESP_OK )
+        if ( ESP_OK != i2c_del_master_bus((i2c_master_bus_handle_t)t->bus) )
         {
             return false;
         }
@@ -79,7 +79,7 @@ bool fck_drv_tca6408a_close(fck_drv_tca6408a_t *t)
 
 bool fck_drv_tca6408a_is_open(const fck_drv_tca6408a_t *t)
 {
-    return t->bus != NULL;
+    return NULL != t->bus;
 }
 
 bool fck_drv_tca6408a_probe(fck_drv_tca6408a_t *t, uint32_t tries, uint32_t *nacked, uint32_t *failed)
@@ -87,19 +87,19 @@ bool fck_drv_tca6408a_probe(fck_drv_tca6408a_t *t, uint32_t tries, uint32_t *nac
     uint32_t n     = 0U;
     uint32_t f     = 0U;
     bool     found = false;
-    if ( t->bus != NULL )
+    if ( NULL != t->bus )
     {
-        for ( uint32_t i = 0U; i < tries && !found; i++ )
+        for ( uint32_t i = 0U; (i < tries) && !found; i++ )
         {
             esp_err_t err = i2c_master_probe((i2c_master_bus_handle_t)t->bus,
                                              FCK_BSP_EXPANDER_ADDRESS, TCA_XFER_MS);
-            if ( err == ESP_OK )
+            if ( ESP_OK == err )
             {
                 found = true;
             }
             else
             {
-                if ( err == ESP_ERR_NOT_FOUND )
+                if ( ESP_ERR_NOT_FOUND == err )
                 {
                     n++;
                 }
@@ -107,18 +107,18 @@ bool fck_drv_tca6408a_probe(fck_drv_tca6408a_t *t, uint32_t tries, uint32_t *nac
                 {
                     f++;
                 }
-                if ( i + 1U < tries )
+                if ( (i + 1U) < tries )
                 {
                     vTaskDelay(pdMS_TO_TICKS(TCA_TRY_GAP_MS));
                 }
             }
         }
     }
-    if ( nacked != NULL )
+    if ( NULL != nacked )
     {
         *nacked = n;
     }
-    if ( failed != NULL )
+    if ( NULL != failed )
     {
         *failed = f;
     }
@@ -133,14 +133,14 @@ void fck_drv_tca6408a_forget(fck_drv_tca6408a_t *t)
 
 kode_status_t fck_drv_tca6408a_read(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t *val)
 {
-    if ( t->dev == NULL || val == NULL )
+    if ( (NULL == t->dev) || (NULL == val) )
     {
         return KODE_DENIED;
     }
-    for ( uint32_t i = 0U; i < TCA_TRIES; i++ )
+    for ( uint32_t i = 0U; TCA_TRIES > i; i++ )
     {
-        if ( i2c_master_transmit_receive((i2c_master_dev_handle_t)t->dev, &reg, 1U, val, 1U,
-                                         TCA_XFER_MS) == ESP_OK )
+        if ( ESP_OK == i2c_master_transmit_receive((i2c_master_dev_handle_t)t->dev, &reg, 1U, val, 1U,
+                                                   TCA_XFER_MS) )
         {
             return KODE_OK;
         }
@@ -151,23 +151,27 @@ kode_status_t fck_drv_tca6408a_read(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t 
 
 kode_status_t fck_drv_tca6408a_write(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t val)
 {
-    if ( t->dev == NULL )
+    if ( NULL == t->dev )
     {
         return KODE_DENIED;
     }
     const uint8_t frame[2] = { reg, val };
-    for ( uint32_t i = 0U; i < TCA_TRIES; i++ )
+    for ( uint32_t i = 0U; TCA_TRIES > i; i++ )
     {
-        if ( i2c_master_transmit((i2c_master_dev_handle_t)t->dev, frame, sizeof(frame),
-                                 TCA_XFER_MS) == ESP_OK )
+        if ( ESP_OK == i2c_master_transmit((i2c_master_dev_handle_t)t->dev, frame, sizeof(frame),
+                                           TCA_XFER_MS) )
         {
-            if ( reg == FCK_BSP_EXPANDER_REGISTER_OUTPUT )
+            if ( FCK_BSP_EXPANDER_REGISTER_OUTPUT == reg )
             {
                 t->out = val;
             }
-            else if ( reg == FCK_BSP_EXPANDER_REGISTER_CONFIG )
+            else if ( FCK_BSP_EXPANDER_REGISTER_CONFIG == reg )
             {
                 t->cfg = val;
+            }
+            else
+            {
+                /* a register this file does not mirror */
             }
             return KODE_OK;
         }
@@ -178,21 +182,21 @@ kode_status_t fck_drv_tca6408a_write(fck_drv_tca6408a_t *t, uint8_t reg, uint8_t
 
 kode_status_t fck_drv_tca6408a_mask(fck_drv_tca6408a_t *t, uint8_t mask, bool drive, bool level)
 {
-    if ( mask == 0U )
+    if ( 0U == mask )
     {
         return KODE_DENIED;
     }
-    if ( t->dev == NULL )
+    if ( NULL == t->dev )
     {
         return KODE_DENIED;
     }
     uint8_t out = 0U;
     uint8_t cfg = 0U;
-    if ( fck_drv_tca6408a_read(t, FCK_BSP_EXPANDER_REGISTER_OUTPUT, &out) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_read(t, FCK_BSP_EXPANDER_REGISTER_OUTPUT, &out) )
     {
         out = t->out;
     }
-    if ( fck_drv_tca6408a_read(t, FCK_BSP_EXPANDER_REGISTER_CONFIG, &cfg) != KODE_OK )
+    if ( KODE_OK != fck_drv_tca6408a_read(t, FCK_BSP_EXPANDER_REGISTER_CONFIG, &cfg) )
     {
         cfg = t->cfg;
     }
@@ -201,7 +205,7 @@ kode_status_t fck_drv_tca6408a_mask(fck_drv_tca6408a_t *t, uint8_t mask, bool dr
     uint8_t const first  = drive ? FCK_BSP_EXPANDER_REGISTER_OUTPUT : FCK_BSP_EXPANDER_REGISTER_CONFIG;
     uint8_t const second = drive ? FCK_BSP_EXPANDER_REGISTER_CONFIG : FCK_BSP_EXPANDER_REGISTER_OUTPUT;
     kode_status_t st     = fck_drv_tca6408a_write(t, first, drive ? out : cfg);
-    if ( st != KODE_OK )
+    if ( KODE_OK != st )
     {
         return st;
     }
@@ -211,14 +215,14 @@ kode_status_t fck_drv_tca6408a_mask(fck_drv_tca6408a_t *t, uint8_t mask, bool dr
 kode_status_t fck_drv_tca6408a_mask_patient(fck_drv_tca6408a_t *t, const fck_drv_pins_t *hw, uint8_t mask,
                                             bool drive, bool level, uint32_t ms)
 {
-    int64_t const until = esp_timer_get_time() + (int64_t)ms * 1000;
+    int64_t const until = esp_timer_get_time() + ((int64_t)ms * 1000);
     kode_status_t st    = KODE_IO_ERROR;
     do
     {
-        if ( fck_drv_tca6408a_open(t, hw) == KODE_OK )
+        if ( KODE_OK == fck_drv_tca6408a_open(t, hw) )
         {
             st = fck_drv_tca6408a_mask(t, mask, drive, level);
-            if ( st == KODE_OK )
+            if ( KODE_OK == st )
             {
                 return st;
             }
@@ -242,7 +246,7 @@ static void bb(const fck_drv_tca6408a_t *t, int scl, int sda)
 
 static void bb_byte(const fck_drv_tca6408a_t *t, uint8_t b)
 {
-    for ( int i = 7; i >= 0; i-- )
+    for ( int i = 7; 0 <= i; i-- )
     {
         int v = (b >> i) & 1;
         bb(t, 0, v);
