@@ -252,6 +252,11 @@ typedef struct {
     uint32_t            probes;
     uint32_t            listens;
     uint32_t            listen_limit_ms; /**< The most it was told to wait.     */
+    /* fck_drv_c5_rom_head(): a raw region's own bytes; a deflated one's are
+     * these, as the case has them inflate, or head_st. */
+    uint8_t             inflated[FCK_DRV_C5_IMAGE_HEAD];
+    kode_status_t       head_st;
+    uint32_t            heads;    /**< How many regions it was asked for.  */
 } sim_rom_t;
 
 typedef struct {

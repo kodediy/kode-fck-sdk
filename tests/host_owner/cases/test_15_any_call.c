@@ -193,8 +193,10 @@ typedef struct {
     uint32_t delay_ms;
 } helper_arg_t;
 
-static const uint8_t k_boot[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-static const uint8_t k_part[4] = { 9, 10, 11, 12 };
+/* The first bytes of fck-c5's bootloader and table: fck_flash() reads what goes at those addresses. */
+static const uint8_t k_boot[24] = { 0xE9, 0x03, 0x02, 0x2F, 0xA0, 0xBB, 0x84, 0x40, 0xEE, 0x00, 0x00, 0x00,
+                                    0x17, 0x00, 0x00, 0x64, 0x00, 0xC7, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 };
+static const uint8_t k_part[4] = { 0xAA, 0x50, 0x01, 0x02 };
 static const uint8_t k_app[16] = { 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 };
 static const uint8_t k_nrf[64] = { 0x3D, 0xB8, 0xF3, 0x96 };
 

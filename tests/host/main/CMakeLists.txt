@@ -12,6 +12,7 @@ set(SOURCES_UNDER_TEST
     "${SDK_DIR}/components/fck_drv/link/src/fck_drv_link.c"
     "${SDK_DIR}/components/fck_drv/nrf/src/fck_drv_nrf.c"
     "${SDK_DIR}/components/fck_drv/c5/src/fck_drv_c5.c"
+    "${SDK_DIR}/components/fck_drv/c5_image/src/fck_drv_c5_image.c"
     "${SDK_DIR}/components/fck_drv/nmea/src/fck_drv_nmea.c"
     "${SDK_DIR}/components/fck_drv/smp/src/fck_drv_smp.c"
     "${SDK_DIR}/components/fck_drv/ook/src/fck_drv_ook.c"
@@ -43,6 +44,7 @@ idf_component_register(
                  # fck_plan.h, the owner's rules in plain C.
                  "${SDK_DIR}/components/fck_aos/fck/src"
                  "${SDK_DIR}/components/fck_drv/c5/include"
+                 "${SDK_DIR}/components/fck_drv/c5_image/include"
                  "${SDK_DIR}/components/fck_drv/link/include"
                  "${SDK_DIR}/components/fck_drv/nmea/include"
                  "${SDK_DIR}/components/fck_drv/nrf/include"

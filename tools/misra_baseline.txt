@@ -67,7 +67,7 @@ components/fck_aos/fck/src/fck_aos.c misra-c2012-5.9 6
 components/fck_aos/fck/src/fck_aos.c misra-c2012-7.2 1
 components/fck_aos/fck/src/fck_aos.c misra-c2012-8.7 5
 components/fck_aos/fck/src/fck_aos.c misra-c2012-8.9 5
-components/fck_bsp/board/include/fck_bsp.h misra-c2012-2.5 11
+components/fck_bsp/board/include/fck_bsp.h misra-c2012-2.5 9
 components/fck_drv/c5/include/fck_drv_c5.h misra-c2012-8.11 1
 components/fck_drv/c5/src/fck_drv_c5.c misra-c2012-10.3 2
 components/fck_drv/c5/src/fck_drv_c5.c misra-c2012-13.3 2

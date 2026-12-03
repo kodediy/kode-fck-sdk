@@ -6,7 +6,7 @@
 # fck_drv_nrf.c and fck_drv_c5.c, the two firmwares' commands and answers, fck_drv_nmea.c,
 # the GNSS receiver's sentences, fck_drv_smp.c, mcumgr's SMP the nRF is flashed
 # with, fck_drv_ook.c and fck_drv_subghz_scan.c, what the CC1101 hears read back, and
-# fck_drv_subghz_file.c, that as a Kode .ksub file, and fck_drv_subghz_modem.c, the
+# fck_drv_subghz_file.c, that as a Kode .ksub file, fck_drv_c5_image.c, what the first bytes of a region bound for the C5 say, and fck_drv_subghz_modem.c, the
 # packet receiver's registers in numbers, are plain C for the second reason alone. fck_drv_nrf_dfu.c is fck_drv_smp on the nRF's
 # UART, with its waits. The rest is ESP-IDF's GPIO, I2C master, UART and SPI
 # master, and esp-serial-flasher for the C5's ROM loader (fck_drv_c5_rom.c), which
@@ -32,7 +32,9 @@ idf_component_register(
          "cc1101/src/fck_drv_cc1101.c"
          "system/src/fck_drv_system.c"
          "c5_rom/src/fck_drv_c5_rom.c"
+         "c5_image/src/fck_drv_c5_image.c"
     INCLUDE_DIRS "c5/include"
+                 "c5_image/include"
                  "c5_rom/include"
                  "cc1101/include"
                  "link/include"

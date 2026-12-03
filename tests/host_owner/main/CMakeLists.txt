@@ -18,6 +18,7 @@ set(SOURCES_UNDER_TEST
     "${SDK_DIR}/components/fck_drv/c5/src/fck_drv_c5.c"
     "${SDK_DIR}/components/fck_drv/nrf/src/fck_drv_nrf.c"
     "${SDK_DIR}/components/fck_drv/nmea/src/fck_drv_nmea.c"
+    "${SDK_DIR}/components/fck_drv/c5_image/src/fck_drv_c5_image.c"
     "${SDK_DIR}/components/fck_drv/ook/src/fck_drv_ook.c"
     "${SDK_DIR}/components/fck_drv/subghz_scan/src/fck_drv_subghz_scan.c"
     "${SDK_DIR}/components/fck_drv/subghz_file/src/fck_drv_subghz_file.c"
@@ -48,6 +49,7 @@ idf_component_register(
                  # fck_ao.h, the seam fake_fck_ao.c plays the Active Object behind.
                  "${SDK_DIR}/components/fck_aos/fck/src"
                  "${SDK_DIR}/components/fck_drv/c5/include"
+                 "${SDK_DIR}/components/fck_drv/c5_image/include"
                  "${SDK_DIR}/components/fck_drv/c5_rom/include"
                  "${SDK_DIR}/components/fck_drv/cc1101/include"
                  "${SDK_DIR}/components/fck_drv/link/include"

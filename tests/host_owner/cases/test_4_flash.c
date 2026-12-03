@@ -19,8 +19,11 @@
 
 #include "fake_world.h"
 
-static const uint8_t k_boot[8]  = { 1, 2, 3, 4, 5, 6, 7, 8 };
-static const uint8_t k_part[4]  = { 9, 10, 11, 12 };
+/* The first bytes of fck-c5's bootloader and partition table: what goes at those two addresses is read
+ * before the C5 is touched (fck_drv_c5_image.h). The app's place takes any bytes. */
+static const uint8_t k_boot[24] = { 0xE9, 0x03, 0x02, 0x2F, 0xA0, 0xBB, 0x84, 0x40, 0xEE, 0x00, 0x00, 0x00,
+                                    0x17, 0x00, 0x00, 0x64, 0x00, 0xC7, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 };
+static const uint8_t k_part[4]  = { 0xAA, 0x50, 0x01, 0x02 };
 static const uint8_t k_app[16]  = { 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 };
 static const uint8_t k_nrf[64]  = { 0x3D, 0xB8, 0xF3, 0x96 };
 static const char    k_md5[]    = "0123456789abcdef0123456789ABCDEF";
@@ -60,7 +63,7 @@ TEST_CASE("a C5 is written by the owner through the ROM loader, and says what it
     TEST_ASSERT_EQUAL_INT(-1, rep.failed);
     TEST_ASSERT_EQUAL_INT32(-1, rep.rc);
     TEST_ASSERT_FALSE(rep.same);
-    TEST_ASSERT_EQUAL_UINT32(8U + 4U + 16U, rep.written);
+    TEST_ASSERT_EQUAL_UINT32(24U + 4U + 16U, rep.written);
     TEST_ASSERT_EQUAL_UINT32(21000U, rep.ms);
     TEST_ASSERT_EQUAL_STRING("", rep.note);
     TEST_ASSERT_TRUE_MESSAGE(rep.before.known && rep.before.official, "what it ran before");
@@ -74,7 +77,7 @@ TEST_CASE("a C5 is written by the owner through the ROM loader, and says what it
     TEST_ASSERT_EQUAL_UINT32(FCK_BSP_C5_APP, sim_rom.parts[2].addr);
     TEST_ASSERT_EQUAL_PTR(k_boot, sim_rom.parts[0].data);
     TEST_ASSERT_EQUAL_PTR(k_app, sim_rom.parts[2].data);
-    TEST_ASSERT_EQUAL_UINT32(8, sim_rom.parts[0].size);
+    TEST_ASSERT_EQUAL_UINT32(24, sim_rom.parts[0].size);
     TEST_ASSERT_EQUAL_UINT32(0, sim_rom.parts[0].zsize);
     TEST_ASSERT_NULL(sim_rom.parts[0].md5);
     TEST_ASSERT_EQUAL_UINT32(FCK_DRV_C5_ROM_BAUD, sim_rom.baud);
@@ -160,6 +163,79 @@ TEST_CASE("images the loader would not take are refused before anything is touch
     }
 }
 
+TEST_CASE("what goes where is read before the C5 is touched: the wrong image is refused, and why", "[flash][c5]")
+{
+    static const uint8_t nrf[24] = { 0x3D, 0xB8, 0xF3, 0x96, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00 };
+    uint8_t              s3[24];
+    memcpy(s3, k_boot, sizeof(s3));
+    s3[12] = 0x09U;   /* ESP_CHIP_ID_ESP32S3 */
+    const struct {
+        const char *why;
+        fck_image_t img[3];
+        size_t      n;
+        int         failed;
+        const char *note;
+    } bad[] = {
+        { "the nRF's image where the app goes",
+          { { .addr = FCK_BSP_C5_APP, .data = nrf, .len = 24U } }, 1U, 0,
+          "image 0 at 0x10000: an nRF image, not the C5's" },
+        { "a bootloader for the ESP32-S3",
+          { { .addr = FCK_BSP_C5_BOOTLOADER, .data = s3, .len = 24U },
+            { .addr = FCK_BSP_C5_APP, .data = k_app, .len = 16U } }, 2U, 0,
+          "image 0 at 0x2000: an ESP image for another chip" },
+        { "the table and the bootloader swapped",
+          { { .addr = FCK_BSP_C5_BOOTLOADER, .data = k_boot, .len = 24U },
+            { .addr = FCK_BSP_C5_PARTITIONS, .data = k_boot, .len = 24U } }, 2U, 1,
+          "image 1 at 0x8000: not a partition table, where the table goes" },
+        { "the app where the bootloader goes",
+          { { .addr = FCK_BSP_C5_BOOTLOADER, .data = k_app, .len = 16U } }, 1U, 0,
+          "image 0 at 0x2000: too short for what goes there" },
+    };
+    for (size_t i = 0U; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        sim_begin_fck(NULL, NULL);
+        fck_flash_report_t rep;
+        memset(&rep, 0x5A, sizeof(rep));
+        TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED, fck_core_flash(FCK_C5, bad[i].img, bad[i].n, &rep), bad[i].why);
+        TEST_ASSERT_EQUAL_MESSAGE(FCK_FLASH_CHECK, rep.step, bad[i].why);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(bad[i].failed, rep.failed, bad[i].why);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, rep.written, bad[i].why);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(bad[i].note, rep.note, bad[i].why);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, sim_rom.calls, "the C5 was not touched");
+        TEST_ASSERT_NOT_NULL(strstr(fck_error(), fck_drv_c5_image_why(fck_drv_c5_image_check(
+                                 bad[i].img[bad[i].failed].addr, bad[i].img[bad[i].failed].data,
+                                 bad[i].img[bad[i].failed].len))));
+    }
+
+    /* A deflated image is read as it inflates: the nRF's, deflated, is refused all the same, and a
+     * stream that does not inflate, or no memory to inflate it, stops the write too. */
+    const fck_image_t z[1] = {
+        { .addr = FCK_BSP_C5_BOOTLOADER, .data = k_app, .len = 12U, .inflated_len = 64U, .md5 = k_md5 },
+    };
+    fck_flash_report_t rep;
+    sim_begin_fck(NULL, NULL);
+    memcpy(sim_rom.inflated, nrf, sizeof(nrf));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_flash(FCK_C5, z, 1U, &rep));
+    TEST_ASSERT_EQUAL_STRING("image 0 at 0x2000: an nRF image, not the C5's", rep.note);
+    TEST_ASSERT_EQUAL_UINT32(0, sim_rom.calls);
+
+    sim_begin_fck(NULL, NULL);
+    memcpy(sim_rom.inflated, k_boot, sizeof(k_boot));
+    TEST_ASSERT_EQUAL(KODE_OK, fck_core_flash(FCK_C5, z, 1U, &rep));
+    TEST_ASSERT_EQUAL_UINT32(1, sim_rom.calls);
+
+    sim_begin_fck(NULL, NULL);
+    sim_rom.head_st = KODE_DENIED;
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_flash(FCK_C5, z, 1U, &rep));
+    TEST_ASSERT_EQUAL_STRING("image 0 at 0x2000: an image's stream does not inflate", rep.note);
+    TEST_ASSERT_EQUAL_UINT32(0, sim_rom.calls);
+
+    sim_begin_fck(NULL, NULL);
+    sim_rom.head_st = KODE_NO_RESOURCES;
+    TEST_ASSERT_EQUAL(KODE_NO_RESOURCES, fck_core_flash(FCK_C5, z, 1U, &rep));
+    TEST_ASSERT_EQUAL(FCK_FLASH_CHECK, rep.step);
+    TEST_ASSERT_EQUAL_UINT32(0, sim_rom.calls);
+}
+
 TEST_CASE("a bad chip, no images or no report: refused or tolerated, never a crash", "[flash][c5]")
 {
     sim_begin_fck(NULL, NULL);
@@ -200,13 +276,13 @@ TEST_CASE("the loader's words become the report's step, and the C5 runs again af
         fck_flash_step_t step;
         uint32_t      written;
     } rows[] = {
-        { "the second image failed its check", KODE_IO_ERROR, 1, 7, true, FCK_FLASH_WRITE, 8U },
+        { "the second image failed its check", KODE_IO_ERROR, 1, 7, true, FCK_FLASH_WRITE, 24U },
         { "the first image failed", KODE_IO_ERROR, 0, 5, true, FCK_FLASH_WRITE, 0U },
         { "the loader answered, then nothing", KODE_IO_ERROR, -1, 3, true, FCK_FLASH_CONNECT, 0U },
         { "the loader never answered", KODE_TIMEOUT, -1, 1, true, FCK_FLASH_CONNECT, 0U },
         { "secure boot is on", KODE_DENIED, -1, 0, false, FCK_FLASH_CHECK, 0U },
         { "no room for the block buffer", KODE_NO_RESOURCES, -1, 0, false, FCK_FLASH_CHECK, 0U },
-        { "something else", KODE_ERROR, 2, 9, true, FCK_FLASH_WRITE, 12U },
+        { "something else", KODE_ERROR, 2, 9, true, FCK_FLASH_WRITE, 28U },
     };
     const fck_image_t img[3] = C5_IMAGES;
     for (size_t i = 0U; i < sizeof(rows) / sizeof(rows[0]); i++) {

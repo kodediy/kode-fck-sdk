@@ -601,7 +601,12 @@ typedef struct
  *    checked against the MD5 the flash gives, and the C5 is reset into its
  *    flash, whether the write worked or not. A C5 with secure boot or flash
  *    encryption on, a chip that is not an ESP32-C5 and an image past the end
- *    of its flash are refused before anything is erased.
+ *    of its flash are refused before anything is erased. So is an image
+ *    that does not start the way what goes at its address must
+ *    (fck_drv_c5_image.h): the nRF's image anywhere, an ESP image built for
+ *    another chip, and at FCK_BSP_C5_BOOTLOADER or FCK_BSP_C5_PARTITIONS
+ *    anything but a bootloader or a partition table. A deflated image is read
+ *    as it inflates. The report's failed and note say which and why.
  *    @p img holds 1 to 8 images, none sharing a byte of the flash.
  *  - The nRF, through MCUboot's serial recovery and nothing else, so no
  *    image runs that MCUboot did not check. @p n is 1, at FCK_BSP_NRF_SLOT0,
