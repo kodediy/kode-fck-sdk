@@ -45,6 +45,11 @@ s                      fck_aos.c            2808
 # copies these lines: listed so that its check passes. It could move to PSRAM.
 s_half                 fck_subghz.c         2048
 
+# A 2.4 GHz sniff's different frames (FCK_DRV_NRF_FRAMES_MAX of them), filled
+# and read while one call holds the nRF: too much for a caller's stack. Like
+# s_half, an app that sniffs keeps it, and it could move to PSRAM.
+s_frames               fck_radio.c          2210
+
 # The nRF's DFU: one SMP packet and its base64 line, while an image is
 # written.
 s                      fck_drv_nrf_dfu.c    2400

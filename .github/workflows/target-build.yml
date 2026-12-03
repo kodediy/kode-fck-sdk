@@ -61,7 +61,8 @@ jobs:
           esp_idf_version: v6.1
           target: esp32p4
           path: tests/target
-          # After the build, the internal RAM check: what the image puts in
+          # After the build, every call main.c names is checked to be in the
+          # image (tools/check_target_links.sh), then the internal RAM check: what the image puts in
           # the 640 KB of internal RAM at link time, against
           # tests/target/ram_budget.txt. A build that takes too much still links and
           # still passes the host suites, and fails on a board - see
@@ -75,6 +76,7 @@ jobs:
           # a single quote: the action runs it inside one.
           command: |
             idf.py build || exit 1
+            ../../tools/check_target_links.sh build/fck_target.elf || exit 1
             ../../tools/check_ram.sh build/fck_target.elf ram_budget.txt || exit 1
             cd ../.. || exit 1
             tools/build_cppcheck.sh tools/misra_baseline.txt .ci-cppcheck || exit 1
