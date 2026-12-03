@@ -135,21 +135,23 @@ static kode_status_t flash_c5(const fck_image_t *img, size_t n, fck_flash_report
      * an image for another chip, or something other than a bootloader or a
      * partition table where those go would leave the C5 not starting until
      * it is written again. */
-    for (size_t i = 0U; i < n; i++) {
-        uint8_t             head[FCK_DRV_C5_IMAGE_HEAD];
-        size_t              len = 0U;
-        kode_status_t const hs  = fck_drv_c5_rom_head(&parts[i], head, &len);
-        fck_drv_c5_image_t const r = (hs == KODE_OK) ? fck_drv_c5_image_check(parts[i].addr, head, len)
-                                                     : FCK_DRV_C5_IMAGE_OK;
-        if (hs != KODE_OK || r != FCK_DRV_C5_IMAGE_OK) {
+    for ( size_t i = 0U; i < n; i++ )
+    {
+        uint8_t                  head[FCK_DRV_C5_IMAGE_HEAD];
+        size_t                   len = 0U;
+        kode_status_t const      hs  = fck_drv_c5_rom_head(&parts[i], head, &len);
+        fck_drv_c5_image_t const r   = (KODE_OK == hs) ? fck_drv_c5_image_check(parts[i].addr, head, len)
+                                                       : FCK_DRV_C5_IMAGE_OK;
+        if ( (KODE_OK != hs) || (FCK_DRV_C5_IMAGE_OK != r) )
+        {
             /* fck_error() keeps a pointer: a literal for it, the place in the note. */
-            const char *const why = (hs == KODE_NO_RESOURCES) ? "no memory to inflate an image's first bytes"
-                                    : (hs != KODE_OK)         ? "an image's stream does not inflate"
+            const char *const why = (KODE_NO_RESOURCES == hs) ? "no memory to inflate an image's first bytes"
+                                    : (KODE_OK != hs)         ? "an image's stream does not inflate"
                                                               : fck_drv_c5_image_why(r);
             (void)snprintf(rep->note, sizeof(rep->note), "image %u at 0x%" PRIX32 ": %s", (unsigned)i,
                            parts[i].addr, why);
             rep->failed = (int)i;
-            return fck_fail((hs == KODE_NO_RESOURCES) ? KODE_NO_RESOURCES : KODE_DENIED, why);
+            return fck_fail((KODE_NO_RESOURCES == hs) ? KODE_NO_RESOURCES : KODE_DENIED, why);
         }
     }
 

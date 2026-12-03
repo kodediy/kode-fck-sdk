@@ -295,31 +295,37 @@ static void md5_of(const uint8_t *data, uint32_t size, char out[FCK_DRV_C5_ROM_M
 kode_status_t fck_drv_c5_rom_head(const fck_drv_c5_rom_part_t *p, uint8_t out[FCK_DRV_C5_IMAGE_HEAD],
                                   size_t *len)
 {
-    if (p == NULL || p->data == NULL || out == NULL || len == NULL) {
+    if ( (NULL == p) || (NULL == p->data) || (NULL == out) || (NULL == len) )
+    {
         return KODE_DENIED;
     }
-    size_t const want = (p->size < FCK_DRV_C5_IMAGE_HEAD) ? (size_t)p->size : (size_t)FCK_DRV_C5_IMAGE_HEAD;
-    *len = 0U;
-    if (p->zsize == 0U) {
-        memcpy(out, p->data, want);
+    size_t const want = (FCK_DRV_C5_IMAGE_HEAD > p->size) ? (size_t)p->size : (size_t)FCK_DRV_C5_IMAGE_HEAD;
+    *len              = 0U;
+    if ( 0U == p->zsize )
+    {
+        (void)memcpy(out, p->data, want);
         *len = want;
         return KODE_OK;
     }
     /* The output is the head alone, and the stream is told so (NON_WRAPPING):
      * the inflater stops once it is full, HAS_MORE_OUTPUT, having read only as
      * far into the stream as those bytes need. */
+    /* cppcheck-suppress misra-c2012-21.3 ; the inflater's state is some 11 KB, too much for a caller's stack, and lives only for this call */
+    /* cppcheck-suppress misra-c2012-11.5 ; malloc()'s void * becomes the type it was sized for */
     tinfl_decompressor *d = malloc(sizeof(*d));
-    if (d == NULL) {
+    if ( NULL == d )
+    {
         return KODE_NO_RESOURCES;
     }
     tinfl_init(d);
     size_t             in_len  = p->zsize;
     size_t             out_len = want;
     tinfl_status const st      = tinfl_decompress(d, p->data, &in_len, out, out, &out_len,
-                                                  TINFL_FLAG_PARSE_ZLIB_HEADER
-                                                      | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
+                                                  TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
+    /* cppcheck-suppress misra-c2012-21.3 ; as above */
     free(d);
-    if ((st != TINFL_STATUS_DONE && st != TINFL_STATUS_HAS_MORE_OUTPUT) || out_len != want) {
+    if ( ((TINFL_STATUS_DONE != st) && (TINFL_STATUS_HAS_MORE_OUTPUT != st)) || (out_len != want) )
+    {
         return KODE_DENIED;
     }
     *len = out_len;

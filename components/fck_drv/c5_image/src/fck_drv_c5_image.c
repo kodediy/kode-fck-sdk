@@ -15,12 +15,12 @@
 
 #include "fck_bsp.h"
 
-#define ESP_IMAGE_MAGIC      0xE9U
-#define ESP_SEGMENTS_MAX     16U
-#define ESP_CHIP_ID_OFFSET   12U
-#define TABLE_MAGIC_0        0xAAU
-#define TABLE_MAGIC_1        0x50U
-#define MCUBOOT_MAGIC        0x96F3B83DUL
+#define ESP_IMAGE_MAGIC    0xE9U
+#define ESP_SEGMENTS_MAX   16U
+#define ESP_CHIP_ID_OFFSET 12U
+#define TABLE_MAGIC_0      0xAAU
+#define TABLE_MAGIC_1      0x50U
+#define MCUBOOT_MAGIC      0x96F3B83DUL
 
 static uint32_t le32(const uint8_t *b)
 {
@@ -37,35 +37,42 @@ static uint16_t chip_id(const uint8_t *head)
  * Bytes of an app's own data seldom look like all three. */
 static bool looks_esp(const uint8_t *head, size_t len)
 {
-    return (len >= FCK_DRV_C5_IMAGE_HEAD) && (head[0] == ESP_IMAGE_MAGIC) && (head[1] >= 1U)
-           && (head[1] <= ESP_SEGMENTS_MAX) && (head[ESP_CHIP_ID_OFFSET + 1U] == 0U);
+    return (FCK_DRV_C5_IMAGE_HEAD <= len) && (ESP_IMAGE_MAGIC == head[0]) && (1U <= head[1]) && (ESP_SEGMENTS_MAX >= head[1]) && (0U == head[ESP_CHIP_ID_OFFSET + 1U]);
 }
 
 fck_drv_c5_image_t fck_drv_c5_image_check(uint32_t addr, const uint8_t *head, size_t len)
 {
-    if ((head == NULL) || (len == 0U)) {
+    if ( (NULL == head) || (0U == len) )
+    {
         return FCK_DRV_C5_IMAGE_SHORT;
     }
-    if ((len >= 4U) && (le32(head) == MCUBOOT_MAGIC)) {
+    if ( (4U <= len) && (MCUBOOT_MAGIC == le32(head)) )
+    {
         return FCK_DRV_C5_IMAGE_NRF;
     }
-    if (addr == FCK_BSP_C5_BOOTLOADER) {
-        if (len < FCK_DRV_C5_IMAGE_HEAD) {
+    if ( FCK_BSP_C5_BOOTLOADER == addr )
+    {
+        if ( FCK_DRV_C5_IMAGE_HEAD > len )
+        {
             return FCK_DRV_C5_IMAGE_SHORT;
         }
-        if (!looks_esp(head, len)) {
+        if ( !looks_esp(head, len) )
+        {
             return FCK_DRV_C5_IMAGE_NOT_BOOT;
         }
-        return (chip_id(head) == FCK_BSP_C5_CHIP_ID) ? FCK_DRV_C5_IMAGE_OK : FCK_DRV_C5_IMAGE_OTHER_CHIP;
+        return (FCK_BSP_C5_CHIP_ID == chip_id(head)) ? FCK_DRV_C5_IMAGE_OK : FCK_DRV_C5_IMAGE_OTHER_CHIP;
     }
-    if (addr == FCK_BSP_C5_PARTITIONS) {
-        if (len < 2U) {
+    if ( FCK_BSP_C5_PARTITIONS == addr )
+    {
+        if ( 2U > len )
+        {
             return FCK_DRV_C5_IMAGE_SHORT;
         }
-        return ((head[0] == TABLE_MAGIC_0) && (head[1] == TABLE_MAGIC_1)) ? FCK_DRV_C5_IMAGE_OK
+        return ((TABLE_MAGIC_0 == head[0]) && (TABLE_MAGIC_1 == head[1])) ? FCK_DRV_C5_IMAGE_OK
                                                                           : FCK_DRV_C5_IMAGE_NOT_TABLE;
     }
-    if (looks_esp(head, len) && (chip_id(head) != FCK_BSP_C5_CHIP_ID)) {
+    if ( looks_esp(head, len) && (FCK_BSP_C5_CHIP_ID != chip_id(head)) )
+    {
         return FCK_DRV_C5_IMAGE_OTHER_CHIP;
     }
     return FCK_DRV_C5_IMAGE_OK;
@@ -73,20 +80,21 @@ fck_drv_c5_image_t fck_drv_c5_image_check(uint32_t addr, const uint8_t *head, si
 
 const char *fck_drv_c5_image_why(fck_drv_c5_image_t r)
 {
-    switch (r) {
-    case FCK_DRV_C5_IMAGE_OK:
-        return "it may go there";
-    case FCK_DRV_C5_IMAGE_SHORT:
-        return "too short for what goes there";
-    case FCK_DRV_C5_IMAGE_NRF:
-        return "an nRF image, not the C5's";
-    case FCK_DRV_C5_IMAGE_OTHER_CHIP:
-        return "an ESP image for another chip";
-    case FCK_DRV_C5_IMAGE_NOT_BOOT:
-        return "not an ESP image, where the bootloader goes";
-    case FCK_DRV_C5_IMAGE_NOT_TABLE:
-        return "not a partition table, where the table goes";
-    default:
-        return "unknown";
+    switch ( r )
+    {
+        case FCK_DRV_C5_IMAGE_OK:
+            return "it may go there";
+        case FCK_DRV_C5_IMAGE_SHORT:
+            return "too short for what goes there";
+        case FCK_DRV_C5_IMAGE_NRF:
+            return "an nRF image, not the C5's";
+        case FCK_DRV_C5_IMAGE_OTHER_CHIP:
+            return "an ESP image for another chip";
+        case FCK_DRV_C5_IMAGE_NOT_BOOT:
+            return "not an ESP image, where the bootloader goes";
+        case FCK_DRV_C5_IMAGE_NOT_TABLE:
+            return "not a partition table, where the table goes";
+        default:
+            return "unknown";
     }
 }

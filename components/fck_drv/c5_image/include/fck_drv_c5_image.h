@@ -31,10 +31,11 @@ extern "C" {
 #endif
 
 /** How many of a region's first bytes the check reads: an ESP image's header. */
-#define FCK_DRV_C5_IMAGE_HEAD   24U
+#define FCK_DRV_C5_IMAGE_HEAD 24U
 
 /** What the first bytes of a region say. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_C5_IMAGE_OK = 0,      /**< It may go there. */
     FCK_DRV_C5_IMAGE_SHORT,       /**< Too short to be what goes there. */
     FCK_DRV_C5_IMAGE_NRF,         /**< An MCUboot image: the nRF's, not the C5's. */
