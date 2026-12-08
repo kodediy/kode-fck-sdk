@@ -1,4 +1,4 @@
-version: "0.2.1"
+version: "0.2.2"
 description: "The F*CK module (KDFCK001) described: J3 positions, expander bits, antenna legs, flash maps"
 url: "https://docs.kode.diy/modules/fck"
 repository: "https://github.com/kodediy/kode-fck-sdk.git"

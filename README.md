@@ -85,7 +85,7 @@ dependencies:
   kodediy/fck:                       # or kodediy/fck_sys, for an app with Active Objects
     git: https://github.com/kodediy/kode-fck-sdk.git
     path: components/fck             # or components/fck_sys
-    version: v0.2.1
+    version: v0.2.2
 ```
 
 Add `fck` (or `fck_sys`) to your component's `REQUIRES`. Copy `CMakeLists.txt` and `sdkconfig.defaults` from an example: they fetch the Dot's settings from kode-sdk, and they set `CONFIG_KODEOS_RADIO=y`, which lets the SDK switch the module's supply.
