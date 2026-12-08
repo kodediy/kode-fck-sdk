@@ -1,4 +1,4 @@
-version: "0.2.1"
+version: "0.2.2"
 description: "The F*CK module's drivers: the firmwares' line protocol, and the chips behind it"
 url: "https://docs.kode.diy/modules/fck"
 repository: "https://github.com/kodediy/kode-fck-sdk.git"
@@ -20,7 +20,7 @@ tags:
 ## - see components/fck/idf_component.yml - and from tests/host's own clone.
 dependencies:
   idf: ">=6.1"
-  kodediy/fck_bsp: {version: "==0.2.1", override_path: "../fck_bsp"}
+  kodediy/fck_bsp: {version: "==0.2.2", override_path: "../fck_bsp"}
   ## The C5's ROM loader (fck_drv_c5_rom.c). Built and checked against 2.1.0.
   ## A range, so that an app that takes another component asking for ^2.0.0
   ## beside this SDK resolves to one release that meets both.

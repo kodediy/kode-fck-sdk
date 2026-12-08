@@ -1,0 +1,76 @@
+name: firmware-build
+
+# The module's C5 firmware (firmware/fck-c5) and the template users start
+# theirs from (c5/), built for the esp32c5 as they are released, and each
+# build checked by tools/check_firmware.sh: no setting that burns an eFuse,
+# the ROM's log on, ESP-IDF v6.1. The sources are checked in host-tests.yml,
+# in seconds; this file proves that what they ask for is what gets built, so a
+# setting that a menuconfig or an older sdkconfig slips in cannot leave the
+# repository in an image. A file of its own: two chip builds, and only for a
+# change that reaches the firmware or the check.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/fck-c5/**'
+      - 'c5/**'
+      - 'tools/check_firmware.sh'
+      - 'tools/c5_content.py'
+      - '.github/workflows/firmware-build.yml'
+  pull_request:
+    paths:
+      - 'firmware/fck-c5/**'
+      - 'c5/**'
+      - 'tools/check_firmware.sh'
+      - 'tools/c5_content.py'
+      - '.github/workflows/firmware-build.yml'
+  workflow_dispatch:
+  # release.yml calls this as its gate, on the commit the tag names.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  c5:
+    name: esp32c5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build fck-c5 and the c5/ template, and check each build
+        uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
+        with:
+          esp_idf_version: v6.1
+          target: esp32c5
+          path: .
+          command: |
+            for p in firmware/fck-c5 c5; do
+              idf.py -C "$p" -B "build/$p" set-target esp32c5 || exit 1
+              idf.py -C "$p" -B "build/$p" build             || exit 1
+              tools/check_firmware.sh --c5-build "build/$p"  || exit 1
+            done
+
+      # What was built, kept for a week whether the check passed or not: a
+      # hash that moved is told by comparing these with the release's images.
+      - name: Keep the images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c5-images
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            build/firmware/fck-c5/*.bin
+            build/firmware/fck-c5/*.map
+            build/firmware/fck-c5/bootloader/bootloader.bin
+            build/firmware/fck-c5/partition_table/partition-table.bin
+            build/firmware/fck-c5/config/sdkconfig.json
+            build/firmware/fck-c5/project_description.json

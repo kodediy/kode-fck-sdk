@@ -95,13 +95,15 @@ extern "C" {
 #define FCK_VERSION_MINOR 2U /**< Minor version of the F*CK SDK: the second number of its release. */
 
 /** @brief The module's two chips that run firmware. */
-typedef enum {
+typedef enum
+{
     FCK_C5  = 0,    /**< ESP32-C5: Wi-Fi 2.4/5 GHz, BLE, the GNSS relay. */
     FCK_NRF = 1,    /**< nRF54L15: 2.4 GHz.                              */
 } fck_chip_t;
 
 /** @brief One tagged line of a firmware's answer, valid during the callback. */
-typedef struct {
+typedef struct
+{
     const char *tag;    /**< Without the '#': "AP", "C5INFO".            */
     const char *body;   /**< After the tag and one space; "" for none.   */
 } fck_line_t;
@@ -111,7 +113,8 @@ typedef struct {
 typedef void (*fck_line_fn)(void *ctx, const fck_line_t *line);
 
 /** @brief What is known about the module without asking its chips. */
-typedef struct {
+typedef struct
+{
     bool     present;
     uint32_t generation;     /**< Changes each time a module is set up: one
                               *   plugged in, or one that lost power.       */
@@ -129,13 +132,13 @@ typedef struct {
 } fck_status_t;
 
 /** @brief fck_status_t.j3_supply: J3's supply, as the SDK asked for it and kode-sdk answered. */
-#define FCK_J3_UNKNOWN  0U  /**< Not asked yet, or fck_end() was called.                       */
-#define FCK_J3_ASKED    1U  /**< Asked on; kode-sdk has not answered yet.                      */
-#define FCK_J3_ON       2U  /**< On.                                                           */
-#define FCK_J3_NO_LINK  3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
-#define FCK_J3_FAILED   4U  /**< The C5 refused: the wish was dropped.                         */
-#define FCK_J3_ALWAYS   5U  /**< No radio in the image (CONFIG_KODEOS_RADIO=n): J3 is always powered, and fck_end() cannot switch it off. */
-#define FCK_J3_OFF      6U  /**< Switched off by fck_end(), or for 1.5 s to find a module.     */
+#define FCK_J3_UNKNOWN     0U  /**< Not asked yet, or fck_end() was called.                       */
+#define FCK_J3_ASKED       1U  /**< Asked on; kode-sdk has not answered yet.                      */
+#define FCK_J3_ON          2U  /**< On.                                                           */
+#define FCK_J3_NO_LINK     3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
+#define FCK_J3_FAILED      4U  /**< The C5 refused: the wish was dropped.                         */
+#define FCK_J3_ALWAYS      5U  /**< No radio in the image (CONFIG_KODEOS_RADIO=n): J3 is always powered, and fck_end() cannot switch it off. */
+#define FCK_J3_OFF         6U  /**< Switched off by fck_end(), or for 1.5 s to find a module.     */
 
 /* ---- What happens -------------------------------------------------------------
  *
@@ -174,14 +177,15 @@ typedef struct {
  */
 
 /** @brief The most listeners at once, over all the names. */
-#define FCK_LISTENERS_MAX    8U
+#define FCK_LISTENERS_MAX  8U
 /** @brief The longest name of an event, its terminator included. */
-#define FCK_EVENT_NAME_MAX   32U
+#define FCK_EVENT_NAME_MAX 32U
 /** @brief Events the owner may hand to the listeners' task before it loses one. */
-#define FCK_EVENT_QUEUE      16U
+#define FCK_EVENT_QUEUE    16U
 
 /** @brief One event: see the table above. */
-typedef struct {
+typedef struct
+{
     const char *name;     /**< "module_found", ...                                  */
     int32_t     value;    /**< What the table says.                                 */
     const char *text;     /**< What the table says; "" for none. Never NULL.        */
@@ -201,18 +205,18 @@ typedef void (*fck_listener_t)(const fck_event_t *e);
  * retried: ask for it with fck_gnss_begin(). fck_gnss_end(), fck_subghz_listen_stop() and
  * fck_end() forget what was to be set again.
  */
-#define FCK_SETTING_GNSS       1UL  /**< fck_gnss_begin(): the receiver was running.            */
-#define FCK_SETTING_LISTEN     2UL  /**< fck_subghz_listen_start(): the listening.              */
-#define FCK_SETTING_C5_POWER   4UL  /**< fck_power(FCK_C5, false) had been called: it is on again.  */
-#define FCK_SETTING_NRF_POWER  8UL  /**< fck_power(FCK_NRF, false) had been called: it is on again. */
+#define FCK_SETTING_GNSS            1UL  /**< fck_gnss_begin(): the receiver was running.            */
+#define FCK_SETTING_LISTEN          2UL  /**< fck_subghz_listen_start(): the listening.              */
+#define FCK_SETTING_C5_POWER        4UL  /**< fck_power(FCK_C5, false) had been called: it is on again.  */
+#define FCK_SETTING_NRF_POWER       8UL  /**< fck_power(FCK_NRF, false) had been called: it is on again. */
 
 /** @brief wrong_module's value: what is on J3 instead. */
-#define FCK_WRONG_MODULE_HOLDS_PAIR  1UL  /**< Something holds the I2C pair, and nothing answers at the expander's address. */
-#define FCK_WRONG_MODULE_OTHER_CHIP  2UL  /**< A chip answers at the expander's address but is not the expander.             */
+#define FCK_WRONG_MODULE_HOLDS_PAIR 1UL  /**< Something holds the I2C pair, and nothing answers at the expander's address. */
+#define FCK_WRONG_MODULE_OTHER_CHIP 2UL  /**< A chip answers at the expander's address but is not the expander.             */
 
 /** @brief send_cancelled's value: what cut the send. */
-#define FCK_CANCEL_CALL     1L  /**< fck_cancel().                                  */
-#define FCK_CANCEL_LEAVING  2L  /**< The way home, a rest or fck_end().             */
+#define FCK_CANCEL_CALL             1L  /**< fck_cancel().                                  */
+#define FCK_CANCEL_LEAVING          2L  /**< The way home, a rest or fck_end().             */
 
 /**
  * @brief Returns at once. Call @p fn every time @p event happens, from now on.
@@ -346,11 +350,15 @@ bool fck_wait_present(uint32_t ms);
 bool fck_status(fck_status_t *out);
 
 /**
- * @brief Returns at once. The J3 position of one of the module's lines, for kode_sys_exp_*().
+ * @brief Returns at once. The J3 pin of one of the module's lines, as kode_sys_exp_*() names it.
  *        0 while the module is not there, or for a position J3 does
- *        not have. (The module is held upright: a position is itself.)
+ *        not have. (The module is held upright: a line sits on its own position.)
+ *
+ * kode-sdk up to v0.1.5 names J3's pins by position, and this answers @p pos itself. From
+ * v0.1.6 it names them by the IO printed beside each hole, and this answers that IO:
+ * positions 1-7 are IO8-IO14, and 8-14 are IO21, 19, 20, 17, 18, 15 and 16.
  * @param pos An FCK_BSP_POSITION_* name.
- * @return @p pos while the module is there and J3 has the position (1 to 14); 0 otherwise.
+ * @return The pin while the module is there and J3 has the position; 0 otherwise.
  */
 uint8_t fck_header_position(uint8_t pos);
 
@@ -415,7 +423,7 @@ uint8_t fck_header_position(uint8_t pos);
  *         power on the way, or the chip restarted in the middle of it.
  */
 bool fck_command(fck_chip_t chip, const char *line, const char *verb,
-                          fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc);
+                 fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc);
 
 /**
  * @brief Blocks. Reset a chip and let it boot its own firmware again: the way out of
@@ -446,47 +454,48 @@ bool fck_power(fck_chip_t chip, bool on);
 
 /** @brief What a chip said it runs: the banner it prints when it starts and
  *         answers `info` with, in an app's terms. */
-typedef struct {
-    bool    known;      /**< The chip has said. In a report, false when it
-     *                       had not said (yet): nothing else is set then.   */
-    bool    compatible; /**< It speaks the SDK's words, so the typed calls
-     *                       (fck_wifi_scan(), fck_radio_spectrum()...) can
-     *                       be sent to it: its banner carries a caps=,
-     *                       whatever its name. Each call is asked only if
-     *                       caps lists its word. A firmware of your own is
-     *                       compatible by printing its caps=. An official
-     *                       firmware that prints none is compatible by its
-     *                       name.                                            */
-    bool    official;   /**< Its name is the one the module ships with:
-     *                       fck-c5 or fck-nrf (or c5_fck_agent or
-     *                       nrf_fck_agent, taken as the same). Only
-     *                       a name, which any firmware can print: it tells
-     *                       fck_command() to hold a line to that firmware's
-     *                       own words, and nothing else.                     */
-    char    fw[24];     /**< Its name, as it printed it; "" when the banner
-     *                       could not be read whole.                         */
-    bool    has_version;/**< It printed a version, and the three numbers
-     *                       below are it. When false they are 0 - and so is
-     *                       the first of "0.1.0": a 0 there is a number,
-     *                       never "no version".                              */
+typedef struct
+{
+    bool known;      /**< The chip has said. In a report, false when it
+                      *                       had not said (yet): nothing else is set then.   */
+    bool compatible; /**< It speaks the SDK's words, so the typed calls
+                      *                       (fck_wifi_scan(), fck_radio_spectrum()...) can
+                      *                       be sent to it: its banner carries a caps=,
+                      *                       whatever its name. Each call is asked only if
+                      *                       caps lists its word. A firmware of your own is
+                      *                       compatible by printing its caps=. An official
+                      *                       firmware that prints none is compatible by its
+                      *                       name.                                            */
+    bool official;   /**< Its name is the one the module ships with:
+                      *                       fck-c5 or fck-nrf (or c5_fck_agent or
+                      *                       nrf_fck_agent, taken as the same). Only
+                      *                       a name, which any firmware can print: it tells
+                      *                       fck_command() to hold a line to that firmware's
+                      *                       own words, and nothing else.                     */
+    char fw[24];     /**< Its name, as it printed it; "" when the banner
+                      *                       could not be read whole.                         */
+    bool has_version;/**< It printed a version, and the three numbers
+                       *                       below are it. When false they are 0 - and so is
+                       *                       the first of "0.1.0": a 0 there is a number,
+                       *                       never "no version".                              */
     uint8_t ver_major;  /**< 0 for "0.1.0". Which build runs, and nothing
-     *                       about what it can do: see caps.                  */
+                         *                       about what it can do: see caps.                  */
     uint8_t ver_minor;
     uint8_t ver_patch;
     uint8_t id[8];      /**< The C5's base MAC (6 bytes); the nRF's DEVICEID
-     *                       (8 bytes), most significant first.               */
+                         *                       (8 bytes), most significant first.               */
     uint8_t id_len;     /**< 6, 8, or 0 when it printed none.                */
     char    caps[96];   /**< What it says it does, as it printed it: words
-     *                       with commas between them, one per command or
-     *                       ability ("scan,chan,ble,bleadv,frames,gnss,wp,
-     *                       gtx,health" on the C5; "spec,off,power,echo,ping,sniff,scfg,
-     *                       saddr,done,wdt,echoidle,smp" on the nRF).
-     *                       What the SDK asks a firmware is decided by
-     *                       these words, never by its version; a word is
-     *                       never taken to mean something else, so a new
-     *                       ability is a new word. "" when it printed none:
-     *                       another firmware, or an official one that
-     *                       prints none.                                     */
+                         *                       with commas between them, one per command or
+                         *                       ability ("scan,chan,ble,bleadv,frames,gnss,wp,
+                         *                       gtx,health" on the C5; "spec,off,power,echo,ping,sniff,scfg,
+                         *                       saddr,done,wdt,echoidle,smp" on the nRF).
+                         *                       What the SDK asks a firmware is decided by
+                         *                       these words, never by its version; a word is
+                         *                       never taken to mean something else, so a new
+                         *                       ability is a new word. "" when it printed none:
+                         *                       another firmware, or an official one that
+                         *                       prints none.                                     */
 } fck_firmware_t;
 
 /**
@@ -502,77 +511,80 @@ typedef struct {
 bool fck_firmware(fck_chip_t chip, fck_firmware_t *out);
 
 /** @brief One piece of firmware and where it goes. */
-typedef struct {
-    uint32_t       addr;         /**< The C5: where it goes in the chip's flash,
-     *                              a multiple of 4096 (FCK_BSP_C5_BOOTLOADER,
-     *                              FCK_BSP_C5_PARTITIONS and FCK_BSP_C5_APP are
-     *                              where an ESP-IDF build puts its three).
-     *                              The nRF: FCK_BSP_NRF_SLOT0, its one slot,
-     *                              written through MCUboot's recovery;
-     *                              nothing else.                             */
+typedef struct
+{
+    uint32_t addr;         /**< The C5: where it goes in the chip's flash,
+                            *                              a multiple of 4096 (FCK_BSP_C5_BOOTLOADER,
+                            *                              FCK_BSP_C5_PARTITIONS and FCK_BSP_C5_APP are
+                            *                              where an ESP-IDF build puts its three).
+                            *                              The nRF: FCK_BSP_NRF_SLOT0, its one slot,
+                            *                              written through MCUboot's recovery;
+                            *                              nothing else.                             */
     const uint8_t *data;
     uint32_t       len;          /**< The bytes at @c data.                  */
     uint32_t       inflated_len; /**< The C5 only. 0: @c data is the image. Else
-     *                              @c data is a zlib stream - what esptool
-     *                              compresses to - and this is
-     *                              what it inflates to, a multiple of 4.     */
-    const char    *md5;          /**< The C5 only. 32 hex digits, either case,
-     *                              of the image once inflated. Required for a
-     *                              deflated one, whose flash can be checked
-     *                              against nothing else; optional for a raw
-     *                              one, which is checked against it before the
-     *                              C5 is touched.                            */
+                                  *                              @c data is a zlib stream - what esptool
+                                  *                              compresses to - and this is
+                                  *                              what it inflates to, a multiple of 4.     */
+    const char *md5;          /**< The C5 only. 32 hex digits, either case,
+                               *                              of the image once inflated. Required for a
+                               *                              deflated one, whose flash can be checked
+                               *                              against nothing else; optional for a raw
+                               *                              one, which is checked against it before the
+                               *                              C5 is touched.                            */
 } fck_image_t;
 
 /** @brief Where a write stopped; the same for both chips. */
-typedef enum {
+typedef enum
+{
     FCK_FLASH_CHECK = 0,  /**< The images and the chip were looked at: refused
-     *                         here, nothing was written.                     */
+                           *                         here, nothing was written.                     */
     FCK_FLASH_CONNECT,    /**< Reaching the C5's loader or the nRF's
-     *                         MCUboot in its recovery.                       */
+                           *                         MCUboot in its recovery.                       */
     FCK_FLASH_WRITE,      /**< Erasing, writing and checking.                 */
     FCK_FLASH_BOOT,       /**< The nRF's new image starting: it was written
-     *                         and said nothing. MCUboot will not boot it and
-     *                         stays in recovery, or it hangs, or it never
-     *                         prints. The C5 has no such step.               */
+                           *                         and said nothing. MCUboot will not boot it and
+                           *                         stays in recovery, or it hangs, or it never
+                           *                         prints. The C5 has no such step.               */
     FCK_FLASH_DONE,       /**< It did not stop.                               */
 } fck_flash_step_t;
 
 /** @brief What a write did. Filled whether it worked or not, once the
  *         arguments were looked at. */
-typedef struct {
+typedef struct
+{
     fck_flash_step_t step;     /**< Where it stopped; FCK_FLASH_DONE if not.   */
     int              failed;   /**< The C5: the image, by its place in the
-     *                              array, that failed; -1 for none. The nRF:
-     *                              -1.                                       */
-    int32_t          rc;       /**< Why, in the chip's words: the C5's loader
-     *                              error (esp_loader_error_t), the nRF's SMP
-     *                              rc. -1 when there is none.                */
-    bool             same;     /**< The nRF held that image already, and
-     *                              nothing was written.                       */
-    uint32_t         written;  /**< Bytes of image the chip took: the C5, the
-     *                              images written and checked, by what they
-     *                              hold once inflated; the nRF, what the
-     *                              server took.                               */
-    uint32_t         ms;       /**< How long the write took, the chip's start
-     *                              afterwards excluded.                        */
-    fck_firmware_t      before;   /**< What the chip said it ran before; known
-     *                              false when it had not said.                 */
-    fck_firmware_t      after;    /**< ... and after, when the write worked and
-     *                              it said by itself in time: an image that
-     *                              prints no banner leaves known false, and
-     *                              the write still worked.                     */
-    char             note[112];/**< The worst the writer saw, in its own words
-     *                              (a block sent again, an MD5 that did not
-     *                              match); for the nRF, the version the slot
-     *                              held before (with "already: nothing
-     *                              written" when it was the same image),
-     *                              why the image was refused,
-     *                              that it said nothing once started, or a
-     *                              warning that it never names where its
-     *                              code starts in the slot (built for
-     *                              another map? fck_rescue_probe() says).
-     *                              "" if nothing.                            */
+                                *                              array, that failed; -1 for none. The nRF:
+                                *                              -1.                                       */
+    int32_t rc;       /**< Why, in the chip's words: the C5's loader
+                       *                              error (esp_loader_error_t), the nRF's SMP
+                       *                              rc. -1 when there is none.                */
+    bool same;     /**< The nRF held that image already, and
+                    *                              nothing was written.                       */
+    uint32_t written;  /**< Bytes of image the chip took: the C5, the
+                        *                              images written and checked, by what they
+                        *                              hold once inflated; the nRF, what the
+                        *                              server took.                               */
+    uint32_t ms;       /**< How long the write took, the chip's start
+                        *                              afterwards excluded.                        */
+    fck_firmware_t before;   /**< What the chip said it ran before; known
+                              *                              false when it had not said.                 */
+    fck_firmware_t after;    /**< ... and after, when the write worked and
+                              *                              it said by itself in time: an image that
+                              *                              prints no banner leaves known false, and
+                              *                              the write still worked.                     */
+    char note[112];/**< The worst the writer saw, in its own words
+                     *                              (a block sent again, an MD5 that did not
+                     *                              match); for the nRF, the version the slot
+                     *                              held before (with "already: nothing
+                     *                              written" when it was the same image),
+                     *                              why the image was refused,
+                     *                              that it said nothing once started, or a
+                     *                              warning that it never names where its
+                     *                              code starts in the slot (built for
+                     *                              another map? fck_rescue_probe() says).
+                     *                              "" if nothing.                            */
 } fck_flash_report_t;
 
 /**
@@ -589,7 +601,12 @@ typedef struct {
  *    checked against the MD5 the flash gives, and the C5 is reset into its
  *    flash, whether the write worked or not. A C5 with secure boot or flash
  *    encryption on, a chip that is not an ESP32-C5 and an image past the end
- *    of its flash are refused before anything is erased.
+ *    of its flash are refused before anything is erased. So is an image
+ *    that does not start the way what goes at its address must
+ *    (fck_drv_c5_image.h): the nRF's image anywhere, an ESP image built for
+ *    another chip, and at FCK_BSP_C5_BOOTLOADER or FCK_BSP_C5_PARTITIONS
+ *    anything but a bootloader or a partition table. A deflated image is read
+ *    as it inflates. The report's failed and note say which and why.
  *    @p img holds 1 to 8 images, none sharing a byte of the flash.
  *  - The nRF, through MCUboot's serial recovery and nothing else, so no
  *    image runs that MCUboot did not check. @p n is 1, at FCK_BSP_NRF_SLOT0,
@@ -638,31 +655,32 @@ typedef struct {
  *         not be had.
  */
 bool fck_flash(fck_chip_t chip, const fck_image_t *img, size_t n,
-                        fck_flash_report_t *rep);
+               fck_flash_report_t *rep);
 
 /** @brief What fck_rescue_probe() found a chip to carry. */
-typedef enum {
+typedef enum
+{
     FCK_RESCUE_OFFICIAL = 0,  /**< The firmware the module ships with runs.          */
     FCK_RESCUE_FIRMWARE,   /**< Another image runs: it printed a line (the
-     *                          nRF: or its boot banner, or answers SMP).      */
+                            *                          nRF: or its boot banner, or answers SMP).      */
     FCK_RESCUE_QUIET,      /**< An image started and says nothing. The nRF:
-     *                          MCUboot let it go, and it neither prints nor
-     *                          speaks SMP, or does not start - built for
-     *                          another MCUboot's map, as the firmware built for
-     *                          FCK_BSP_NRF_SLOT0 hangs on the one-slot MCUboot
-     *                          at 0x10000. The C5: its ROM started and
-     *                          nothing followed.                              */
+                            *                          MCUboot let it go, and it neither prints nor
+                            *                          speaks SMP, or does not start - built for
+                            *                          another MCUboot's map, as the firmware built for
+                            *                          FCK_BSP_NRF_SLOT0 hangs on the one-slot MCUboot
+                            *                          at 0x10000. The C5: its ROM started and
+                            *                          nothing followed.                              */
     FCK_RESCUE_BOOTLOADER, /**< Only the boot code runs. The nRF: only MCUboot
-     *                          answers, slot 0 holding nothing it boots or an
-     *                          image that restarts the nRF before it says
-     *                          anything. The C5: its ROM starts over and over,
-     *                          as after a write cut short,
-     *                          or finds no image; whether its loader takes
-     *                          fck_flash(), bootloader says.                  */
+                            *                          answers, slot 0 holding nothing it boots or an
+                            *                          image that restarts the nRF before it says
+                            *                          anything. The C5: its ROM starts over and over,
+                            *                          as after a write cut short,
+                            *                          or finds no image; whether its loader takes
+                            *                          fck_flash(), bootloader says.                  */
     FCK_RESCUE_NOTHING,    /**< Nothing answered after a reset. The nRF: no
-     *                          MCUboot and no image, and only SWD brings it
-     *                          back. The C5: neither its ROM loader nor its
-     *                          ROM's lines.                                   */
+                            *                          MCUboot and no image, and only SWD brings it
+                            *                          back. The C5: neither its ROM loader nor its
+                            *                          ROM's lines.                                   */
 } fck_rescue_state_t;
 
 /** @brief The most of an image's first line fck_rescue_report_t keeps: a whole `#NRFINFO` up to
@@ -670,46 +688,47 @@ typedef enum {
 #define FCK_RESCUE_LINE_MAX 95U
 
 /** @brief What a chip carries. */
-typedef struct {
+typedef struct
+{
     fck_rescue_state_t state;
-    bool        bootloader;    /**< What fck_flash() writes through answered
-     *                              after the reset: MCUboot's recovery, or the
-     *                              C5's ROM loader. false for a C5 whose
-     *                              download mode is off.                      */
-    uint32_t    bootloader_ms; /**< The nRF: how long after the reset MCUboot
-     *                              answered. 0 for the C5.                    */
-    bool        one_slot;      /**< The nRF: MCUboot answered SMP's echo too,
-     *                              so it is the module's one-slot MCUboot,
-     *                              which takes an image by its SHA-256.
-     *                              false with bootloader set: an MCUboot
-     *                              that answers no echo, which takes only a
-     *                              signed image. false for the C5.            */
-    bool        image;         /**< The nRF: the image list names an image in
-     *                              slot 0; MCUboot names only one whose
-     *                              hash or signature it took. false for the C5. */
-    char        version[24];   /**< The nRF: that image's version; "" for
-     *                              none, and for the C5.                      */
-    uint8_t     hash[8];       /**< The nRF: the first bytes of its hash.     */
-    char        line[FCK_RESCUE_LINE_MAX + 1U]; /**< The first line the image printed, the boot
-     *                              code's left out; "" for none. The C5: its
-     *                              first line of its own, or its first
-     *                              ESP-IDF log line when it printed no other.  */
+    bool               bootloader;    /**< What fck_flash() writes through answered
+                                       *                              after the reset: MCUboot's recovery, or the
+                                       *                              C5's ROM loader. false for a C5 whose
+                                       *                              download mode is off.                      */
+    uint32_t bootloader_ms; /**< The nRF: how long after the reset MCUboot
+                             *                              answered. 0 for the C5.                    */
+    bool one_slot;      /**< The nRF: MCUboot answered SMP's echo too,
+                         *                              so it is the module's one-slot MCUboot,
+                         *                              which takes an image by its SHA-256.
+                         *                              false with bootloader set: an MCUboot
+                         *                              that answers no echo, which takes only a
+                         *                              signed image. false for the C5.            */
+    bool image;         /**< The nRF: the image list names an image in
+                         *                              slot 0; MCUboot names only one whose
+                         *                              hash or signature it took. false for the C5. */
+    char version[24];   /**< The nRF: that image's version; "" for
+                         *                              none, and for the C5.                      */
+    uint8_t hash[8];       /**< The nRF: the first bytes of its hash.     */
+    char    line[FCK_RESCUE_LINE_MAX + 1U]; /**< The first line the image printed, the boot
+                                             *                              code's left out; "" for none. The C5: its
+                                             *                              first line of its own, or its first
+                                             *                              ESP-IDF log line when it printed no other.  */
     fck_firmware_t firmware;         /**< What it said it runs, asked for with
-     *                              `info` when it printed the official firmware's banner
-     *                              (or, the nRF, answers SMP); known false
-     *                              otherwise.                                 */
-    uint8_t     mac[6];        /**< The C5's factory MAC, from its ROM; zeros
-     *                              when the ROM did not answer, and for the
-     *                              nRF.                                       */
-    bool        locked;        /**< The C5 has secure boot or flash encryption
-     *                              on: fck_flash() refuses it.                */
-    uint32_t    flash_size;    /**< The C5's flash, from its ROM; 0 when the
-     *                              ROM did not answer, and for the nRF.       */
-    uint32_t    restarts;      /**< The C5: how many times its ROM started
-     *                              while it was listened to, 1 for the reset
-     *                              and more for an image that does not start.
-     *                              0 for the nRF.                             */
-    uint32_t    ms;            /**< How long the probe took, `info` left out. */
+                                      *                              `info` when it printed the official firmware's banner
+                                      *                              (or, the nRF, answers SMP); known false
+                                      *                              otherwise.                                 */
+    uint8_t mac[6];        /**< The C5's factory MAC, from its ROM; zeros
+                            *                              when the ROM did not answer, and for the
+                            *                              nRF.                                       */
+    bool locked;        /**< The C5 has secure boot or flash encryption
+                         *                              on: fck_flash() refuses it.                */
+    uint32_t flash_size;    /**< The C5's flash, from its ROM; 0 when the
+                             *                              ROM did not answer, and for the nRF.       */
+    uint32_t restarts;      /**< The C5: how many times its ROM started
+                             *                              while it was listened to, 1 for the reset
+                             *                              and more for an image that does not start.
+                             *                              0 for the nRF.                             */
+    uint32_t ms;            /**< How long the probe took, `info` left out. */
 } fck_rescue_report_t;
 
 /**
@@ -773,7 +792,7 @@ bool fck_rescue_probe(fck_chip_t chip, fck_rescue_report_t *out);
 /** A scan lists at most this many networks, and a survey this many channels
  *  (2.4 GHz 13, 5 GHz 25), and a BLE scan this many advertisers: what the
  *  firmware lists. */
-#define FCK_WIFI_NETWORK_MAX        64U
+#define FCK_WIFI_NETWORK_MAX      64U
 #define FCK_WIFI_CHANNEL_2G_MAX   13U
 #define FCK_WIFI_CHANNEL_5G_MAX   25U
 #define FCK_WIFI_CHANNEL_MAX      (FCK_WIFI_CHANNEL_2G_MAX + FCK_WIFI_CHANNEL_5G_MAX)
@@ -787,17 +806,19 @@ bool fck_rescue_probe(fck_chip_t chip, fck_rescue_report_t *out);
  *  the firmware hears the legacy advertisements, which hold 31. */
 #define FCK_BLE_DATA_MAX          31U
 /** An RSSI where nothing was heard. */
-#define FCK_WIFI_RSSI_NONE     (-127)
+#define FCK_WIFI_RSSI_NONE        (-127)
 
 /** @brief A band. */
-typedef enum {
+typedef enum
+{
     FCK_BAND_ALL = 0,   /**< 2.4 GHz, then 5 GHz: only as a request. */
     FCK_BAND_2G,
     FCK_BAND_5G,
 } fck_band_t;
 
 /** @brief How a network is secured, with the firmware's names. */
-typedef enum {
+typedef enum
+{
     FCK_WIFI_SECURITY_OPEN = 0,
     FCK_WIFI_SECURITY_WEP,
     FCK_WIFI_SECURITY_WPA_PSK,
@@ -817,28 +838,30 @@ typedef enum {
 } fck_wifi_security_t;
 
 /** @brief One network. */
-typedef struct {
-    char            ssid[33];  /**< NUL-terminated; "" for a hidden network.   */
-    uint8_t         ssid_len;  /**< Its bytes, without the terminator.          */
-    uint8_t         bssid[6];
-    uint8_t         channel;   /**< The primary channel.                        */
-    fck_band_t      band;      /**< FCK_BAND_2G or FCK_BAND_5G.                 */
-    int8_t          rssi;      /**< dBm.                                        */
+typedef struct
+{
+    char                ssid[33];  /**< NUL-terminated; "" for a hidden network.   */
+    uint8_t             ssid_len;  /**< Its bytes, without the terminator.          */
+    uint8_t             bssid[6];
+    uint8_t             channel;   /**< The primary channel.                        */
+    fck_band_t          band;      /**< FCK_BAND_2G or FCK_BAND_5G.                 */
+    int8_t              rssi;      /**< dBm.                                        */
     fck_wifi_security_t auth;
 } fck_wifi_network_t;
 
 /** @brief One channel of a survey. */
-typedef struct {
+typedef struct
+{
     uint8_t    channel;
     fck_band_t band;       /**< FCK_BAND_2G or FCK_BAND_5G.                    */
     uint32_t   frames;     /**< Every frame heard while tuned there - on
-     *                          2.4 GHz the neighbouring channels' too.        */
-    uint32_t   mgmt;
-    uint32_t   data;
-    uint32_t   ctrl;
-    int8_t     rssi_max;   /**< dBm; FCK_WIFI_RSSI_NONE when frames is 0.      */
-    int8_t     rssi_avg;
-    uint16_t   dwell_ms;   /**< How long it counted, by the C5's own tick.     */
+                            *                          2.4 GHz the neighbouring channels' too.        */
+    uint32_t mgmt;
+    uint32_t data;
+    uint32_t ctrl;
+    int8_t   rssi_max;   /**< dBm; FCK_WIFI_RSSI_NONE when frames is 0.      */
+    int8_t   rssi_avg;
+    uint16_t dwell_ms;   /**< How long it counted, by the C5's own tick.     */
 } fck_wifi_channel_t;
 
 /**
@@ -855,7 +878,8 @@ typedef struct {
  *  - deauthentication, disassociation: the 2 bytes of the reason, when the frame has them;
  *  - data: none; its payload is never read.
  */
-typedef struct {
+typedef struct
+{
     uint8_t  fc[2];        /**< Frame control, as on the air.                    */
     uint8_t  channel;      /**< The channel the radio says it received it on.    */
     int8_t   rssi;         /**< dBm.                                              */
@@ -865,17 +889,18 @@ typedef struct {
     uint8_t  addr3[6];
     uint8_t  head_len;     /**< The bytes of @c head: 0 to 46.                    */
     uint8_t  head[FCK_WIFI_FRAME_HEAD_MAX];  /**< What follows the 24-byte MAC header (and the
-     *                          4 bytes of HT Control of a management frame with Order set);
-     *                          zeros past @c head_len. A management frame with Protected set
-     *                          (802.11w) has its body encrypted: it has no head. */
+                                              *                          4 bytes of HT Control of a management frame with Order set);
+                                              *                          zeros past @c head_len. A management frame with Protected set
+                                              *                          (802.11w) has its body encrypted: it has no head. */
 } fck_wifi_frame_t;
 
 /** @brief What a fck_wifi_frames() heard in all, told or not. */
-typedef struct {
+typedef struct
+{
     uint8_t  channel;
     uint32_t ms;             /**< How long it listened, by the C5's clock.        */
     uint32_t heard;          /**< Every frame the radio handed over: mgmt + data + ctrl, the
-     *                            neighbouring channels' too.                      */
+                              *                            neighbouring channels' too.                      */
     uint32_t mgmt;
     uint32_t data;
     uint32_t ctrl;
@@ -885,25 +910,26 @@ typedef struct {
     uint32_t deauth;
     uint32_t disassoc;
     uint32_t sent;           /**< Frames the firmware told: more than the call kept when @p cap
-     *                            was smaller.                                     */
+                              *                            was smaller.                                     */
     uint32_t dropped;        /**< Frames it chose to tell and could not: its queue to the
-     *                            UART, or its table of senders, was full.         */
+                              *                            UART, or its table of senders, was full.         */
 } fck_wifi_frames_statistics_t;
 
 /** @brief How a Bluetooth LE device advertised: the kind of its latest report. */
-typedef enum {
+typedef enum
+{
     FCK_BLE_ADVERTISING_CONNECTABLE = 0,  /**< It takes a connection from anybody
-     *                                         (ADV_IND).                          */
+                                           *                                         (ADV_IND).                          */
     FCK_BLE_ADVERTISING_DIRECTED,         /**< It calls back one device it knows
-     *                                         (ADV_DIRECT_IND), and carries no
-     *                                         data.                               */
+                                           *                                         (ADV_DIRECT_IND), and carries no
+                                           *                                         data.                               */
     FCK_BLE_ADVERTISING_SCANNABLE,        /**< It takes no connection, and would
-     *                                         answer a scan request (ADV_SCAN_IND),
-     *                                         which this SDK never sends.         */
+                                           *                                         answer a scan request (ADV_SCAN_IND),
+                                           *                                         which this SDK never sends.         */
     FCK_BLE_ADVERTISING_NOT_CONNECTABLE,  /**< It only broadcasts (ADV_NONCONN_IND),
-     *                                         as a beacon does.                   */
+                                           *                                         as a beacon does.                   */
     FCK_BLE_ADVERTISING_UNKNOWN,          /**< The firmware did not say: one
-     *                                         without "bleadv".                   */
+                                           *                                         without "bleadv".                   */
 } fck_ble_advertising_t;
 
 /**
@@ -917,27 +943,28 @@ typedef enum {
  * device @c advertising is FCK_BLE_ADVERTISING_UNKNOWN and the other three
  * are 0.
  */
-typedef struct {
-    uint8_t  addr[6];    /**< The most significant byte first.                 */
-    bool     random;     /**< A random address, which many devices rotate.     */
-    int8_t   rssi;       /**< dBm, of its latest report.                       */
-    char     name[32];   /**< The complete local name, else the short one,
-     *                        NUL-terminated; "" when it sends none.            */
-    uint8_t  name_len;
-    uint16_t adv;        /**< Its reports heard.                               */
+typedef struct
+{
+    uint8_t addr[6];    /**< The most significant byte first.                 */
+    bool    random;     /**< A random address, which many devices rotate.     */
+    int8_t  rssi;       /**< dBm, of its latest report.                       */
+    char    name[32];   /**< The complete local name, else the short one,
+                         *                        NUL-terminated; "" when it sends none.            */
+    uint8_t               name_len;
+    uint16_t              adv;        /**< Its reports heard.                               */
     fck_ble_advertising_t advertising;  /**< How its latest report was sent.   */
-    uint32_t first_ms;   /**< When its first report was heard, counted from
-     *                        the start of the scan.                            */
+    uint32_t              first_ms;   /**< When its first report was heard, counted from
+                                       *                        the start of the scan.                            */
     uint32_t last_ms;    /**< When its latest was.                             */
     uint8_t  data[FCK_BLE_DATA_MAX];  /**< What its latest report that carried
-     *                        anything carried, as it was sent: one field
-     *                        after another, each a length, a type and its
-     *                        bytes (Bluetooth's AD structures).
-     *                        fck_ble_manufacturer_data(),
-     *                        fck_ble_service_data(), fck_ble_services() and
-     *                        fck_ble_appearance() read the four most used;
-     *                        the rest is here for an app to read.             */
-    uint8_t  data_len;   /**< Its bytes; 0 when no report carried any.         */
+                                       *                        anything carried, as it was sent: one field
+                                       *                        after another, each a length, a type and its
+                                       *                        bytes (Bluetooth's AD structures).
+                                       *                        fck_ble_manufacturer_data(),
+                                       *                        fck_ble_service_data(), fck_ble_services() and
+                                       *                        fck_ble_appearance() read the four most used;
+                                       *                        the rest is here for an app to read.             */
+    uint8_t data_len;   /**< Its bytes; 0 when no report carried any.         */
 } fck_ble_device_t;
 
 /**
@@ -987,7 +1014,7 @@ bool fck_wifi_scan(fck_band_t band, fck_wifi_network_t *out, size_t cap, size_t 
  *         channels than @p cap; the rest as above.
  */
 bool fck_wifi_channels(fck_band_t band, uint16_t dwell_ms, fck_wifi_channel_t *out,
-                                size_t cap, size_t *n);
+                       size_t cap, size_t *n);
 
 /**
  * @brief Blocks. The frames the C5 hears on one Wi-Fi channel, a digest of them. Only listens:
@@ -1178,16 +1205,17 @@ bool fck_ble_appearance(const fck_ble_device_t *device, uint16_t *appearance);
  * is what tells. */
 
 /** @brief The latest fix: one GGA and one RMC of the receiver's. */
-typedef struct {
-    uint8_t  quality;    /**< 0 none, 1 GNSS, 2 differential, 4 RTK fixed,
-     *                       5 RTK float, 6 estimated.                        */
-    uint8_t  sats;       /**< The satellites used.                            */
-    bool     valid;      /**< The receiver vouches for the fix.               */
-    double   lat;        /**< Degrees, north positive. NAN without a fix.      */
-    double   lon;        /**< Degrees, east positive. NAN without a fix.       */
-    double   alt_m;      /**< Above mean sea level. NAN without one.           */
-    double   hdop;       /**< Horizontal dilution of precision; the receiver
-     *                       says 100 with no fix.                             */
+typedef struct
+{
+    uint8_t quality;    /**< 0 none, 1 GNSS, 2 differential, 4 RTK fixed,
+                         *                       5 RTK float, 6 estimated.                        */
+    uint8_t sats;       /**< The satellites used.                            */
+    bool    valid;      /**< The receiver vouches for the fix.               */
+    double  lat;        /**< Degrees, north positive. NAN without a fix.      */
+    double  lon;        /**< Degrees, east positive. NAN without a fix.       */
+    double  alt_m;      /**< Above mean sea level. NAN without one.           */
+    double  hdop;       /**< Horizontal dilution of precision; the receiver
+                         *                       says 100 with no fix.                             */
     double   speed_kn;   /**< Over the ground, in knots.                      */
     double   course_deg; /**< Over the ground, from true north.               */
     bool     has_time;   /**< hour, min, sec and ms hold a UTC time.          */
@@ -1200,9 +1228,9 @@ typedef struct {
     uint8_t  month;
     uint16_t year;
     uint32_t age_ms;     /**< How long ago the Kode read the sentence that
-     *                       completed this fix, by the Kode's own clock. The
-     *                       receiver measured some tenths of a second before:
-     *                       hour, min, sec and ms say when, in UTC.          */
+                          *                       completed this fix, by the Kode's own clock. The
+                          *                       receiver measured some tenths of a second before:
+                          *                       hour, min, sec and ms say when, in UTC.          */
 } fck_gnss_fix_t;
 
 /**
@@ -1270,22 +1298,22 @@ bool fck_gnss_end(void);
  * command between the two. */
 
 /** What fck_radio_spectrum() and fck_radio_sniff() listen to, in MHz. */
-#define FCK_RADIO_RECEIVE_MHZ_MIN   2400U
-#define FCK_RADIO_RECEIVE_MHZ_MAX   2500U
+#define FCK_RADIO_RECEIVE_MHZ_MIN  2400U
+#define FCK_RADIO_RECEIVE_MHZ_MAX  2500U
 /** Where fck_radio_ping() and fck_radio_echo_start() may transmit, and how
  *  strongly: 2400 to 2500 MHz, and the nRF54L15's highest power. A firmware
  *  before fck-nrf 0.2 keeps 2402 to 2480 MHz and 6 dBm itself: it answers
  *  false outside those frequencies, and brings a higher power down to 6 dBm
  *  (the statistics' dbm says what it used). */
-#define FCK_RADIO_TRANSMIT_MHZ_MIN   2400U
-#define FCK_RADIO_TRANSMIT_MHZ_MAX   2500U
-#define FCK_RADIO_TRANSMIT_DBM_MAX   8
+#define FCK_RADIO_TRANSMIT_MHZ_MIN 2400U
+#define FCK_RADIO_TRANSMIT_MHZ_MAX 2500U
+#define FCK_RADIO_TRANSMIT_DBM_MAX 8
 /** The most frames fck_radio_sniff() returns, and the bytes kept of each:
  *  what the firmware keeps. */
-#define FCK_RADIO_FRAMES_MAX   48U
-#define FCK_RADIO_FRAME_MAX    40U
+#define FCK_RADIO_FRAMES_MAX       48U
+#define FCK_RADIO_FRAME_MAX        40U
 /** An RSSI where nothing was heard. */
-#define FCK_RADIO_QUIET_DBM    (-127)
+#define FCK_RADIO_QUIET_DBM        (-127)
 
 /**
  * @brief Blocks. The peak RSSI on each MHz from @p first_mhz to @p last_mhz, over
@@ -1306,10 +1334,11 @@ bool fck_gnss_end(void);
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_radio_spectrum(uint16_t first_mhz, uint16_t last_mhz, uint32_t dwell_us,
-                              uint16_t sweeps, int8_t *dbm, size_t cap, size_t *n);
+                        uint16_t sweeps, int8_t *dbm, size_t cap, size_t *n);
 
 /** @brief One different frame fck_radio_sniff() heard. */
-typedef struct {
+typedef struct
+{
     uint8_t  len;                      /**< Bytes in data.                   */
     uint8_t  data[FCK_RADIO_FRAME_MAX];
     int8_t   rssi;                     /**< The strongest it was heard at.   */
@@ -1317,7 +1346,8 @@ typedef struct {
 } fck_radio_frame_t;
 
 /** @brief What one fck_radio_sniff() heard in all. */
-typedef struct {
+typedef struct
+{
     uint32_t heard;      /**< Frames heard.                                  */
     uint32_t weak;       /**< Of them, weaker than rssi_min: left out.       */
     uint8_t  distinct;   /**< Different frames the firmware kept; more than the
@@ -1346,18 +1376,19 @@ typedef struct {
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_radio_sniff(uint16_t mhz, uint32_t ms, int8_t rssi_min, fck_radio_frame_t *out,
-                           size_t cap, size_t *n, fck_radio_sniff_statistics_t *stats);
+                     size_t cap, size_t *n, fck_radio_sniff_statistics_t *stats);
 
 /** @brief How fck_radio_sniff() reads the air, and what it locks on to. Each
  *         field is given with its value at the nRF's start. */
-typedef struct {
-    uint8_t  rate_mbps;   /**< 1 or 2 (GFSK). 1.                            */
-    uint8_t  crc_bytes;   /**< 0, every frame kept; or 2, only those whose
-                           *   CRC-16 checks. 0.                            */
-    uint8_t  len;         /**< Bytes kept of each frame, 1 to
-                           *   FCK_RADIO_FRAME_MAX. 32.                        */
-    uint8_t  base_len;    /**< The address's bytes after its prefix, 2 to 4.
-                           *   2.                                           */
+typedef struct
+{
+    uint8_t rate_mbps;   /**< 1 or 2 (GFSK). 1.                            */
+    uint8_t crc_bytes;   /**< 0, every frame kept; or 2, only those whose
+                          *   CRC-16 checks. 0.                            */
+    uint8_t len;         /**< Bytes kept of each frame, 1 to
+                          *   FCK_RADIO_FRAME_MAX. 32.                        */
+    uint8_t base_len;    /**< The address's bytes after its prefix, 2 to 4.
+                          *   2.                                           */
     uint32_t base;        /**< 0xAAAAAAAA: a run of preamble.               */
     uint8_t  prefix;      /**< 0xAA.                                        */
 } fck_radio_sniff_config_t;
@@ -1370,15 +1401,16 @@ typedef struct {
 bool fck_radio_sniff_tune(const fck_radio_sniff_config_t *cfg);
 
 /** @brief What one fck_radio_ping() got back. */
-typedef struct {
+typedef struct
+{
     uint16_t sent;
     uint16_t ok;            /**< Echoes back.                              */
     int16_t  fwd_mean_x10;  /**< The mean RSSI the responder heard, in
                              *   tenths of a dBm; 0 when ok is 0.          */
-    int16_t  rev_mean_x10;  /**< The mean RSSI heard back.                 */
-    int8_t   fwd_min, fwd_max, rev_min, rev_max;   /**< 0 when ok is 0.    */
-    int8_t   dbm;           /**< The level sent at: the step of the
-                             *   nRF54L15 at or below the one asked for.   */
+    int16_t rev_mean_x10;  /**< The mean RSSI heard back.                 */
+    int8_t  fwd_min, fwd_max, rev_min, rev_max;   /**< 0 when ok is 0.    */
+    int8_t  dbm;           /**< The level sent at: the step of the
+                            *   nRF54L15 at or below the one asked for.   */
     uint16_t timeout;       /**< Pings that got nothing back.              */
     uint16_t crc_bad;       /**< ... something with a bad CRC.             */
     uint16_t mismatch;      /**< ... something that was not their echo.    */
@@ -1405,20 +1437,21 @@ typedef struct {
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_radio_ping(uint16_t count, uint16_t mhz, uint16_t gap_ms, int8_t dbm,
-                          fck_radio_ping_statistics_t *stats);
+                    fck_radio_ping_statistics_t *stats);
 
 /** @brief What the responder saw while it was on. */
-typedef struct {
+typedef struct
+{
     uint32_t heard;      /**< Packets heard.                                */
     uint32_t crc_bad;    /**< Of them, with a bad CRC.                      */
     uint32_t replied;    /**< Echoes sent.                                  */
     uint32_t foreign;    /**< Heard, but not a ping.                        */
     uint32_t tx_slow;    /**< Echoes the nRF's radio did not end by itself:
-     *                        the firmware switched it off right after the
-     *                        packet. Not 0 is a fault of the radio.        */
-    bool     idle;       /**< The responder had stopped by itself, no ping
-     *                        having reached it for a minute; false for a
-     *                        firmware that does not say.                   */
+                          *                        the firmware switched it off right after the
+                          *                        packet. Not 0 is a fault of the radio.        */
+    bool idle;       /**< The responder had stopped by itself, no ping
+                      *                        having reached it for a minute; false for a
+                      *                        firmware that does not say.                   */
 } fck_radio_echo_statistics_t;
 
 /**
@@ -1495,18 +1528,19 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
  */
 
 /** @brief The receiver's channel filter. */
-typedef enum {
-    FCK_SUBGHZ_WIDE   = 0,   /**< 650 kHz: a remote whose exact frequency is
-                              *   not known.                                 */
+typedef enum
+{
+    FCK_SUBGHZ_WIDE = 0,   /**< 650 kHz: a remote whose exact frequency is
+                            *   not known.                                 */
     FCK_SUBGHZ_NARROW = 1,   /**< 58 kHz: one frequency, closely.            */
 } fck_subghz_bandwidth_t;
 
 /** A frequency of a spectrum the CC1101 does not tune, or could not take. */
-#define FCK_SUBGHZ_NO_DBM      INT16_MIN
+#define FCK_SUBGHZ_NO_DBM     INT16_MIN
 /** The most frequencies one spectrum reads. */
-#define FCK_SUBGHZ_POINTS_MAX  1024U
+#define FCK_SUBGHZ_POINTS_MAX 1024U
 /** The longest fck_subghz_find() and fck_subghz_capture() listen. */
-#define FCK_SUBGHZ_MS_MAX      60000U
+#define FCK_SUBGHZ_MS_MAX     60000U
 
 /**
  * @brief Blocks. The power on one frequency, now: the highest of 3 readings over
@@ -1534,7 +1568,7 @@ bool fck_subghz_level(uint32_t hz, fck_subghz_bandwidth_t bw, int16_t *dbm);
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_subghz_spectrum(uint32_t first_hz, uint32_t step_hz, uint16_t count,
-                                  fck_subghz_bandwidth_t bw, int16_t *dbm, size_t cap, size_t *n);
+                         fck_subghz_bandwidth_t bw, int16_t *dbm, size_t cap, size_t *n);
 
 /** fck_subghz_listen_start()'s frequency for hopping. */
 #define FCK_SUBGHZ_HOP 0U
@@ -1565,7 +1599,8 @@ bool fck_subghz_spectrum(uint32_t first_hz, uint32_t step_hz, uint16_t count,
 bool fck_subghz_listen_start(uint32_t hz);
 
 /** @brief What fck_subghz_listen_read() heard. */
-typedef struct {
+typedef struct
+{
     bool     heard;
     uint32_t hz;          /**< Where: hopping, the hop it was heard on, or
                            *   the one beside it, on the same antenna and
@@ -1627,13 +1662,14 @@ bool fck_subghz_listen_stop(void);
 bool fck_subghz_frequencies(uint32_t *hz, size_t cap, size_t *n);
 
 /** @brief What fck_subghz_find() heard. */
-typedef struct {
+typedef struct
+{
     bool     found;
     uint32_t hz;          /**< Where it peaked with the narrow filter: on the
                            *   remotes' own frequency (433.92 MHz, 315...)
                            *   when within 40 kHz of one.                  */
-    int16_t  dbm;         /**< Its level there.                            */
-    int16_t  noise_dbm;   /**< What that part of the band read before.     */
+    int16_t dbm;         /**< Its level there.                            */
+    int16_t noise_dbm;   /**< What that part of the band read before.     */
 } fck_subghz_hit_t;
 
 /**
@@ -1685,19 +1721,21 @@ bool fck_subghz_capture(uint32_t hz, uint32_t ms, int32_t *us, size_t cap, size_
  * KeeLoq and Somfy are not here, on purpose: they are rolling codes, read by
  * fck_subghz_decode_rolling() and never written or sent.
  */
-typedef enum {
+typedef enum
+{
     FCK_SUBGHZ_EV1527 = 0,
     FCK_SUBGHZ_PT2262 = 1,
     FCK_SUBGHZ_HT12E  = 2,
 } fck_subghz_protocol_t;
 
 /** @brief One code a capture carries. */
-typedef struct {
+typedef struct
+{
     fck_subghz_protocol_t proto;
-    uint8_t            bits;      /**< 12 or 24, as @c proto has it.        */
-    uint32_t           key;       /**< As sent, its first bit highest.     */
-    uint16_t           te_us;     /**< The base pulse it was sent with.    */
-    uint8_t            repeats;   /**< Frames of the capture that carried it. */
+    uint8_t               bits;      /**< 12 or 24, as @c proto has it.        */
+    uint32_t              key;       /**< As sent, its first bit highest.     */
+    uint16_t              te_us;     /**< The base pulse it was sent with.    */
+    uint8_t               repeats;   /**< Frames of the capture that carried it. */
 } fck_subghz_code_t;
 
 /**
@@ -1721,19 +1759,19 @@ typedef struct {
  * @return true; false for a bad argument.
  */
 bool fck_subghz_decode(const int32_t *us, size_t n, fck_subghz_code_t *out,
-                                size_t cap, size_t *got);
+                       size_t cap, size_t *got);
 
 /** The most runs one frame of a code takes: 24 bits and the two a frame adds
  *  - the sync of a PT2262 or EV1527, the start pulse and the pilot of an
  *  HT12E. */
-#define FCK_SUBGHZ_FRAME_RUNS  50U
+#define FCK_SUBGHZ_FRAME_RUNS 50U
 /** The most frames fck_subghz_encode() writes. */
-#define FCK_SUBGHZ_FRAMES_MAX  16U
+#define FCK_SUBGHZ_FRAMES_MAX 16U
 /** The base pulse an EV1527 or PT2262 code is read and written with; an
  *  HT12E's band is narrower, 150 to 449 us (its oscillator's 1 to 7 kHz is
  *  one clock of 143 to 1000 us, and a clock is a third of a bit). */
-#define FCK_SUBGHZ_TE_MIN_US   100U
-#define FCK_SUBGHZ_TE_MAX_US   1200U
+#define FCK_SUBGHZ_TE_MIN_US  100U
+#define FCK_SUBGHZ_TE_MAX_US  1200U
 
 /**
  * @brief Returns at once. A code as its remote sends it, in fck_subghz_capture()'s runs:
@@ -1761,19 +1799,20 @@ bool fck_subghz_decode(const int32_t *us, size_t n, fck_subghz_code_t *out,
  *         PT2262 code with a pair of bits 10, which no PT2262 sends.
  */
 bool fck_subghz_encode(const fck_subghz_code_t *code, uint8_t frames, int32_t *us,
-                                size_t cap, size_t *n);
+                       size_t cap, size_t *n);
 
 /** @brief What fck_subghz_protocol_info() says of a fixed-code protocol. */
-typedef struct {
+typedef struct
+{
     const char *name;           /**< "EV1527", "PT2262" or "HT12E": to show. */
     const char *file_name;      /**< A .ksub code file's protocol line:
                                  *   "ev1527", "pt2262" or "ht12e".           */
-    uint8_t     bits[2];        /**< The counts of bits it sends, the fewer
-                                 *   first; bits[1] is 0 when it sends one. */
-    uint16_t    te_us;          /**< The te its remotes typically send, from
-                                 *   te_min_us to te_max_us.                */
-    uint16_t    te_min_us;      /**< The te read and written, from this... */
-    uint16_t    te_max_us;      /**< ...to this, both included.            */
+    uint8_t bits[2];        /**< The counts of bits it sends, the fewer
+                             *   first; bits[1] is 0 when it sends one. */
+    uint16_t te_us;          /**< The te its remotes typically send, from
+                              *   te_min_us to te_max_us.                */
+    uint16_t te_min_us;      /**< The te read and written, from this... */
+    uint16_t te_max_us;      /**< ...to this, both included.            */
 } fck_subghz_protocol_info_t;
 
 /**
@@ -1795,27 +1834,29 @@ bool fck_subghz_protocol_info(fck_subghz_protocol_t proto, fck_subghz_protocol_i
 
 /** @brief The rolling codes fck_subghz_decode_rolling() reads. They are not
  *         in fck_subghz_protocol_t: nothing here writes or sends them. */
-typedef enum {
-    FCK_SUBGHZ_KEELOQ      = 0,   /**< HCS200, HCS300...: 64 to 66 bits.  */
-    FCK_SUBGHZ_SOMFY_RTS   = 1,   /**< Somfy RTS: 56 bits.                */
+typedef enum
+{
+    FCK_SUBGHZ_KEELOQ    = 0,   /**< HCS200, HCS300...: 64 to 66 bits.  */
+    FCK_SUBGHZ_SOMFY_RTS = 1,   /**< Somfy RTS: 56 bits.                */
 } fck_subghz_rolling_protocol_t;
 
 /** @brief One rolling code a capture carries. */
-typedef struct {
+typedef struct
+{
     fck_subghz_rolling_protocol_t proto;
-    uint8_t   bits;           /**< Bits read: KeeLoq 64 to 66, Somfy 56.      */
-    uint64_t  data;           /**< The bits as they were received, the first
-     *                             highest: KeeLoq's first 64, Somfy's 56.   */
-    uint32_t  serial;         /**< KeeLoq's 28 bits, Somfy's 24.              */
-    uint8_t   button;         /**< The button, 4 bits.                        */
-    uint32_t  hop;            /**< KeeLoq's encrypted half, as it came - never
-     *                             decrypted; 0 for Somfy.                    */
-    uint16_t  counter;        /**< Somfy's counter; 0 for KeeLoq, whose
-     *                             counter is inside the hop.                 */
-    bool      counter_read;   /**< @c counter is the remote's: Somfy.         */
-    bool      battery_low;    /**< KeeLoq's VLOW bit, sent in the 65th bit.   */
-    uint16_t  te_us;          /**< The base pulse, averaged over the frames.  */
-    uint8_t   repeats;        /**< Frames of the capture that carried it.     */
+    uint8_t                       bits;           /**< Bits read: KeeLoq 64 to 66, Somfy 56.      */
+    uint64_t                      data;           /**< The bits as they were received, the first
+                                                   *                             highest: KeeLoq's first 64, Somfy's 56.   */
+    uint32_t serial;         /**< KeeLoq's 28 bits, Somfy's 24.              */
+    uint8_t  button;         /**< The button, 4 bits.                        */
+    uint32_t hop;            /**< KeeLoq's encrypted half, as it came - never
+                              *                             decrypted; 0 for Somfy.                    */
+    uint16_t counter;        /**< Somfy's counter; 0 for KeeLoq, whose
+                              *                             counter is inside the hop.                 */
+    bool     counter_read;   /**< @c counter is the remote's: Somfy.         */
+    bool     battery_low;    /**< KeeLoq's VLOW bit, sent in the 65th bit.   */
+    uint16_t te_us;          /**< The base pulse, averaged over the frames.  */
+    uint8_t  repeats;        /**< Frames of the capture that carried it.     */
 } fck_subghz_rolling_t;
 
 /**
@@ -1840,17 +1881,17 @@ typedef struct {
  * @return true; false for a bad argument.
  */
 bool fck_subghz_decode_rolling(const int32_t *us, size_t n, fck_subghz_rolling_t *out, size_t cap,
-                                        size_t *got);
+                               size_t *got);
 
 /* ---- Sending: cloning a captured remote, emulating a decoded one ------------ */
 
 /** The most times a signal is repeated in one transmission. */
-#define FCK_SUBGHZ_SEND_REPEATS_MAX  32U
+#define FCK_SUBGHZ_SEND_REPEATS_MAX 32U
 
 /** The most one send call keeps the carrier on, in milliseconds, all its
  *  repeats: the positive runs of fck_subghz_send_raw()'s signal, or the air
  *  time of fck_subghz_packet_send()'s packets. Checked before the PA is keyed. */
-#define FCK_SUBGHZ_SEND_MS_MAX       3000U
+#define FCK_SUBGHZ_SEND_MS_MAX      3000U
 
 /** @brief Returns at once. Whether the module can transmit on @p hz: whether the CC1101
  *         tunes it, 300-348, 387-464 or 779-928 MHz, both ends included. The module
@@ -1937,11 +1978,12 @@ bool fck_subghz_send_raw(uint32_t hz, const int32_t *us, size_t n, uint8_t repea
 bool fck_subghz_send_code(uint32_t hz, const fck_subghz_code_t *code, uint8_t frames);
 
 /** What one packet carries at most, and the most one call receives. */
-#define FCK_SUBGHZ_PACKET_MAX   61U
-#define FCK_SUBGHZ_PACKETS_MAX  32U
+#define FCK_SUBGHZ_PACKET_MAX  61U
+#define FCK_SUBGHZ_PACKETS_MAX 32U
 
 /** @brief How a packet's bits are sent. */
-typedef enum {
+typedef enum
+{
     FCK_SUBGHZ_2FSK = 0,
     FCK_SUBGHZ_GFSK = 1,
 } fck_subghz_modulation_t;
@@ -1952,22 +1994,24 @@ typedef enum {
  *        not narrower than asked. What examples/subghz receives with:
  *        { FCK_SUBGHZ_GFSK, 38400, 20630, 101000, 0xD391, 8, true, true }.
  */
-typedef struct {
+typedef struct
+{
     fck_subghz_modulation_t modulation;
     uint32_t                baud;           /**< 600 to 250 000.            */
     uint32_t                deviation_hz;   /**< 1 586 to 380 859.          */
     uint32_t                filter_hz;      /**< The channel filter, up to
                                              *   812 500; 58 035 at least.  */
-    uint16_t                sync_word;      /**< Highest byte first; 30 of
-                                             *   its 32 bits must match.    */
-    uint8_t                 length;         /**< Fixed, 1 to
-                                             *   FCK_SUBGHZ_PACKET_MAX.     */
-    bool                    crc;            /**< CRC-16 over the payload.   */
-    bool                    whitening;      /**< PN9 data whitening.        */
+    uint16_t sync_word;      /**< Highest byte first; 30 of
+                              *   its 32 bits must match.    */
+    uint8_t length;         /**< Fixed, 1 to
+                             *   FCK_SUBGHZ_PACKET_MAX.     */
+    bool crc;            /**< CRC-16 over the payload.   */
+    bool whitening;      /**< PN9 data whitening.        */
 } fck_subghz_packet_settings_t;
 
 /** @brief One packet received. */
-typedef struct {
+typedef struct
+{
     uint8_t bytes[FCK_SUBGHZ_PACKET_MAX];
     uint8_t length;
     int16_t dbm;                  /**< At its sync word.                   */
@@ -1994,8 +2038,8 @@ typedef struct {
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_subghz_packet_receive(uint32_t hz, const fck_subghz_packet_settings_t *settings,
-                                        uint32_t ms, fck_subghz_packet_t *packets, size_t cap,
-                                        size_t *got);
+                               uint32_t ms, fck_subghz_packet_t *packets, size_t cap,
+                               size_t *got);
 
 /**
  * @brief Blocks. TRANSMITS @p bytes as one packet, @p repeats times, that
@@ -2027,13 +2071,13 @@ bool fck_subghz_packet_receive(uint32_t hz, const fck_subghz_packet_settings_t *
  * fck_cancel() ends it: false, "cancelled by fck_cancel()" in fck_error().
  */
 bool fck_subghz_packet_send(uint32_t hz, const fck_subghz_packet_settings_t *settings,
-                                     const uint8_t *bytes, uint8_t length, uint8_t repeats);
+                            const uint8_t *bytes, uint8_t length, uint8_t repeats);
 
 /** Bytes that always hold fck_subghz_to_file()'s text of @p n runs,
  *  its NUL included. */
-#define FCK_SUBGHZ_FILE_RAW_MAX(n)  (136U + 13U * (n))
+#define FCK_SUBGHZ_FILE_RAW_MAX(n) (136U + 13U * (n))
 /** Bytes that always hold fck_subghz_code_to_file()'s text. */
-#define FCK_SUBGHZ_FILE_CODE_MAX    192U
+#define FCK_SUBGHZ_FILE_CODE_MAX   192U
 
 /**
  * @brief Returns at once. A capture as a Kode .ksub RAW file: the text, NUL-terminated,
@@ -2051,7 +2095,7 @@ bool fck_subghz_packet_send(uint32_t hz, const fck_subghz_packet_settings_t *set
  *         frequency of 0 or too small a @p cap.
  */
 bool fck_subghz_to_file(uint32_t hz, const int32_t *us, size_t n, char *text, size_t cap,
-                                         size_t *length);
+                        size_t *length);
 
 /**
  * @brief Returns at once. A code as a .ksub code file: its protocol's name in lowercase
@@ -2067,16 +2111,17 @@ bool fck_subghz_to_file(uint32_t hz, const int32_t *us, size_t n, char *text, si
  *         its band, a frequency of 0 or too small a @p cap.
  */
 bool fck_subghz_code_to_file(uint32_t hz, const fck_subghz_code_t *code, char *text,
-                                              size_t cap, size_t *length);
+                             size_t cap, size_t *length);
 
 /** @brief What fck_subghz_from_file() read. */
-typedef struct {
+typedef struct
+{
     uint32_t          hz;
     bool              is_code;   /**< A code file: @c code holds it. Else RAW. */
     fck_subghz_code_t code;      /**< proto as fck_subghz_decode() would say,
                                   *   repeats 0; te_us the file's pulse.       */
-    bool              cut;       /**< RAW: more runs than @p cap; the first
-                                  *   @p cap kept.                           */
+    bool cut;       /**< RAW: more runs than @p cap; the first
+                     *   @p cap kept.                           */
 } fck_subghz_file_t;
 
 /**
@@ -2101,7 +2146,7 @@ typedef struct {
  *         runs, a run of 0, or a number that does not parse.
  */
 bool fck_subghz_from_file(const char *text, size_t length, fck_subghz_file_t *file,
-                                           int32_t *us, size_t cap, size_t *n);
+                          int32_t *us, size_t cap, size_t *n);
 
 #ifdef __cplusplus
 }

@@ -47,17 +47,32 @@ jobs:
       # the cheapest signal in the file. The tests of the RAM and MISRA gates
       # stand in for the toolchain and for cppcheck, so they run here, without
       # either. The RAM gate runs in target-build.yml, on the image it judges;
-      # MISRA is judged against the baseline the project keeps, as kode-sdk's
-      # is, and that baseline is not in this repository.
+      # MISRA is judged in target-build.yml, on the flags tests/target is
+      # compiled with, against tools/misra_baseline.txt.
       - name: Run the tools' own tests
         run: |
           set -e
           bash tools/test_check_ram.sh
           bash tools/test_check_misra.sh
+          bash tools/test_check_firmware.sh
+
+      # The module's firmware stays writable by the Kode: nothing in fck-c5's
+      # or the template's configuration burns an eFuse, the nRF's MCUboot keeps
+      # its serial recovery, and every version is said once. The sources, here;
+      # what they build to, in firmware-build.yml.
+      - name: The module's firmware stays writable
+        run: tools/check_firmware.sh || exit 1
 
       # An example and the target build each compile against the
       # kode-sdk their own manifest pins, and the README shows an app which one
       # to use. One bump, every pin: no IDF, no network.
+      # The house style of kode-sdk (.clang-format), at the clang-format
+      # version tools/check_format.sh names.
+      - name: The C is in the house style
+        run: |
+          pip install --quiet clang-format==23.1.5 || exit 1
+          tools/check_format.sh || exit 1
+
       - name: Every project pins the same kode-sdk
         run: tools/check_example_pins.sh || exit 1
 

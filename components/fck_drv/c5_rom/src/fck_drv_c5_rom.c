@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include "esp_rom_md5.h"
+#include "miniz.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -54,36 +55,37 @@
 /* BOOT stays low this long after EN is let go. EN rises through R502 and
  * C503, about 10 ms to the C5's threshold, and the ROM reads BOOT as it
  * does. esp-serial-flasher's own port gives 50 ms after driving EN high. */
-#define BOOT_HOLD_MS     100U
+#define BOOT_HOLD_MS   100U
 /* One esp_loader_connect() resets once and tries to sync ten times
  * (ESP_LOADER_CONNECT_DEFAULT), about 2 s; if none answers, one more reset. */
-#define CONNECT_TRIES    2U
+#define CONNECT_TRIES  2U
 /* After a speed change, what the ROM sent while it moved is dropped (esptool
  * waits 50 ms and flushes too). */
-#define BAUD_SETTLE_MS   50U
+#define BAUD_SETTLE_MS 50U
 /* The flash esp-serial-flasher takes the C5 to have when its ID names no size
  * it knows (DEFAULT_FLASH_SIZE in its esp_loader.c). */
-#define FLASH_GUESS      (2U * 1024U * 1024U)
+#define FLASH_GUESS    (2U * 1024U * 1024U)
 /* fck_drv_c5_rom_listen() reads the UART this long at a time, at most. */
-#define LISTEN_POLL_MS   50U
+#define LISTEN_POLL_MS 50U
 /* A deflated block's time, esptool's: 40 s for every MB it inflates to, 3 s
  * at least. Not knowing what it inflates to, the most it could: the region,
  * or deflate's limit of 1032 times its own length. */
-#define DEFL_MS_PER_MB   40000U
-#define DEFL_MIN_MS      3000U
-#define DEFL_MAX_RATIO   1032U
+#define DEFL_MS_PER_MB 40000U
+#define DEFL_MIN_MS    3000U
+#define DEFL_MAX_RATIO 1032U
 
 /* ---- The port: the owner's UART and lines, lent to esp-serial-flasher ---- */
 
-typedef struct {
-    esp_loader_port_t    base;
-    const fck_drv_pins_t      *hw;
-    int                  uart;
-    int64_t              end_us;      /* start_timer()'s deadline */
+typedef struct
+{
+    esp_loader_port_t        base;
+    const fck_drv_pins_t    *hw;
+    int                      uart;
+    int64_t                  end_us;      /* start_timer()'s deadline */
     fck_drv_c5_rom_report_t *rep;         /* where the library's words go */
-    int                  note_level;  /* of the words kept there, 0 for none */
-    bool                 behind;      /* the loader changed speed, the UART did not */
-    uint32_t             floor_ms;    /* no timer shorter, while a deflated region is written */
+    int                      note_level;  /* of the words kept there, 0 for none */
+    bool                     behind;      /* the loader changed speed, the UART did not */
+    uint32_t                 floor_ms;    /* no timer shorter, while a deflated region is written */
 } rom_port_t;
 
 static rom_port_t *port_of(esp_loader_port_t *port)
@@ -117,13 +119,13 @@ static void port_start_timer(esp_loader_port_t *port, uint32_t ms)
 {
     rom_port_t *const p    = port_of(port);
     uint32_t const    wait = (ms > p->floor_ms) ? ms : p->floor_ms;
-    p->end_us              = esp_timer_get_time() + (int64_t)wait * 1000;
+    p->end_us              = esp_timer_get_time() + ((int64_t)wait * 1000);
 }
 
 static uint32_t port_remaining_time(esp_loader_port_t *port)
 {
     int64_t const left = port_of(port)->end_us - esp_timer_get_time();
-    return (left > 0) ? (uint32_t)((left + 999) / 1000) : 0U;
+    return (0 < left) ? (uint32_t)((left + 999) / 1000) : 0U;
 }
 
 static void port_delay_ms(esp_loader_port_t *port, uint32_t ms)
@@ -139,7 +141,8 @@ static void port_log(esp_loader_port_t *port, esp_loader_log_level_t level,
                      const char *fmt, va_list args)
 {
     rom_port_t *p = port_of(port);
-    if (p->note_level != 0 && (int)level > p->note_level) {
+    if ( (0 != p->note_level) && ((int)level > p->note_level) )
+    {
         return;
     }
     p->note_level = (int)level;
@@ -151,7 +154,8 @@ static void port_log(esp_loader_port_t *port, esp_loader_log_level_t level,
 static esp_loader_error_t port_change_rate(esp_loader_port_t *port, uint32_t rate)
 {
     rom_port_t *p = port_of(port);
-    if (fck_drv_uart_baud(p->uart, rate) == KODE_OK) {
+    if ( KODE_OK == fck_drv_uart_baud(p->uart, rate) )
+    {
         return ESP_LOADER_SUCCESS;
     }
     p->behind     = true;
@@ -167,8 +171,9 @@ static esp_loader_error_t port_write(esp_loader_port_t *port, const uint8_t *dat
                                      uint16_t size, uint32_t timeout)
 {
     (void)timeout;
-    return (fck_drv_uart_write(port_of(port)->uart, data, size) == KODE_OK)
-               ? ESP_LOADER_SUCCESS : ESP_LOADER_ERROR_FAIL;
+    return (KODE_OK == fck_drv_uart_write(port_of(port)->uart, data, size))
+               ? ESP_LOADER_SUCCESS
+               : ESP_LOADER_ERROR_FAIL;
 }
 
 /* All @p size bytes within @p timeout ms, or ESP_LOADER_ERROR_TIMEOUT. The
@@ -199,56 +204,63 @@ static const esp_loader_port_ops_t s_ops = {
 
 static bool hex_digit(char c)
 {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    return (('0' <= c) && ('9' >= c)) || (('a' <= c) && ('f' >= c)) || (('A' <= c) && ('F' >= c));
 }
 
 /* @p md5 as the ROM writes it, in lower case: the library compares bytes. */
 static bool md5_lower(const char *md5, char out[FCK_DRV_C5_ROM_MD5_LENGTH + 1U])
 {
-    for (size_t i = 0U; i < FCK_DRV_C5_ROM_MD5_LENGTH; i++) {
+    for ( size_t i = 0U; FCK_DRV_C5_ROM_MD5_LENGTH > i; i++ )
+    {
         char const c = md5[i];
-        if (!hex_digit(c)) {
+        if ( !hex_digit(c) )
+        {
             return false;   /* a '\0' too: the digest is short */
         }
-        out[i] = (c >= 'A' && c <= 'F') ? (char)(c - 'A' + 'a') : c;
+        out[i] = (('A' <= c) && ('F' >= c)) ? (char)(c - 'A' + 'a') : c;
     }
     out[FCK_DRV_C5_ROM_MD5_LENGTH] = '\0';
-    return md5[FCK_DRV_C5_ROM_MD5_LENGTH] == '\0';
+    return '\0' == md5[FCK_DRV_C5_ROM_MD5_LENGTH];
 }
 
 static bool part_ok(const fck_drv_c5_rom_part_t *p)
 {
     char md5[FCK_DRV_C5_ROM_MD5_LENGTH + 1U];
 
-    if (p->data == NULL || p->size == 0U || (p->size % 4U) != 0U
-        || (p->addr % FCK_DRV_C5_ROM_SECTOR) != 0U || p->addr >= FCK_DRV_C5_ROM_REACH
-        || p->size > FCK_DRV_C5_ROM_REACH - p->addr || p->zsize > FCK_DRV_C5_ROM_REACH) {
+    if ( (NULL == p->data) || (0U == p->size) || (0U != (p->size % 4U)) || (0U != (p->addr % FCK_DRV_C5_ROM_SECTOR)) || (FCK_DRV_C5_ROM_REACH <= p->addr) || (p->size > (FCK_DRV_C5_ROM_REACH - p->addr)) || (FCK_DRV_C5_ROM_REACH < p->zsize) )
+    {
         return false;
     }
-    if (p->md5 != NULL && !md5_lower(p->md5, md5)) {
+    if ( (NULL != p->md5) && !md5_lower(p->md5, md5) )
+    {
         return false;
     }
-    return p->zsize == 0U || p->md5 != NULL;
+    return (0U == p->zsize) || (NULL != p->md5);
 }
 
 /* With every start on a sector, two regions share a sector only if they
  * share a byte: one's erase would take the other's data. */
 static bool overlap(const fck_drv_c5_rom_part_t *a, const fck_drv_c5_rom_part_t *b)
 {
-    return a->addr < b->addr + b->size && b->addr < a->addr + a->size;
+    return (a->addr < (b->addr + b->size)) && (b->addr < (a->addr + a->size));
 }
 
 bool fck_drv_c5_rom_parts_ok(const fck_drv_c5_rom_part_t *parts, size_t n)
 {
-    if (parts == NULL || n == 0U || n > FCK_DRV_C5_ROM_PARTS_MAX) {
+    if ( (NULL == parts) || (0U == n) || (FCK_DRV_C5_ROM_PARTS_MAX < n) )
+    {
         return false;
     }
-    for (size_t i = 0U; i < n; i++) {
-        if (!part_ok(&parts[i])) {
+    for ( size_t i = 0U; i < n; i++ )
+    {
+        if ( !part_ok(&parts[i]) )
+        {
             return false;
         }
-        for (size_t j = 0U; j < i; j++) {
-            if (overlap(&parts[i], &parts[j])) {
+        for ( size_t j = 0U; j < i; j++ )
+        {
+            if ( overlap(&parts[i], &parts[j]) )
+            {
                 return false;
             }
         }
@@ -263,9 +275,10 @@ static void md5_hex(md5_context_t *c, char out[FCK_DRV_C5_ROM_MD5_LENGTH + 1U])
     uint8_t           d[ESP_ROM_MD5_DIGEST_LEN];
 
     esp_rom_md5_final(d, c);
-    for (size_t i = 0U; i < ESP_ROM_MD5_DIGEST_LEN; i++) {
-        out[2U * i]      = hex[d[i] >> 4];
-        out[2U * i + 1U] = hex[d[i] & 0x0FU];
+    for ( size_t i = 0U; ESP_ROM_MD5_DIGEST_LEN > i; i++ )
+    {
+        out[2U * i]        = hex[d[i] >> 4];
+        out[(2U * i) + 1U] = hex[d[i] & 0x0FU];
     }
     out[FCK_DRV_C5_ROM_MD5_LENGTH] = '\0';
 }
@@ -279,20 +292,63 @@ static void md5_of(const uint8_t *data, uint32_t size, char out[FCK_DRV_C5_ROM_M
     md5_hex(&c, out);
 }
 
+kode_status_t fck_drv_c5_rom_head(const fck_drv_c5_rom_part_t *p, uint8_t out[FCK_DRV_C5_IMAGE_HEAD],
+                                  size_t *len)
+{
+    if ( (NULL == p) || (NULL == p->data) || (NULL == out) || (NULL == len) )
+    {
+        return KODE_DENIED;
+    }
+    size_t const want = (FCK_DRV_C5_IMAGE_HEAD > p->size) ? (size_t)p->size : (size_t)FCK_DRV_C5_IMAGE_HEAD;
+    *len              = 0U;
+    if ( 0U == p->zsize )
+    {
+        (void)memcpy(out, p->data, want);
+        *len = want;
+        return KODE_OK;
+    }
+    /* The output is the head alone, and the stream is told so (NON_WRAPPING):
+     * the inflater stops once it is full, HAS_MORE_OUTPUT, having read only as
+     * far into the stream as those bytes need. */
+    /* cppcheck-suppress misra-c2012-21.3 ; the inflater's state is some 11 KB, too much for a caller's stack, and lives only for this call */
+    /* cppcheck-suppress misra-c2012-11.5 ; malloc()'s void * becomes the type it was sized for */
+    tinfl_decompressor *d = malloc(sizeof(*d));
+    if ( NULL == d )
+    {
+        return KODE_NO_RESOURCES;
+    }
+    tinfl_init(d);
+    size_t             in_len  = p->zsize;
+    size_t             out_len = want;
+    tinfl_status const st      = tinfl_decompress(d, p->data, &in_len, out, out, &out_len,
+                                                  TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
+    /* cppcheck-suppress misra-c2012-21.3 ; as above */
+    free(d);
+    if ( ((TINFL_STATUS_DONE != st) && (TINFL_STATUS_HAS_MORE_OUTPUT != st)) || (out_len != want) )
+    {
+        return KODE_DENIED;
+    }
+    *len = out_len;
+    return KODE_OK;
+}
+
 /* What each region's flash must hash to, before the C5 is touched: a raw
  * region whose bytes are not the MD5 it came with is refused here. */
 static bool digests(const fck_drv_c5_rom_part_t *parts, size_t n,
                     char md5[][FCK_DRV_C5_ROM_MD5_LENGTH + 1U])
 {
-    for (size_t i = 0U; i < n; i++) {
+    for ( size_t i = 0U; i < n; i++ )
+    {
         const fck_drv_c5_rom_part_t *p = &parts[i];
-        if (p->zsize != 0U) {
+        if ( 0U != p->zsize )
+        {
             (void)md5_lower(p->md5, md5[i]);
             continue;
         }
         md5_of(p->data, p->size, md5[i]);
         char given[FCK_DRV_C5_ROM_MD5_LENGTH + 1U];
-        if (p->md5 != NULL && (!md5_lower(p->md5, given) || strcmp(given, md5[i]) != 0)) {
+        if ( (NULL != p->md5) && (!md5_lower(p->md5, given) || (0 != strcmp(given, md5[i]))) )
+        {
             return false;
         }
     }
@@ -301,22 +357,25 @@ static bool digests(const fck_drv_c5_rom_part_t *parts, size_t n,
 
 /* ---- Each region, written ------------------------------------------------ */
 
-typedef struct {
+typedef struct
+{
     fck_drv_c5_rom_progress_fn cb;
-    void                  *ctx;
-    uint32_t               done;
-    uint32_t               total;
-    uint32_t               pct;     /* the last percent reported */
+    void                      *ctx;
+    uint32_t                   done;
+    uint32_t                   total;
+    uint32_t                   pct;     /* the last percent reported */
 } progress_t;
 
 static void progress(progress_t *pr, uint32_t n)
 {
     pr->done += n;
-    if (pr->cb == NULL) {
+    if ( NULL == pr->cb )
+    {
         return;
     }
     uint32_t const pct = (uint32_t)(((uint64_t)pr->done * 100U) / pr->total);
-    if (pct != pr->pct) {
+    if ( pct != pr->pct )
+    {
         pr->pct = pct;
         pr->cb(pr->ctx, pr->done, pr->total);
     }
@@ -335,19 +394,22 @@ static esp_loader_error_t write_raw(esp_loader_t *l, const fck_drv_c5_rom_part_t
     };
     esp_loader_error_t err = esp_loader_flash_start(l, &cfg);
 
-    for (uint32_t off = 0U; err == ESP_LOADER_SUCCESS && off < p->size;) {
+    for ( uint32_t off = 0U; (ESP_LOADER_SUCCESS == err) && (off < p->size); )
+    {
         uint32_t const left = p->size - off;
-        uint32_t const n    = (left < FCK_DRV_C5_ROM_BLOCK) ? left : FCK_DRV_C5_ROM_BLOCK;
+        uint32_t const n    = (FCK_DRV_C5_ROM_BLOCK > left) ? left : FCK_DRV_C5_ROM_BLOCK;
         (void)memcpy(block, &p->data[off], n);
         (void)memset(&block[n], 0xFF, FCK_DRV_C5_ROM_BLOCK - n);
         err = esp_loader_flash_write(l, &cfg, block, FCK_DRV_C5_ROM_BLOCK);
         off += n;
         progress(pr, n);
     }
-    if (err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == err )
+    {
         err = esp_loader_flash_finish(l, &cfg);
     }
-    if (err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == err )
+    {
         err = esp_loader_flash_verify_known_md5(l, p->addr, p->size, (const uint8_t *)md5);
     }
     return err;
@@ -366,7 +428,7 @@ static uint32_t defl_block_ms(uint32_t size)
     uint32_t const most = DEFL_MAX_RATIO * FCK_DRV_C5_ROM_BLOCK;
     uint32_t const out  = (size < most) ? size : most;
     uint32_t const ms   = (uint32_t)(((uint64_t)DEFL_MS_PER_MB * out) / 1000000U);
-    return (ms > DEFL_MIN_MS) ? ms : DEFL_MIN_MS;
+    return (DEFL_MIN_MS < ms) ? ms : DEFL_MIN_MS;
 }
 
 static esp_loader_error_t write_deflated(esp_loader_t *l, rom_port_t *port,
@@ -382,20 +444,23 @@ static esp_loader_error_t write_deflated(esp_loader_t *l, rom_port_t *port,
     esp_loader_error_t err = esp_loader_flash_deflate_start(l, &cfg);
 
     port->floor_ms = defl_block_ms(p->size);
-    for (uint32_t off = 0U; err == ESP_LOADER_SUCCESS && off < p->zsize;) {
+    for ( uint32_t off = 0U; (ESP_LOADER_SUCCESS == err) && (off < p->zsize); )
+    {
         uint32_t const left = p->zsize - off;
-        uint32_t const n    = (left < FCK_DRV_C5_ROM_BLOCK) ? left : FCK_DRV_C5_ROM_BLOCK;
+        uint32_t const n    = (FCK_DRV_C5_ROM_BLOCK > left) ? left : FCK_DRV_C5_ROM_BLOCK;
         /* The call takes a buffer it may write to; the stream is read-only. */
         (void)memcpy(block, &p->data[off], n);
         err = esp_loader_flash_deflate_write(l, &cfg, block, n);
         off += n;
         progress(pr, n);
     }
-    if (err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == err )
+    {
         err = esp_loader_flash_deflate_finish(l, &cfg);
     }
     port->floor_ms = 0U;
-    if (err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == err )
+    {
         err = esp_loader_flash_verify_known_md5(l, p->addr, p->size, (const uint8_t *)md5);
     }
     return err;
@@ -409,7 +474,7 @@ static const esp_stub_t *c5_stub(esp_loader_t *l, target_chip_t chip, void *ctx)
 {
     (void)l;
     (void)ctx;
-    return (chip == ESP32C5_CHIP) ? &esp_stub_esp32c5 : NULL;
+    return (ESP32C5_CHIP == chip) ? &esp_stub_esp32c5 : NULL;
 }
 
 static esp_loader_error_t connect(esp_loader_t *l, bool stub)
@@ -417,7 +482,8 @@ static esp_loader_error_t connect(esp_loader_t *l, bool stub)
     esp_loader_connect_args_t args = ESP_LOADER_CONNECT_DEFAULT();
     esp_loader_error_t        err  = ESP_LOADER_ERROR_TIMEOUT;
 
-    for (unsigned i = 0U; i < CONNECT_TRIES && err == ESP_LOADER_ERROR_TIMEOUT; i++) {
+    for ( unsigned i = 0U; (CONNECT_TRIES > i) && (ESP_LOADER_ERROR_TIMEOUT == err); i++ )
+    {
         err = stub ? esp_loader_connect_with_stub_provider(l, &args, c5_stub, NULL)
                    : esp_loader_connect(l, &args);
     }
@@ -429,43 +495,51 @@ static esp_loader_error_t connect(esp_loader_t *l, bool stub)
  * flash. */
 static kode_status_t chip_info(esp_loader_t *l, fck_drv_c5_rom_report_t *rep, esp_loader_error_t *err)
 {
-    if (esp_loader_get_target(l) != ESP32C5_CHIP) {
+    if ( ESP32C5_CHIP != esp_loader_get_target(l) )
+    {
         *err = ESP_LOADER_ERROR_INVALID_TARGET;
         return KODE_DENIED;
     }
     uint8_t sb  = 0U;
     uint8_t cnt = 0U;
-    *err = esp_loader_read_mac(l, rep->mac);
-    if (*err == ESP_LOADER_SUCCESS) {
+    *err        = esp_loader_read_mac(l, rep->mac);
+    if ( ESP_LOADER_SUCCESS == *err )
+    {
         *err = esp_loader_efuse_read_field(l, ESP32C5_EFUSE_SECURE_BOOT_EN, &sb, 1U);
     }
-    if (*err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == *err )
+    {
         *err = esp_loader_efuse_read_field(l, ESP32C5_EFUSE_SPI_BOOT_CRYPT_CNT, &cnt, 3U);
     }
-    if (*err != ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS != *err )
+    {
         return KODE_IO_ERROR;
     }
-    rep->secure_boot = (sb & 1U) != 0U;
+    rep->secure_boot = 0U != (sb & 1U);
     /* On with 1 or 3 of its 3 bits burned, off with 0 or 2. */
-    rep->flash_encryption = (__builtin_popcount(cnt & 7U) & 1) != 0;
-    if (rep->secure_boot || rep->flash_encryption) {
+    rep->flash_encryption = 0 != (__builtin_popcount(cnt & 7U) & 1);
+    if ( rep->secure_boot || rep->flash_encryption )
+    {
         return KODE_DENIED;
     }
 
     *err = esp_loader_flash_detect_size(l, &rep->flash_size);
-    if (*err == ESP_LOADER_ERROR_UNSUPPORTED_CHIP) {
+    if ( ESP_LOADER_ERROR_UNSUPPORTED_CHIP == *err )
+    {
         /* An ID with no size it knows: the library's own guess. */
         rep->flash_size = FLASH_GUESS;
         *err            = ESP_LOADER_SUCCESS;
     }
-    if (*err != ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS != *err )
+    {
         rep->flash_size = 0U;
         return KODE_IO_ERROR;
     }
     return KODE_OK;
 }
 
-typedef struct {
+typedef struct
+{
     rom_port_t   port;
     esp_loader_t loader;
     int64_t      t0;
@@ -481,12 +555,14 @@ static kode_status_t session_open(session_t *s, const fck_drv_pins_t *hw, int ua
     *err    = esp_loader_init_serial(&s->loader, &s->port.base);
 
     (void)fck_drv_uart_baud(uart, FCK_BSP_C5_BAUD);
-    if (*err == ESP_LOADER_SUCCESS) {
+    if ( ESP_LOADER_SUCCESS == *err )
+    {
         *err = connect(&s->loader, false);
     }
-    if (*err != ESP_LOADER_SUCCESS) {
-        return (*err == ESP_LOADER_ERROR_TIMEOUT)        ? KODE_TIMEOUT
-               : (*err == ESP_LOADER_ERROR_INVALID_TARGET) ? KODE_DENIED
+    if ( ESP_LOADER_SUCCESS != *err )
+    {
+        return (ESP_LOADER_ERROR_TIMEOUT == *err)          ? KODE_TIMEOUT
+               : (ESP_LOADER_ERROR_INVALID_TARGET == *err) ? KODE_DENIED
                                                            : KODE_IO_ERROR;
     }
     rep->connected = true;
@@ -499,8 +575,8 @@ static kode_status_t session_open(session_t *s, const fck_drv_pins_t *hw, int ua
 static kode_status_t session_stub(session_t *s, esp_loader_error_t *err)
 {
     *err = connect(&s->loader, true);
-    return (*err == ESP_LOADER_SUCCESS)         ? KODE_OK
-           : (*err == ESP_LOADER_ERROR_TIMEOUT) ? KODE_TIMEOUT
+    return (ESP_LOADER_SUCCESS == *err)         ? KODE_OK
+           : (ESP_LOADER_ERROR_TIMEOUT == *err) ? KODE_TIMEOUT
                                                 : KODE_IO_ERROR;
 }
 
@@ -526,8 +602,8 @@ static esp_loader_error_t speed_up(esp_loader_t *l, rom_port_t *port, uint32_t b
                                    uint32_t *at)
 {
     *at = FCK_BSP_C5_BAUD;
-    if (baud == FCK_BSP_C5_BAUD
-        || esp_loader_change_transmission_rate(l, baud) != ESP_LOADER_SUCCESS) {
+    if ( (FCK_BSP_C5_BAUD == baud) || (ESP_LOADER_SUCCESS != esp_loader_change_transmission_rate(l, baud)) )
+    {
         return port->behind ? ESP_LOADER_ERROR_FAIL : ESP_LOADER_SUCCESS;
     }
     vTaskDelay(ticks_for(BAUD_SETTLE_MS));
@@ -545,8 +621,10 @@ static esp_loader_error_t speed_up(esp_loader_t *l, rom_port_t *port, uint32_t b
 static kode_status_t fits(const fck_drv_c5_rom_part_t *parts, size_t n, uint32_t flash,
                           esp_loader_error_t *err)
 {
-    for (size_t i = 0U; i < n; i++) {
-        if (parts[i].addr >= flash || parts[i].size > flash - parts[i].addr) {
+    for ( size_t i = 0U; i < n; i++ )
+    {
+        if ( (parts[i].addr >= flash) || (parts[i].size > (flash - parts[i].addr)) )
+        {
             *err = ESP_LOADER_ERROR_IMAGE_SIZE;
             return KODE_DENIED;
         }
@@ -559,26 +637,32 @@ static kode_status_t write_all(const fck_drv_pins_t *hw, int uart, const fck_drv
                                progress_t *pr, fck_drv_c5_rom_report_t *rep)
 {
     uint8_t *block = malloc(FCK_DRV_C5_ROM_BLOCK);
-    if (block == NULL) {
+    if ( NULL == block )
+    {
         return KODE_NO_RESOURCES;
     }
     session_t          s;
     esp_loader_error_t err;
     kode_status_t      st = session_open(&s, hw, uart, rep, &err);
 
-    if (st == KODE_OK) {
+    if ( KODE_OK == st )
+    {
         st = fits(parts, n, rep->flash_size, &err);
     }
-    if (st == KODE_OK) {
+    if ( KODE_OK == st )
+    {
         err = speed_up(&s.loader, &s.port, baud, &rep->baud);
-        if (err != ESP_LOADER_SUCCESS) {
+        if ( ESP_LOADER_SUCCESS != err )
+        {
             st = KODE_IO_ERROR;
         }
-        for (size_t i = 0U; i < n && err == ESP_LOADER_SUCCESS; i++) {
-            err = (parts[i].zsize != 0U)
+        for ( size_t i = 0U; (i < n) && (ESP_LOADER_SUCCESS == err); i++ )
+        {
+            err = (0U != parts[i].zsize)
                       ? write_deflated(&s.loader, &s.port, &parts[i], md5[i], block, pr)
                       : write_raw(&s.loader, &parts[i], md5[i], block, pr);
-            if (err != ESP_LOADER_SUCCESS) {
+            if ( ESP_LOADER_SUCCESS != err )
+            {
                 rep->failed = (int)i;
                 st          = KODE_IO_ERROR;
             }
@@ -590,23 +674,25 @@ static kode_status_t write_all(const fck_drv_pins_t *hw, int uart, const fck_drv
 }
 
 kode_status_t fck_drv_c5_rom_write(const fck_drv_pins_t *hw, int uart,
-                               const fck_drv_c5_rom_part_t *parts, size_t n,
-                               uint32_t baud, fck_drv_c5_rom_progress_fn cb,
-                               void *ctx, fck_drv_c5_rom_report_t *report)
+                                   const fck_drv_c5_rom_part_t *parts, size_t n,
+                                   uint32_t baud, fck_drv_c5_rom_progress_fn cb,
+                                   void *ctx, fck_drv_c5_rom_report_t *report)
 {
     fck_drv_c5_rom_report_t rep = { .baud = FCK_BSP_C5_BAUD, .failed = -1 };
-    char                md5[FCK_DRV_C5_ROM_PARTS_MAX][FCK_DRV_C5_ROM_MD5_LENGTH + 1U];
-    kode_status_t       st  = KODE_DENIED;
+    char                    md5[FCK_DRV_C5_ROM_PARTS_MAX][FCK_DRV_C5_ROM_MD5_LENGTH + 1U];
+    kode_status_t           st = KODE_DENIED;
 
-    if (hw != NULL && uart >= 0 && baud >= FCK_BSP_C5_BAUD && baud <= FCK_DRV_C5_ROM_BAUD_MAX
-        && fck_drv_c5_rom_parts_ok(parts, n) && digests(parts, n, md5)) {
+    if ( (NULL != hw) && (0 <= uart) && (FCK_BSP_C5_BAUD <= baud) && (FCK_DRV_C5_ROM_BAUD_MAX >= baud) && fck_drv_c5_rom_parts_ok(parts, n) && digests(parts, n, md5) )
+    {
         progress_t pr = { .cb = cb, .ctx = ctx };
-        for (size_t i = 0U; i < n; i++) {
-            pr.total += (parts[i].zsize != 0U) ? parts[i].zsize : parts[i].size;
+        for ( size_t i = 0U; i < n; i++ )
+        {
+            pr.total += (0U != parts[i].zsize) ? parts[i].zsize : parts[i].size;
         }
         st = write_all(hw, uart, parts, n, md5, baud, &pr, &rep);
     }
-    if (report != NULL) {
+    if ( NULL != report )
+    {
         *report = rep;
     }
     return st;
@@ -617,15 +703,17 @@ kode_status_t fck_drv_c5_rom_write(const fck_drv_pins_t *hw, int uart,
 kode_status_t fck_drv_c5_rom_probe(const fck_drv_pins_t *hw, int uart, fck_drv_c5_rom_report_t *report)
 {
     fck_drv_c5_rom_report_t rep = { .baud = FCK_BSP_C5_BAUD, .failed = -1 };
-    kode_status_t       st  = KODE_DENIED;
+    kode_status_t           st  = KODE_DENIED;
 
-    if (hw != NULL && uart >= 0) {
+    if ( (NULL != hw) && (0 <= uart) )
+    {
         session_t          s;
         esp_loader_error_t err;
         st = session_open(&s, hw, uart, &rep, &err);
         session_close(&s, &rep, err);
     }
-    if (report != NULL) {
+    if ( NULL != report )
+    {
         *report = rep;
     }
     return st;
@@ -636,14 +724,17 @@ kode_status_t fck_drv_c5_rom_probe(const fck_drv_pins_t *hw, int uart, fck_drv_c
 kode_status_t fck_drv_c5_rom_listen(const fck_drv_pins_t *hw, int uart, uint32_t ms,
                                     fck_drv_c5_boot_t *out, uint32_t *listened_ms)
 {
-    if (listened_ms != NULL) {
+    if ( NULL != listened_ms )
+    {
         *listened_ms = 0U;
     }
-    if (out == NULL) {
+    if ( NULL == out )
+    {
         return KODE_DENIED;
     }
     fck_drv_c5_boot_init(out);
-    if ((hw == NULL) || (uart < 0)) {
+    if ( (NULL == hw) || (0 > uart) )
+    {
         return KODE_DENIED;
     }
 
@@ -655,19 +746,22 @@ kode_status_t fck_drv_c5_rom_listen(const fck_drv_pins_t *hw, int uart, uint32_t
     int64_t const t0    = esp_timer_get_time();
     uint32_t      spent = 0U;
     uint8_t       buf[64];
-    while (!fck_drv_c5_boot_done(out) && (spent < ms)) {
+    while ( !fck_drv_c5_boot_done(out) && (spent < ms) )
+    {
         uint32_t const left = ms - spent;
         size_t const   got  = fck_drv_uart_read_wait(uart, buf, sizeof(buf),
-                                                     (left < LISTEN_POLL_MS) ? left : LISTEN_POLL_MS);
+                                                     (LISTEN_POLL_MS > left) ? left : LISTEN_POLL_MS);
         fck_drv_c5_boot_feed(out, buf, got);
         int64_t const elapsed_ms = (esp_timer_get_time() - t0) / 1000;
-        if ((got == 0U) && ((uint32_t)elapsed_ms == spent)) {
+        if ( (0U == got) && ((uint32_t)elapsed_ms == spent) )
+        {
             /* A read that gave nothing and waited for nothing (a port that is not open) does not spin. */
             vTaskDelay(1);
         }
         spent = (uint32_t)elapsed_ms;
     }
-    if (listened_ms != NULL) {
+    if ( NULL != listened_ms )
+    {
         *listened_ms = spent;
     }
     return KODE_OK;
@@ -685,16 +779,19 @@ static kode_status_t read_all(session_t *s, uint32_t addr, uint32_t size, uint8_
     md5_context_t c;
 
     esp_rom_md5_init(&c);
-    for (uint32_t off = 0U; off < size;) {
+    for ( uint32_t off = 0U; off < size; )
+    {
         uint32_t const left = size - off;
-        uint32_t const n    = (left < FCK_DRV_C5_ROM_READ_CHUNK) ? left : FCK_DRV_C5_ROM_READ_CHUNK;
-        *err = esp_loader_flash_read(&s->loader, buf, addr + off, n);
-        if (*err != ESP_LOADER_SUCCESS) {
+        uint32_t const n    = (FCK_DRV_C5_ROM_READ_CHUNK > left) ? left : FCK_DRV_C5_ROM_READ_CHUNK;
+        *err                = esp_loader_flash_read(&s->loader, buf, addr + off, n);
+        if ( ESP_LOADER_SUCCESS != *err )
+        {
             rep->failed = 0;
             return KODE_IO_ERROR;
         }
         esp_rom_md5_update(&c, buf, n);
-        if (!sink(ctx, addr + off, buf, n)) {
+        if ( !sink(ctx, addr + off, buf, n) )
+        {
             rep->failed = 0;
             return KODE_ERROR;
         }
@@ -705,32 +802,37 @@ static kode_status_t read_all(session_t *s, uint32_t addr, uint32_t size, uint8_
 }
 
 kode_status_t fck_drv_c5_rom_read(const fck_drv_pins_t *hw, int uart, uint32_t addr, uint32_t size,
-                              uint32_t baud, fck_drv_c5_rom_sink_fn sink, void *ctx,
-                              fck_drv_c5_rom_report_t *report)
+                                  uint32_t baud, fck_drv_c5_rom_sink_fn sink, void *ctx,
+                                  fck_drv_c5_rom_report_t *report)
 {
     fck_drv_c5_rom_report_t rep = { .baud = FCK_BSP_C5_BAUD, .failed = -1 };
-    kode_status_t       st  = KODE_DENIED;
+    kode_status_t           st  = KODE_DENIED;
 
-    if (hw != NULL && uart >= 0 && sink != NULL && size != 0U && (addr % 4U) == 0U
-        && (size % 4U) == 0U && addr < FCK_DRV_C5_ROM_REACH && size <= FCK_DRV_C5_ROM_REACH - addr
-        && baud >= FCK_BSP_C5_BAUD && baud <= FCK_DRV_C5_ROM_BAUD_MAX) {
+    if ( (NULL != hw) && (0 <= uart) && (NULL != sink) && (0U != size) && (0U == (addr % 4U)) && (0U == (size % 4U)) && (FCK_DRV_C5_ROM_REACH > addr) && (size <= (FCK_DRV_C5_ROM_REACH - addr)) && (FCK_BSP_C5_BAUD <= baud) && (FCK_DRV_C5_ROM_BAUD_MAX >= baud) )
+    {
         uint8_t *buf = malloc(FCK_DRV_C5_ROM_READ_CHUNK);
-        if (buf == NULL) {
+        if ( NULL == buf )
+        {
             st = KODE_NO_RESOURCES;
-        } else {
+        }
+        else
+        {
             session_t          s;
             esp_loader_error_t err;
             st = session_open(&s, hw, uart, &rep, &err);
-            if (st == KODE_OK && (addr >= rep.flash_size || size > rep.flash_size - addr)) {
+            if ( (KODE_OK == st) && ((addr >= rep.flash_size) || (size > (rep.flash_size - addr))) )
+            {
                 err = ESP_LOADER_ERROR_IMAGE_SIZE;
                 st  = KODE_DENIED;
             }
-            if (st == KODE_OK) {
+            if ( KODE_OK == st )
+            {
                 st = session_stub(&s, &err);
             }
-            if (st == KODE_OK) {
+            if ( KODE_OK == st )
+            {
                 err = speed_up(&s.loader, &s.port, baud, &rep.baud);
-                st  = (err == ESP_LOADER_SUCCESS)
+                st  = (ESP_LOADER_SUCCESS == err)
                           ? read_all(&s, addr, size, buf, sink, ctx, &rep, &err)
                           : KODE_IO_ERROR;
             }
@@ -738,7 +840,8 @@ kode_status_t fck_drv_c5_rom_read(const fck_drv_pins_t *hw, int uart, uint32_t a
             free(buf);
         }
     }
-    if (report != NULL) {
+    if ( NULL != report )
+    {
         *report = rep;
     }
     return st;

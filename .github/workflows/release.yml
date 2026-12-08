@@ -1,7 +1,7 @@
 name: release
 
 # A pushed v* tag gets its GitHub release, after the commit it names has
-# passed both test workflows again and is on main. Every app that uses the
+# passed the three test workflows again and is on main. Every app that uses the
 # F*CK SDK pins it by this tag, so a tag on an untested commit, or on a
 # side branch, would be what the next app builds against.
 #
@@ -61,8 +61,12 @@ jobs:
     needs: on-main
     uses: ./.github/workflows/target-build.yml
 
+  gate-firmware:
+    needs: on-main
+    uses: ./.github/workflows/firmware-build.yml
+
   release:
-    needs: [gate-tests, gate-build]
+    needs: [gate-tests, gate-build, gate-firmware]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -105,6 +105,23 @@ bool fck_drv_c5_rom_parts_ok(const fck_drv_c5_rom_part_t *parts, size_t n)
     return true;
 }
 
+kode_status_t fck_drv_c5_rom_head(const fck_drv_c5_rom_part_t *p, uint8_t out[FCK_DRV_C5_IMAGE_HEAD],
+                                  size_t *len)
+{
+    sim_rom.heads++;
+    if (p == NULL || p->data == NULL || out == NULL || len == NULL) {
+        return KODE_DENIED;
+    }
+    size_t const want = (p->size < FCK_DRV_C5_IMAGE_HEAD) ? (size_t)p->size : (size_t)FCK_DRV_C5_IMAGE_HEAD;
+    *len = 0U;
+    if (p->zsize != 0U && sim_rom.head_st != KODE_OK) {
+        return sim_rom.head_st;
+    }
+    memcpy(out, (p->zsize != 0U) ? sim_rom.inflated : p->data, want);
+    *len = want;
+    return KODE_OK;
+}
+
 kode_status_t fck_drv_c5_rom_write(const fck_drv_pins_t *hw, int uart, const fck_drv_c5_rom_part_t *parts,
                                size_t n, uint32_t baud, fck_drv_c5_rom_progress_fn cb, void *ctx,
                                fck_drv_c5_rom_report_t *report)

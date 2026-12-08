@@ -13,7 +13,7 @@ Open an issue before a large change; the templates in `.github/ISSUE_TEMPLATE` c
 - Give the pull request a title in the commit format, `type(scope): Summary`, with the component as the scope (`fix(fck_drv): Stop the carrier when the job is cut`).
 - The SDK's maintainer ([@vmlorenzorod](https://github.com/vmlorenzorod), the code owner) reviews and approves every pull request, into `develop` and into `main`.
 - Commit by path, not with `git add -A`.
-- A release: `tools/set_version.sh X.Y.Z` in a pull request to `develop` ("chore(release): Set the SDK's version to X.Y.Z"), then a pull request from `develop` into `main` ("chore(release): kode-fck-sdk X.Y.Z"), then the annotated tag `vX.Y.Z` on `main`, with the message "kode-fck-sdk vX.Y.Z". The release workflow runs the checks again and publishes it.
+- A release: `tools/set_version.sh X.Y.Z` in a pull request to `develop` ("chore(release): Set the SDK's version to X.Y.Z"), then a pull request from `develop` into `main` ("chore(release): kode-fck-sdk X.Y.Z"), then the annotated tag `vX.Y.Z` on `main`, with the message "kode-fck-sdk vX.Y.Z". The release workflow runs the checks again and publishes it. Then, from the tag's checkout, `tools/release_firmware.sh vX.Y.Z <dir> --upload` attaches the module's firmware images and their `SHA256SUMS`: it takes only the bytes `firmware/README.md` lists.
 - Fill in the pull request template. Say what was **measured** on hardware and what was only **read in the code**, and on which board.
 - Anything that touches hardware is not done until it has run on a board. Nothing transmits without the permission of the person running the test: sub-GHz tests use a fixed test signal, never somebody's real remote.
 
@@ -37,4 +37,6 @@ tools/check_ram.sh tests/target/build tests/target/ram_budget.txt
 for p in module console_actions wifi radio subghz gnss wardriving; do idf.py -C examples/$p build; done
 ```
 
-Test cases are moved between suites, never deleted: the total does not go down. `tools/check_misra.sh` (cppcheck on `PATH`, see `tools/build_cppcheck.sh`) takes a baseline file that is not in the repository.
+Style: kode-sdk's. `tools/check_format.sh` (clang-format 23.1.5, `.clang-format`) lays the C under `components/` out: braces on lines of their own, a space inside the parentheses of `if`, `for`, `while` and `switch`, case labels indented; CI checks it, and `--fix` applies it. The rest is by hand: the constant on the left of a comparison (`NULL == p`, `3U > i`), every operator's precedence in parentheses, and an ignored result cast to `(void)`.
+
+Test cases are moved between suites, never deleted: the total does not go down. MISRA C: `tools/check_misra.sh tests/target/build tools/misra_baseline.txt components` (cppcheck 2.22.0 on `PATH`, see `tools/build_cppcheck.sh`), after a build of `tests/target`. No file may hold more findings of a rule than `tools/misra_baseline.txt` says, and CI checks it (`target-build.yml`). A pull request that fixes findings lowers the baseline with `--update`, in the same pull request; one that adds a finding fixes it, or deviates it where it stands with `/* cppcheck-suppress <id> ; <reason> */`. The count only goes down.

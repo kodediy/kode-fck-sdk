@@ -57,14 +57,15 @@ extern "C" {
 /** The longest line kept. The C5's is 320 bytes (an #AP with a fully
  *  escaped SSID); the nRF's, a #SPEC24 across all 101 MHz it listens to,
  *  545. A longer one is dropped whole and counted. */
-#define FCK_DRV_LINK_LINE_MAX   640U
+#define FCK_DRV_LINK_LINE_MAX  640U
 /** The longest tag and the longest verb, without '#' and the terminator. */
-#define FCK_DRV_LINK_TAG_MAX    15U
+#define FCK_DRV_LINK_TAG_MAX   15U
 /** How many tags can be routed as asynchronous. */
-#define FCK_DRV_LINK_ASYNC_MAX  8U
+#define FCK_DRV_LINK_ASYNC_MAX 8U
 
 /** @brief One machine line, valid only for the duration of the callback. */
-typedef struct {
+typedef struct
+{
     const char *tag;    /**< Without the '#': "AP", "C5INFO", "GNSSU".     */
     const char *body;   /**< Everything after the tag and one space; "" if
                          *   the line is the tag alone.                    */
@@ -77,27 +78,29 @@ typedef void (*fck_drv_link_message_fn)(void *ctx, const fck_drv_link_message_t 
 typedef void (*fck_drv_link_text_fn)(void *ctx, const char *line);
 
 /** @brief How a link routes what it reads. Copied by fck_drv_link_init(). */
-typedef struct {
+typedef struct
+{
     /** Tags that are never a command's answer, NULL-terminated; may be NULL. */
     const char *const *async;
     /** Lines with one of those tags, and machine lines that arrive when no
      *  command is in flight (a boot banner). May be NULL. */
-    fck_drv_link_message_fn    on_async;
-    void              *async_ctx;
+    fck_drv_link_message_fn on_async;
+    void                   *async_ctx;
     /** Human lines. May be NULL. */
-    fck_drv_link_text_fn   on_text;
-    void              *text_ctx;
+    fck_drv_link_text_fn on_text;
+    void                *text_ctx;
     /** The chip's banner tag ("C5INFO", "NRFINFO"), and the verb of the
      *  command it answers ("info"); both NULL for a chip without one. */
-    const char        *banner;
-    const char        *banner_verb;
+    const char *banner;
+    const char *banner_verb;
     /** Every banner line, before anything else reads it. May be NULL. */
-    fck_drv_link_message_fn    on_banner;
-    void              *banner_ctx;
+    fck_drv_link_message_fn on_banner;
+    void                   *banner_ctx;
 } fck_drv_link_config_t;
 
 /** @brief Counters, for a log line or a test. They only grow. */
-typedef struct {
+typedef struct
+{
     uint32_t lines;      /**< Lines completed, of every kind.               */
     uint32_t too_long;   /**< Lines longer than FCK_DRV_LINK_LINE_MAX, dropped.  */
     uint32_t stray_done; /**< #DONE lines that ended nothing.               */
@@ -107,23 +110,24 @@ typedef struct {
 } fck_drv_link_statistics_t;
 
 /** @brief A link. Its fields are private; it is a struct so it can be static. */
-typedef struct {
-    fck_drv_link_config_t   cfg;
-    const char      *async[FCK_DRV_LINK_ASYNC_MAX + 1U];
-    char             line[FCK_DRV_LINK_LINE_MAX + 1U];
-    size_t           len;
-    bool             overflow;
-    uint8_t          esc;           /* where an ANSI escape is, if in one */
-    char             banner[FCK_DRV_LINK_TAG_MAX + 1U];
-    char             banner_verb[FCK_DRV_LINK_TAG_MAX + 1U];
-    char             verb[FCK_DRV_LINK_TAG_MAX + 1U];
-    char             stale[FCK_DRV_LINK_TAG_MAX + 1U];
-    fck_drv_link_message_fn  on_reply;
-    void            *reply_ctx;
-    bool             pending;
-    bool             done;
-    bool             restarted;
-    int32_t          rc;
+typedef struct
+{
+    fck_drv_link_config_t     cfg;
+    const char               *async[FCK_DRV_LINK_ASYNC_MAX + 1U];
+    char                      line[FCK_DRV_LINK_LINE_MAX + 1U];
+    size_t                    len;
+    bool                      overflow;
+    uint8_t                   esc;           /* where an ANSI escape is, if in one */
+    char                      banner[FCK_DRV_LINK_TAG_MAX + 1U];
+    char                      banner_verb[FCK_DRV_LINK_TAG_MAX + 1U];
+    char                      verb[FCK_DRV_LINK_TAG_MAX + 1U];
+    char                      stale[FCK_DRV_LINK_TAG_MAX + 1U];
+    fck_drv_link_message_fn   on_reply;
+    void                     *reply_ctx;
+    bool                      pending;
+    bool                      done;
+    bool                      restarted;
+    int32_t                   rc;
     fck_drv_link_statistics_t stats;
 } fck_drv_link_t;
 
@@ -161,7 +165,7 @@ void fck_drv_link_reset(fck_drv_link_t *l);
  *         longer than FCK_DRV_LINK_TAG_MAX.
  */
 kode_status_t fck_drv_link_begin(fck_drv_link_t *l, const char *verb,
-                             fck_drv_link_message_fn on_reply, void *ctx);
+                                 fck_drv_link_message_fn on_reply, void *ctx);
 
 /**
  * @brief Whether a command can begin: none in flight, none abandoned.
@@ -246,7 +250,7 @@ fck_drv_link_statistics_t fck_drv_link_statistics(const fck_drv_link_t *l);
  *         with @p out empty.
  */
 bool fck_drv_link_message_text(const fck_drv_link_message_t *m, const char *key, char *out, size_t cap,
-                 size_t *len);
+                               size_t *len);
 
 /**
  * @brief A whole number by its key: decimal, or hexadecimal after `0x`.

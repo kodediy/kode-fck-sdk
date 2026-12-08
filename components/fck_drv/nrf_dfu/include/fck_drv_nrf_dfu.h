@@ -60,100 +60,104 @@ extern "C" {
  *         reset. */
 /** The most of the image's first line a report or a probe keeps: all the text reader puts
  *  together (fck_drv_smp.h), which is a `#NRFINFO` up to its `devid=`, `reset=` and `uptime_ms=`. */
-#define FCK_DRV_NRF_DFU_LINE_MAX  FCK_DRV_SMP_TEXT_MAX
+#define FCK_DRV_NRF_DFU_LINE_MAX FCK_DRV_SMP_TEXT_MAX
 
-typedef struct {
-    int        uart;   /**< fck_aos_job_context_t.uart[FCK_AOS_NRF].             */
+typedef struct
+{
+    int                 uart;   /**< fck_aos_job_context_t.uart[FCK_AOS_NRF].             */
     fck_drv_tca6408a_t *tca;    /**< fck_aos_job_context_t.tca; NULL while the GNSS holds
-                        *   the bus: no recovery then.                       */
+                                 *   the bus: no recovery then.                       */
 } fck_drv_nrf_dfu_io_t;
 
 /** How long the new image is given to print its first line once MCUboot
  *  lets it go: MCUboot's 3 s, and the firmware's start. */
-#define FCK_DRV_NRF_DFU_LISTEN_MS  9000U
+#define FCK_DRV_NRF_DFU_LISTEN_MS 9000U
 
 /** @brief Where a write stopped. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_NRF_DFU_STEP_NONE = 0,   /**< It did not.                            */
     FCK_DRV_NRF_DFU_STEP_IMAGE,      /**< The image: not MCUboot's, no hash, one
-                                  *   that cannot start in the slot, one
-                                  *   linked for another map, or one the
-                                  *   MCUboot that answered would not boot
-                                  *   (the report's image says which).
-                                  *   Nothing was written.                   */
+                                      *   that cannot start in the slot, one
+                                      *   linked for another map, or one the
+                                      *   MCUboot that answered would not boot
+                                      *   (the report's image says which).
+                                      *   Nothing was written.                   */
     FCK_DRV_NRF_DFU_STEP_RESET,      /**< The nRF's reset: no expander, or it
-                                  *   did not take it.                       */
+                                      *   did not take it.                       */
     FCK_DRV_NRF_DFU_STEP_SERVER,     /**< MCUboot's recovery did not answer in
-                                  *   its window, or did not say which it
-                                  *   is.                                    */
+                                      *   its window, or did not say which it
+                                      *   is.                                    */
     FCK_DRV_NRF_DFU_STEP_UPLOAD,     /**< The upload stopped, or the slot holds another
-                                  *   image than the one sent.               */
+                                      *   image than the one sent.               */
     FCK_DRV_NRF_DFU_STEP_BOOT,       /**< The image was written and said nothing
-                                  *   once MCUboot let it go.                */
+                                      *   once MCUboot let it go.                */
 } fck_drv_nrf_dfu_step_t;
 
 /** @brief What a write did. Written whatever it returns. */
-typedef struct {
-    bool               reset;       /**< The nRF was reset: it runs again,
-                                     *   MCUboot's, the new image's or the
-                                     *   old one's.                         */
-    bool               same;        /**< The slot held that image already:
-                                     *   nothing was written.               */
-    bool               answered;    /**< The image that runs at the end said
-                                     *   something: a line, or its boot
-                                     *   banner.                            */
+typedef struct
+{
+    bool reset;       /**< The nRF was reset: it runs again,
+                       *   MCUboot's, the new image's or the
+                       *   old one's.                         */
+    bool same;        /**< The slot held that image already:
+                       *   nothing was written.               */
+    bool answered;    /**< The image that runs at the end said
+                       *   something: a line, or its boot
+                       *   banner.                            */
     fck_drv_nrf_dfu_step_t failed;      /**< Where it stopped.                  */
-    int32_t            rc;          /**< The server's rc there; -1 for none. */
-    uint32_t           written;     /**< Image bytes the server took.       */
-    uint32_t           ms;          /**< How long it all took.              */
-    bool               loader_known; /**< MCUboot answered, and said which it
-                                     *   is; loader is it.                  */
+    int32_t                rc;          /**< The server's rc there; -1 for none. */
+    uint32_t               written;     /**< Image bytes the server took.       */
+    uint32_t               ms;          /**< How long it all took.              */
+    bool                   loader_known; /**< MCUboot answered, and said which it
+                                          *   is; loader is it.                  */
     fck_drv_smp_loader_t loader;    /**< The module's one-slot MCUboot, or
                                      *   a signing one.                     */
-    char               before[24];  /**< The slot's version before; "" when
-                                     *   not known.                          */
-    char               line[FCK_DRV_NRF_DFU_LINE_MAX + 1U]; /**< The first line the image printed
-                                     *   once MCUboot let it go, MCUboot's
-                                     *   and Zephyr's banners left out; ""
-                                     *   when none came.                    */
+    char before[24];  /**< The slot's version before; "" when
+                       *   not known.                          */
+    char line[FCK_DRV_NRF_DFU_LINE_MAX + 1U]; /**< The first line the image printed
+                                               *   once MCUboot let it go, MCUboot's
+                                               *   and Zephyr's banners left out; ""
+                                               *   when none came.                    */
     fck_drv_smp_image_check_t image; /**< Why the image was refused at
-                                     *   FCK_DRV_NRF_DFU_STEP_IMAGE;
-                                     *   FCK_DRV_SMP_IMAGE_FITS otherwise.   */
-    bool               has_map;     /**< The image carries an FCKMAP tag...  */
-    uint32_t           map;         /**< ...which names this address.        */
-    bool               holds_start; /**< The image holds the address where it
-                                     *   starts in the slot
-                                     *   (fck_drv_smp_image_holds()). false
-                                     *   warns that it may be built for
-                                     *   another map, and refuses nothing.   */
+                                      *   FCK_DRV_NRF_DFU_STEP_IMAGE;
+                                      *   FCK_DRV_SMP_IMAGE_FITS otherwise.   */
+    bool     has_map;     /**< The image carries an FCKMAP tag...  */
+    uint32_t map;         /**< ...which names this address.        */
+    bool     holds_start; /**< The image holds the address where it
+                           *   starts in the slot
+                           *   (fck_drv_smp_image_holds()). false
+                           *   warns that it may be built for
+                           *   another map, and refuses nothing.   */
 } fck_drv_nrf_dfu_report_t;
 
 /** @brief What fck_drv_nrf_dfu_probe() saw. Written whatever it returns. */
-typedef struct {
-    bool     reset;         /**< The nRF was reset: it runs again, whatever it
-                             *   runs.                                       */
-    bool     mcuboot;       /**< MCUboot's recovery answered, inside its window
-                             *   after the reset.                            */
-    bool     echo;          /**< It answered SMP's echo too: the module's
-                             *   one-slot MCUboot, which takes an image by
-                             *   its SHA-256. false for one that wants it
-                             *   signed.                                     */
+typedef struct
+{
+    bool reset;         /**< The nRF was reset: it runs again, whatever it
+                         *   runs.                                       */
+    bool mcuboot;       /**< MCUboot's recovery answered, inside its window
+                         *   after the reset.                            */
+    bool echo;          /**< It answered SMP's echo too: the module's
+                         *   one-slot MCUboot, which takes an image by
+                         *   its SHA-256. false for one that wants it
+                         *   signed.                                     */
     uint32_t mcuboot_ms;    /**< How long after the reset it answered.       */
     bool     late;          /**< SMP's echo answered only past MCUboot's
                              *   window: an image that speaks it, the window
                              *   missed.                                     */
-    bool     image;         /**< The list names an image in slot 0. From
-                             *   MCUboot: one it checked and took.          */
-    char     version[24];   /**< That image's version; "" for none.          */
-    uint8_t  hash[8];       /**< The first bytes of its hash.                */
-    char     line[FCK_DRV_NRF_DFU_LINE_MAX + 1U]; /**< The first line the nRF printed once MCUboot
-                             *   let it go, MCUboot's and Zephyr's banners
-                             *   left out; "" when none came.                */
-    bool     banner;        /**< A Zephyr image's boot banner came: an image
-                             *   started.                                    */
-    bool     answered;      /**< With no line, SMP answered a last knock...  */
-    bool     running;       /**< ...from an image that runs (slot 0 active),
-                             *   not from MCUboot staying in recovery.       */
+    bool image;         /**< The list names an image in slot 0. From
+                         *   MCUboot: one it checked and took.          */
+    char    version[24];   /**< That image's version; "" for none.          */
+    uint8_t hash[8];       /**< The first bytes of its hash.                */
+    char    line[FCK_DRV_NRF_DFU_LINE_MAX + 1U]; /**< The first line the nRF printed once MCUboot
+                                                  *   let it go, MCUboot's and Zephyr's banners
+                                                  *   left out; "" when none came.                */
+    bool banner;        /**< A Zephyr image's boot banner came: an image
+                         *   started.                                    */
+    bool answered;      /**< With no line, SMP answered a last knock...  */
+    bool running;       /**< ...from an image that runs (slot 0 active),
+                         *   not from MCUboot staying in recovery.       */
     uint32_t ms;            /**< How long it all took.                       */
 } fck_drv_nrf_dfu_probe_t;
 
@@ -186,7 +190,7 @@ typedef struct {
  *         the UART or the expander refused.
  */
 kode_status_t fck_drv_nrf_dfu_recover(const fck_drv_nrf_dfu_io_t *io, const uint8_t *img, size_t len,
-                                  fck_drv_nrf_dfu_report_t *rep);
+                                      fck_drv_nrf_dfu_report_t *rep);
 
 /**
  * @brief What the nRF carries, with nothing written: MCUboot, the image it

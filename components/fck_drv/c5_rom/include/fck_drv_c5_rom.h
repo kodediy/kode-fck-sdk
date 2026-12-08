@@ -48,6 +48,7 @@
 
 #include "kode_defs.h"
 #include "fck_drv_c5.h"
+#include "fck_drv_c5_image.h"
 #include "fck_drv_pins.h"
 
 #ifdef __cplusplus
@@ -55,27 +56,27 @@ extern "C" {
 #endif
 
 /** The block the ROM loader takes per command, as esptool sends it. */
-#define FCK_DRV_C5_ROM_BLOCK        1024U
+#define FCK_DRV_C5_ROM_BLOCK      1024U
 
 /** The speed the regions go at once the loader answers. */
-#define FCK_DRV_C5_ROM_BAUD         460800U
+#define FCK_DRV_C5_ROM_BAUD       460800U
 
 /** The fastest a write may ask for. The P4's UART goes higher; the ROM
  *  loader on the other end has not been tried above FCK_DRV_C5_ROM_BAUD. */
-#define FCK_DRV_C5_ROM_BAUD_MAX     2000000U
+#define FCK_DRV_C5_ROM_BAUD_MAX   2000000U
 
 /** The most regions one write takes: an ESP-IDF image is three. */
-#define FCK_DRV_C5_ROM_PARTS_MAX    8U
+#define FCK_DRV_C5_ROM_PARTS_MAX  8U
 
 /** The ROM erases whole sectors, so every region starts on one. */
-#define FCK_DRV_C5_ROM_SECTOR       4096U
+#define FCK_DRV_C5_ROM_SECTOR     4096U
 
 /** How far the ROM loader reaches: it addresses the flash in 24 bits. Where
  *  the C5's flash really ends, its flash ID says, once the loader answers. */
-#define FCK_DRV_C5_ROM_REACH        (16U * 1024U * 1024U)
+#define FCK_DRV_C5_ROM_REACH      (16U * 1024U * 1024U)
 
 /** An MD5 as the ROM gives it: 32 hex digits. */
-#define FCK_DRV_C5_ROM_MD5_LENGTH      32U
+#define FCK_DRV_C5_ROM_MD5_LENGTH 32U
 
 /**
  * @brief One region of the C5's flash and what goes into it.
@@ -90,18 +91,19 @@ extern "C" {
  *   digest of a compressed write, so the flash can only be checked against
  *   the one given.
  */
-typedef struct {
-    const char    *name;   /**< For the caller's own report; not used here.   */
-    uint32_t       addr;   /**< Where it goes in the C5's flash: a multiple
-                            *   of FCK_DRV_C5_ROM_SECTOR.                         */
+typedef struct
+{
+    const char *name;   /**< For the caller's own report; not used here.   */
+    uint32_t    addr;   /**< Where it goes in the C5's flash: a multiple
+                         *   of FCK_DRV_C5_ROM_SECTOR.                         */
     const uint8_t *data;
     uint32_t       size;   /**< What the region holds once written: more than
                             *   0, a multiple of 4, and ending within
                             *   FCK_DRV_C5_ROM_REACH.                             */
-    uint32_t       zsize;  /**< The zlib stream's length, under
-                            *   FCK_DRV_C5_ROM_REACH; 0 for raw data.             */
-    const char    *md5;    /**< FCK_DRV_C5_ROM_MD5_LENGTH hex digits, either case,
-                            *   of the @c size bytes; or NULL for raw data.   */
+    uint32_t zsize;  /**< The zlib stream's length, under
+                      *   FCK_DRV_C5_ROM_REACH; 0 for raw data.             */
+    const char *md5;    /**< FCK_DRV_C5_ROM_MD5_LENGTH hex digits, either case,
+                         *   of the @c size bytes; or NULL for raw data.   */
 } fck_drv_c5_rom_part_t;
 
 /**
@@ -113,11 +115,12 @@ typedef void (*fck_drv_c5_rom_progress_fn)(void *ctx, uint32_t done, uint32_t to
 
 /** @brief What a write, a read or a probe found and did, filled whether it
  *         worked or not. */
-typedef struct {
-    bool     reset;            /**< The C5 went through its loader and was reset
-                                *   into its flash at the end: out of reset now,
-                                *   whatever came of it. false: its lines were
-                                *   not touched.                               */
+typedef struct
+{
+    bool reset;            /**< The C5 went through its loader and was reset
+                            *   into its flash at the end: out of reset now,
+                            *   whatever came of it. false: its lines were
+                            *   not touched.                               */
     bool     connected;        /**< The ROM loader answered.                     */
     uint8_t  mac[6];           /**< The C5's factory MAC; zeros if not read.     */
     bool     secure_boot;      /**< SECURE_BOOT_EN is burned: nothing written.   */
@@ -127,10 +130,10 @@ typedef struct {
                                 *   own guess); 0 if not read.                   */
     uint32_t baud;             /**< What the regions or the read went at;
                                 *   FCK_BSP_C5_BAUD for a probe.               */
-    int      failed;           /**< The region that failed, -1 if none did. A
-                                *   read is region 0.                          */
-    int      loader_error;     /**< esp-serial-flasher's code for the first
-                                *   failure (esp_loader_error_t), 0 for none.    */
+    int failed;           /**< The region that failed, -1 if none did. A
+                           *   read is region 0.                          */
+    int loader_error;     /**< esp-serial-flasher's code for the first
+                           *   failure (esp_loader_error_t), 0 for none.    */
     uint32_t ms;               /**< From the first reset to the last one.        */
     char     note[112];        /**< The worst seen, in esp-serial-flasher's own
                                 *   words (an MD5 mismatch, a block sent again)
@@ -138,9 +141,9 @@ typedef struct {
                                 *   speed change, in this driver's; "" if
                                 *   nothing. Nothing here logs: the caller
                                 *   does, if it wants.                         */
-    char     md5[FCK_DRV_C5_ROM_MD5_LENGTH + 1U]; /**< fck_drv_c5_rom_read(): the MD5 of
-                                *   all it read, each block of which the stub
-                                *   checked as it came; "" otherwise.          */
+    char md5[FCK_DRV_C5_ROM_MD5_LENGTH + 1U]; /**< fck_drv_c5_rom_read(): the MD5 of
+                                               *   all it read, each block of which the stub
+                                               *   checked as it came; "" otherwise.          */
 } fck_drv_c5_rom_report_t;
 
 /**
@@ -152,6 +155,25 @@ typedef struct {
  * fck_drv_c5_rom_write() does that.
  */
 bool fck_drv_c5_rom_parts_ok(const fck_drv_c5_rom_part_t *parts, size_t n);
+
+/**
+ * @brief The first bytes of a region as the C5's flash will hold them, for
+ *        fck_drv_c5_image_check(). Touches nothing.
+ *
+ * A raw region's own; a deflated one's, inflated that far and no further, with
+ * the ROM's inflater (some 11 KB taken from the heap for the call and given
+ * back).
+ *
+ * @param p   A region fck_drv_c5_rom_parts_ok() takes.
+ * @param out FCK_DRV_C5_IMAGE_HEAD bytes.
+ * @param len Out: how many were put there, FCK_DRV_C5_IMAGE_HEAD or the
+ *            region's size if it is smaller.
+ * @return KODE_OK; KODE_DENIED if a deflated stream does not inflate that far
+ *         or a pointer is NULL; KODE_NO_RESOURCES if the heap had no room for
+ *         the inflater.
+ */
+kode_status_t fck_drv_c5_rom_head(const fck_drv_c5_rom_part_t *p, uint8_t out[FCK_DRV_C5_IMAGE_HEAD],
+                                  size_t *len);
 
 /**
  * @brief Write @p n regions into the C5's flash, check each one, and boot
@@ -194,9 +216,9 @@ bool fck_drv_c5_rom_parts_ok(const fck_drv_c5_rom_part_t *parts, size_t n);
  *         KODE_NO_RESOURCES when the block buffer could not be had.
  */
 kode_status_t fck_drv_c5_rom_write(const fck_drv_pins_t *hw, int uart,
-                               const fck_drv_c5_rom_part_t *parts, size_t n,
-                               uint32_t baud, fck_drv_c5_rom_progress_fn cb,
-                               void *ctx, fck_drv_c5_rom_report_t *report);
+                                   const fck_drv_c5_rom_part_t *parts, size_t n,
+                                   uint32_t baud, fck_drv_c5_rom_progress_fn cb,
+                                   void *ctx, fck_drv_c5_rom_report_t *report);
 
 /**
  * @brief Ask the C5's ROM loader what the C5 is, and write nothing.
@@ -226,7 +248,7 @@ kode_status_t fck_drv_c5_rom_probe(const fck_drv_pins_t *hw, int uart, fck_drv_c
 typedef bool (*fck_drv_c5_rom_sink_fn)(void *ctx, uint32_t addr, const uint8_t *data, uint32_t n);
 
 /** The most fck_drv_c5_rom_read() hands @p sink at a time, from the heap. */
-#define FCK_DRV_C5_ROM_READ_CHUNK   (16U * 1024U)
+#define FCK_DRV_C5_ROM_READ_CHUNK (16U * 1024U)
 
 /**
  * @brief Read @p size bytes of the C5's flash from @p addr through its
@@ -260,13 +282,13 @@ typedef bool (*fck_drv_c5_rom_sink_fn)(void *ctx, uint32_t addr, const uint8_t *
  *         KODE_NO_RESOURCES when the block buffer could not be had.
  */
 kode_status_t fck_drv_c5_rom_read(const fck_drv_pins_t *hw, int uart, uint32_t addr, uint32_t size,
-                              uint32_t baud, fck_drv_c5_rom_sink_fn sink, void *ctx,
-                              fck_drv_c5_rom_report_t *report);
+                                  uint32_t baud, fck_drv_c5_rom_sink_fn sink, void *ctx,
+                                  fck_drv_c5_rom_report_t *report);
 
 /** How long fck_drv_c5_rom_listen() waits for the image's first line, at
  *  most: the module's firmware prints its own about 0.8 s after the ROM's
  *  last. */
-#define FCK_DRV_C5_ROM_LISTEN_MS    5000U
+#define FCK_DRV_C5_ROM_LISTEN_MS 5000U
 
 /**
  * @brief Reset the C5 into its flash and read what it prints

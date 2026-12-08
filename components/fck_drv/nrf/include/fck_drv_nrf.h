@@ -69,79 +69,80 @@ extern "C" {
 #endif
 
 /** The firmware's name, as #NRFINFO's fw= carries it. */
-#define FCK_DRV_NRF_OFFICIAL_FIRMWARE       "fck-nrf"
+#define FCK_DRV_NRF_OFFICIAL_FIRMWARE     "fck-nrf"
 
 /** Another name the official firmware prints, taken as the same:
  *  fck_drv_nrf_is_official(). */
-#define FCK_DRV_NRF_OFFICIAL_FIRMWARE_OLD   "nrf_fck_agent"
+#define FCK_DRV_NRF_OFFICIAL_FIRMWARE_OLD "nrf_fck_agent"
 
 /** The longest command built: the firmware's longest is under 40 characters,
  *  and the shell's own buffer (CONFIG_SHELL_CMD_BUFF_SIZE) is 256. */
-#define FCK_DRV_NRF_COMMAND_MAX       127U
+#define FCK_DRV_NRF_COMMAND_MAX           127U
 
 /** Any command not timed below, `info` included: the firmware answers at
  *  once. */
-#define FCK_DRV_NRF_COMMAND_MS        3000U
+#define FCK_DRV_NRF_COMMAND_MS            3000U
 
 /** What every time below adds for the shell, the UART and the owner. */
-#define FCK_DRV_NRF_SLACK_MS      2000U
+#define FCK_DRV_NRF_SLACK_MS              2000U
 
 /** What the radio listens to (`rf spec`, `rf sniff`): the firmware's channels
  *  0 to 100. */
-#define FCK_DRV_NRF_RECEIVE_MHZ_MIN    2400U
-#define FCK_DRV_NRF_RECEIVE_MHZ_MAX    2500U
+#define FCK_DRV_NRF_RECEIVE_MHZ_MIN       2400U
+#define FCK_DRV_NRF_RECEIVE_MHZ_MAX       2500U
 /** Where it may transmit (`rf ping`, `rf echo on`): the firmware's channels
  *  0 to 100. */
-#define FCK_DRV_NRF_TRANSMIT_MHZ_MIN    2400U
-#define FCK_DRV_NRF_TRANSMIT_MHZ_MAX    2500U
+#define FCK_DRV_NRF_TRANSMIT_MHZ_MIN      2400U
+#define FCK_DRV_NRF_TRANSMIT_MHZ_MAX      2500U
 /** The power it may transmit at, in dBm. The firmware snaps a request down to
  *  a step of the nRF54L15's table; 8, its highest, is one. Below -46 it gives
  *  -46. */
-#define FCK_DRV_NRF_TRANSMIT_DBM_MIN    (-46)
-#define FCK_DRV_NRF_TRANSMIT_DBM_MAX    8
+#define FCK_DRV_NRF_TRANSMIT_DBM_MIN      (-46)
+#define FCK_DRV_NRF_TRANSMIT_DBM_MAX      8
 /** Where ping and the echo responder go when no frequency is given. */
-#define FCK_DRV_NRF_LINK_MHZ_DEFAULT  2440U
+#define FCK_DRV_NRF_LINK_MHZ_DEFAULT      2440U
 
 /** `rf spec`: the dwell per channel, and how many sweeps. */
-#define FCK_DRV_NRF_DWELL_MIN_US  10U
-#define FCK_DRV_NRF_DWELL_MAX_US  100000U
-#define FCK_DRV_NRF_SWEEPS_MAX    1000U
+#define FCK_DRV_NRF_DWELL_MIN_US          10U
+#define FCK_DRV_NRF_DWELL_MAX_US          100000U
+#define FCK_DRV_NRF_SWEEPS_MAX            1000U
 /** The most channels one #SPEC24 carries: all of 2400 to 2500. */
-#define FCK_DRV_NRF_SPECTRUM_MAX      101U
+#define FCK_DRV_NRF_SPECTRUM_MAX          101U
 
 /** `rf ping`: how many packets, and the pause after each. */
-#define FCK_DRV_NRF_PING_MAX      1000U
-#define FCK_DRV_NRF_GAP_MAX_MS    1000U
+#define FCK_DRV_NRF_PING_MAX              1000U
+#define FCK_DRV_NRF_GAP_MAX_MS            1000U
 
 /** `rf sniff`: how long it listens, and the weakest frame it keeps. */
-#define FCK_DRV_NRF_SNIFF_MIN_MS  100U
-#define FCK_DRV_NRF_SNIFF_MAX_MS  600000U
-#define FCK_DRV_NRF_RSSI_MIN_DEFAULT  (-60)
+#define FCK_DRV_NRF_SNIFF_MIN_MS          100U
+#define FCK_DRV_NRF_SNIFF_MAX_MS          600000U
+#define FCK_DRV_NRF_RSSI_MIN_DEFAULT      (-60)
 /** The bytes kept of each frame heard (`rf scfg`'s len), and how many
  *  different frames one `rf sniff` remembers. */
-#define FCK_DRV_NRF_FRAME_MAX     40U
-#define FCK_DRV_NRF_FRAMES_MAX    48U
+#define FCK_DRV_NRF_FRAME_MAX             40U
+#define FCK_DRV_NRF_FRAMES_MAX            48U
 
 /** An RSSI a line did not carry. The firmware's own readings run from -127
  *  (nothing heard) to 0. */
-#define FCK_DRV_NRF_RSSI_NONE     INT8_MIN
+#define FCK_DRV_NRF_RSSI_NONE             INT8_MIN
 /** What the firmware reads where nothing was heard. */
-#define FCK_DRV_NRF_RSSI_QUIET    (-127)
+#define FCK_DRV_NRF_RSSI_QUIET            (-127)
 
 /**
  * @brief A command, checked, with what it takes to run it.
  *
  * Filled by the builders below; the owner reads it and changes nothing.
  */
-typedef struct {
-    char     line[FCK_DRV_NRF_COMMAND_MAX + 2U];   /**< The command and its '\n'.       */
-    size_t   len;                          /**< The bytes of @c line to write.  */
-    char     verb[FCK_DRV_LINK_TAG_MAX + 1U];  /**< The word its #DONE carries, for
-                                            *   fck_drv_link_begin(): "info",
-                                            *   "rf_spec", "rf_ping"...       */
+typedef struct
+{
+    char   line[FCK_DRV_NRF_COMMAND_MAX + 2U];   /**< The command and its '\n'.       */
+    size_t len;                          /**< The bytes of @c line to write.  */
+    char   verb[FCK_DRV_LINK_TAG_MAX + 1U];  /**< The word its #DONE carries, for
+                                              *   fck_drv_link_begin(): "info",
+                                              *   "rf_spec", "rf_ping"...       */
     uint32_t ms;                           /**< The longest the firmware takes to
                                             *   answer it.                     */
-    bool     emits;                        /**< It makes the nRF transmit.     */
+    bool emits;                        /**< It makes the nRF transmit.     */
 } fck_drv_nrf_command_t;
 
 /**
@@ -191,7 +192,7 @@ kode_status_t fck_drv_nrf_command_info(fck_drv_nrf_command_t *c);
  *         FCK_DRV_NRF_RECEIVE_MHZ_MAX, reversed, or a bad dwell or count.
  */
 kode_status_t fck_drv_nrf_command_spectrum(fck_drv_nrf_command_t *c, uint16_t mhz_first, uint16_t mhz_last,
-                               uint32_t dwell_us, uint16_t sweeps);
+                                           uint32_t dwell_us, uint16_t sweeps);
 
 /** @brief `rf off`: the radio idle, the echo responder stopped. #RFOFF. */
 kode_status_t fck_drv_nrf_command_off(fck_drv_nrf_command_t *c);
@@ -254,7 +255,8 @@ kode_status_t fck_drv_nrf_command_ping(fck_drv_nrf_command_t *c, uint16_t n, uin
 kode_status_t fck_drv_nrf_command_sniff(fck_drv_nrf_command_t *c, uint16_t mhz, uint32_t ms, int8_t rssi_min);
 
 /** @brief How `rf sniff` reads the air: #SCFG24, and part of #SNIFFSTART24. */
-typedef struct {
+typedef struct
+{
     uint8_t rate_mbps;   /**< 1 or 2 (GFSK). At boot, 1.                    */
     uint8_t crc_bytes;   /**< 0, every frame kept; or 2, only frames whose
                           *   CRC-16 checks. At boot, 0.                    */
@@ -264,9 +266,10 @@ typedef struct {
 
 /** @brief What `rf sniff` locks on to: #SADDR24, and part of #SNIFFSTART24.
  *  The radio's own registers, BASE0 and PREFIX0. */
-typedef struct {
-    uint8_t  balen;      /**< BASE0's bytes in the address, 2 to 4; the
-                          *   address is one more. At boot, 2.              */
+typedef struct
+{
+    uint8_t balen;      /**< BASE0's bytes in the address, 2 to 4; the
+                         *   address is one more. At boot, 2.              */
     uint32_t base;       /**< At boot 0xAAAAAAAA: a preamble run.          */
     uint8_t  prefix;     /**< At boot 0xAA.                                */
 } fck_drv_nrf_sniff_address_t;
@@ -309,39 +312,40 @@ kode_status_t fck_drv_nrf_status(int32_t rc);
  *        fck_drv_nrf_info_t.caps. What each promises is the firmware's to
  *        say (firmware/fck-nrf, FCK_NRF_CAPS). */
 /** @{ */
-#define FCK_DRV_NRF_CAP_SPEC      (1U << 0)   /**< "spec": `rf spec`.                */
-#define FCK_DRV_NRF_CAP_OFF       (1U << 1)   /**< "off": `rf off`.                  */
-#define FCK_DRV_NRF_CAP_POWER     (1U << 2)   /**< "power": `rf power`.              */
-#define FCK_DRV_NRF_CAP_ECHO      (1U << 3)   /**< "echo": `rf echo`.                */
-#define FCK_DRV_NRF_CAP_PING      (1U << 4)   /**< "ping": `rf ping`.                */
-#define FCK_DRV_NRF_CAP_SNIFF     (1U << 5)   /**< "sniff": `rf sniff`.              */
-#define FCK_DRV_NRF_CAP_SCFG      (1U << 6)   /**< "scfg": `rf scfg`.                */
-#define FCK_DRV_NRF_CAP_SADDR     (1U << 7)   /**< "saddr": `rf saddr`.              */
-#define FCK_DRV_NRF_CAP_EU        (1U << 8)   /**< "eu": before fck-nrf 0.2, it
-                                               *   kept 2402 to 2480 MHz and 6 dBm
-                                               *   itself. Read, never needed.       */
-#define FCK_DRV_NRF_CAP_DONE      (1U << 9)   /**< "done": every command line ends
-                                               *   with #DONE, whatever it held.     */
-#define FCK_DRV_NRF_CAP_WDT       (1U << 10)  /**< "wdt": a watchdog resets a
-                                               *   firmware that stops serving
-                                               *   commands.                         */
-#define FCK_DRV_NRF_CAP_ECHOIDLE  (1U << 11)  /**< "echoidle": the echo responder
-                                               *   stops by itself when no ping
-                                               *   reaches it for a while.           */
-#define FCK_DRV_NRF_CAP_SMP       (1U << 12)  /**< "smp": mcumgr SMP on this UART.
-                                               *   Nothing here decides by it: how
-                                               *   an image is written is the
-                                               *   bootloader's (fck_drv_nrf_dfu.h). */
+#define FCK_DRV_NRF_CAP_SPEC     0x0001U     /**< "spec": `rf spec`.                */
+#define FCK_DRV_NRF_CAP_OFF      0x0002U     /**< "off": `rf off`.                  */
+#define FCK_DRV_NRF_CAP_POWER    0x0004U     /**< "power": `rf power`.              */
+#define FCK_DRV_NRF_CAP_ECHO     0x0008U     /**< "echo": `rf echo`.                */
+#define FCK_DRV_NRF_CAP_PING     0x0010U     /**< "ping": `rf ping`.                */
+#define FCK_DRV_NRF_CAP_SNIFF    0x0020U     /**< "sniff": `rf sniff`.              */
+#define FCK_DRV_NRF_CAP_SCFG     0x0040U     /**< "scfg": `rf scfg`.                */
+#define FCK_DRV_NRF_CAP_SADDR    0x0080U     /**< "saddr": `rf saddr`.              */
+#define FCK_DRV_NRF_CAP_EU       0x0100U     /**< "eu": before fck-nrf 0.2, it    \
+                                              *   kept 2402 to 2480 MHz and 6 dBm \
+                                              *   itself. Read, never needed.       */
+#define FCK_DRV_NRF_CAP_DONE     0x0200U     /**< "done": every command line ends \
+                                              *   with #DONE, whatever it held.     */
+#define FCK_DRV_NRF_CAP_WDT      0x0400U     /**< "wdt": a watchdog resets a  \
+                                              *   firmware that stops serving \
+                                              *   commands.                         */
+#define FCK_DRV_NRF_CAP_ECHOIDLE 0x0800U     /**< "echoidle": the echo responder \
+                                              *   stops by itself when no ping   \
+                                              *   reaches it for a while.           */
+#define FCK_DRV_NRF_CAP_SMP      0x1000U     /**< "smp": mcumgr SMP on this UART. \
+                                              *   Nothing here decides by it: how \
+                                              *   an image is written is the      \
+                                              *   bootloader's (fck_drv_nrf_dfu.h). */
 /** @} */
 
 /** @brief #NRFINFO: what runs on the nRF, at boot and on `info`. */
-typedef struct {
-    char     fw[24];      /**< "fck-nrf" (or "nrf_fck_agent"), or another's.  */
-    char     ver[12];     /**< As printed: "0.1.0". "" when absent.         */
-    bool     has_version; /**< ver= was there and reads as a version: the
-                           *   three numbers below are it. When false they
-                           *   are 0, and so is the first of "0.1.0": a 0
-                           *   there is a number, never "no version".       */
+typedef struct
+{
+    char fw[24];      /**< "fck-nrf" (or "nrf_fck_agent"), or another's.  */
+    char ver[12];     /**< As printed: "0.1.0". "" when absent.         */
+    bool has_version; /**< ver= was there and reads as a version: the
+                       *   three numbers below are it. When false they
+                       *   are 0, and so is the first of "0.1.0": a 0
+                       *   there is a number, never "no version".       */
     uint8_t  ver_major;   /**< 0 for "0.1.0".                               */
     uint8_t  ver_minor;
     uint8_t  ver_patch;   /**< 0 when there is none.                        */
@@ -357,9 +361,9 @@ typedef struct {
                            *   image's header). The image carries the same
                            *   number in its FCKMAP tag
                            *   (fck_drv_smp_image_map()). 0 without map=.    */
-    bool     has_caps;    /**< It printed caps=: what it can be asked is read
-                           *   there (fck_drv_nrf_has()), and its version
-                           *   decides nothing.                             */
+    bool has_caps;    /**< It printed caps=: what it can be asked is read
+                       *   there (fck_drv_nrf_has()), and its version
+                       *   decides nothing.                             */
     uint16_t caps;        /**< The words of caps= this file knows,
                            *   FCK_DRV_NRF_CAP_*; a word it does not know is
                            *   left out. 0 without caps=.                   */
@@ -408,15 +412,16 @@ bool fck_drv_nrf_is_compatible(const fck_drv_nrf_info_t *info);
 bool fck_drv_nrf_is_unlimited(const fck_drv_nrf_info_t *info);
 
 /** @brief What an image can be asked: each by its word in caps=. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_NRF_SPECTRUM = 0,  /**< `rf spec`: "spec".                         */
     FCK_DRV_NRF_PING,          /**< `rf ping` at a level set with `rf power`:
-                            *   "ping" and "power".                        */
+                                *   "ping" and "power".                        */
     FCK_DRV_NRF_ECHO,          /**< `rf echo` at a level set with `rf power`,
-                            *   stopped with `rf off`: "echo", "power" and
-                            *   "off".                                     */
+                                *   stopped with `rf off`: "echo", "power" and
+                                *   "off".                                     */
     FCK_DRV_NRF_SNIFF,         /**< `rf sniff`, set with `rf scfg` and `rf
-                            *   saddr`: "sniff", "scfg" and "saddr".       */
+                                *   saddr`: "sniff", "scfg" and "saddr".       */
 } fck_drv_nrf_feature_t;
 
 /**
@@ -437,10 +442,11 @@ typedef enum {
 bool fck_drv_nrf_has(const fck_drv_nrf_info_t *info, fck_drv_nrf_feature_t f);
 
 /** @brief How a line an app wrote for the nRF goes out (fck_drv_nrf_gate()). */
-typedef enum {
+typedef enum
+{
     FCK_DRV_NRF_GATE_REFUSE = 0, /**< Not at all.                                */
     FCK_DRV_NRF_GATE_OFFICIAL,      /**< As fck_drv_nrf_command() built it, with its verb
-                              *   and its time.                             */
+                                     *   and its time.                             */
     FCK_DRV_NRF_GATE_AS_IS,      /**< As written, with the caller's verb.       */
 } fck_drv_nrf_gate_t;
 
@@ -465,10 +471,11 @@ typedef enum {
  * @param c    Filled in for FCK_DRV_NRF_GATE_OFFICIAL.
  */
 fck_drv_nrf_gate_t fck_drv_nrf_gate(const fck_drv_nrf_info_t *info, const char *text, const char *verb,
-                            fck_drv_nrf_command_t *c);
+                                    fck_drv_nrf_command_t *c);
 
 /** @brief #ERR: what a command could not do, before its #DONE. */
-typedef struct {
+typedef struct
+{
     char    cmd[16];   /**< "rf_spec", "rf_init"...: cmd= or what=.        */
     char    why[16];   /**< "hfxo", "not_in_rx"; "" when absent.           */
     int32_t code;      /**< err=, rc= or points=, whichever it carries:
@@ -480,14 +487,15 @@ typedef struct {
 bool fck_drv_nrf_parse_error(const fck_drv_link_message_t *m, fck_drv_nrf_error_t *out);
 
 /** @brief #SPEC24: one sweep of `rf spec`. */
-typedef struct {
+typedef struct
+{
     uint16_t f0_mhz;                    /**< dbm[0]'s frequency.            */
     uint8_t  n;                         /**< Channels, 1 MHz apart.         */
     uint16_t sweep;                     /**< From 0.                        */
     int8_t   dbm[FCK_DRV_NRF_SPECTRUM_MAX];     /**< The peak RSSI of each, dBm:
-                                         *   -127 for nothing heard, and for
-                                         *   a channel the radio would not
-                                         *   listen on (a #ERR follows).    */
+                                                 *   -127 for nothing heard, and for
+                                                 *   a channel the radio would not
+                                                 *   listen on (a #ERR follows).    */
 } fck_drv_nrf_spectrum_t;
 
 /** @brief Read a #SPEC24. Requires f0, n, sweep, and exactly n values. */
@@ -501,7 +509,8 @@ bool fck_drv_nrf_parse_spectrum(const fck_drv_link_message_t *m, fck_drv_nrf_spe
 void fck_drv_nrf_spectrum_peak(const fck_drv_nrf_spectrum_t *sweep, uint16_t first_mhz, int8_t *dbm, size_t n);
 
 /** @brief #POWER24: the step `rf power` took. */
-typedef struct {
+typedef struct
+{
     int16_t req;   /**< What was asked.                                    */
     int8_t  dbm;   /**< The step: the largest at or below it.              */
 } fck_drv_nrf_power_t;
@@ -510,7 +519,8 @@ typedef struct {
 bool fck_drv_nrf_parse_power(const fck_drv_link_message_t *m, fck_drv_nrf_power_t *out);
 
 /** @brief #ECHO24: the responder turned on (with where) or off. */
-typedef struct {
+typedef struct
+{
     bool     on;
     uint16_t mhz;    /**< 0 when off.                                       */
     int8_t   dbm;    /**< The level it answers at; 0 when off.              */
@@ -525,7 +535,8 @@ typedef struct {
 bool fck_drv_nrf_parse_echo(const fck_drv_link_message_t *m, fck_drv_nrf_echo_t *out);
 
 /** @brief #ECHOSTAT24: what the responder has seen since it was turned on. */
-typedef struct {
+typedef struct
+{
     bool     on;
     uint16_t mhz;
     uint32_t rx;        /**< Packets heard.                                */
@@ -537,16 +548,17 @@ typedef struct {
                          *   after the packet, before it could idle on an
                          *   unmodulated carrier. Not 0 is a fault of the
                          *   nRF's radio.                                   */
-    bool     idle;      /**< It is off because it stopped by itself, no
-                         *   ping having reached it in time; false when the
-                         *   firmware does not say.                         */
+    bool idle;      /**< It is off because it stopped by itself, no
+                     *   ping having reached it in time; false when the
+                     *   firmware does not say.                         */
 } fck_drv_nrf_echo_statistics_t;
 
 /** @brief Read a #ECHOSTAT24. Requires on, ch and the four counts. */
 bool fck_drv_nrf_parse_echo_statistics(const fck_drv_link_message_t *m, fck_drv_nrf_echo_statistics_t *out);
 
 /** @brief #PINGSTART24: what `rf ping` is about to do. */
-typedef struct {
+typedef struct
+{
     uint16_t n;
     uint16_t mhz;
     int8_t   dbm;
@@ -558,7 +570,8 @@ typedef struct {
 bool fck_drv_nrf_parse_ping_start(const fck_drv_link_message_t *m, fck_drv_nrf_ping_start_t *out);
 
 /** @brief Why a ping got no good echo. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_NRF_PING_OK = 0,      /**< It did.                                  */
     FCK_DRV_NRF_PING_TRANSMIT_FAILED,      /**< The packet did not go out.               */
     FCK_DRV_NRF_PING_TIMEOUT,     /**< Nothing came back in time.               */
@@ -568,21 +581,23 @@ typedef enum {
 } fck_drv_nrf_ping_why_t;
 
 /** @brief #PING24: one packet of `rf ping`. */
-typedef struct {
-    uint16_t           seq;        /**< From 1.                              */
-    bool               ok;
+typedef struct
+{
+    uint16_t               seq;        /**< From 1.                              */
+    bool                   ok;
     fck_drv_nrf_ping_why_t why;
-    int8_t             rssi_fwd;   /**< What the responder heard, dBm;
-                                    *   FCK_DRV_NRF_RSSI_NONE without an echo.   */
-    int8_t             rssi_rev;   /**< What this nRF heard back;
-                                    *   FCK_DRV_NRF_RSSI_NONE when nothing came. */
+    int8_t                 rssi_fwd;   /**< What the responder heard, dBm;
+                                        *   FCK_DRV_NRF_RSSI_NONE without an echo.   */
+    int8_t rssi_rev;   /**< What this nRF heard back;
+                        *   FCK_DRV_NRF_RSSI_NONE when nothing came. */
 } fck_drv_nrf_ping_t;
 
 /** @brief Read a #PING24. Requires seq and ok, and both RSSIs when ok. */
 bool fck_drv_nrf_parse_ping(const fck_drv_link_message_t *m, fck_drv_nrf_ping_t *out);
 
 /** @brief #PINGDONE24: the whole of `rf ping`. */
-typedef struct {
+typedef struct
+{
     uint16_t mhz;
     uint16_t sent;
     uint16_t ok;
@@ -601,29 +616,31 @@ typedef struct {
 bool fck_drv_nrf_parse_ping_done(const fck_drv_link_message_t *m, fck_drv_nrf_ping_done_t *out);
 
 /** @brief #SNIFFSTART24: what `rf sniff` listens with. */
-typedef struct {
-    uint16_t        mhz;
+typedef struct
+{
+    uint16_t                    mhz;
     fck_drv_nrf_sniff_config_t  phy;
     fck_drv_nrf_sniff_address_t addr;
-    int8_t          rssi_min;
-    uint32_t        ms;
+    int8_t                      rssi_min;
+    uint32_t                    ms;
 } fck_drv_nrf_sniff_start_t;
 
 /** @brief Read a #SNIFFSTART24. Requires every key. */
 bool fck_drv_nrf_parse_sniff_start(const fck_drv_link_message_t *m, fck_drv_nrf_sniff_start_t *out);
 
 /** @brief #SNIFF24 or #SNIFFTOP24: one frame `rf sniff` heard. */
-typedef struct {
-    bool     top;                        /**< A #SNIFFTOP24, from the end.   */
-    uint8_t  i;                          /**< Its place in the firmware's table:
-                                          *   the same frame has the same i in
-                                          *   both, until the table is
-                                          *   sorted for #SNIFFTOP24.        */
+typedef struct
+{
+    bool    top;                        /**< A #SNIFFTOP24, from the end.   */
+    uint8_t i;                          /**< Its place in the firmware's table:
+                                         *   the same frame has the same i in
+                                         *   both, until the table is
+                                         *   sorted for #SNIFFTOP24.        */
     uint16_t cnt;                        /**< Times heard: 1 for a #SNIFF24. */
     int8_t   rssi;                       /**< dBm: as heard for a #SNIFF24,
                                           *   the strongest for #SNIFFTOP24. */
-    uint8_t  len;
-    uint8_t  data[FCK_DRV_NRF_FRAME_MAX];
+    uint8_t len;
+    uint8_t data[FCK_DRV_NRF_FRAME_MAX];
 } fck_drv_nrf_frame_t;
 
 /** @brief Read a #SNIFF24 or a #SNIFFTOP24. Requires i, rssi and data, cnt
@@ -632,11 +649,12 @@ bool fck_drv_nrf_parse_frame(const fck_drv_link_message_t *m, fck_drv_nrf_frame_
 
 /** @brief The different frames of one `rf sniff`, as fck_drv_nrf_frames_add()
  *         keeps them. Zeroed before the sniff. */
-typedef struct {
+typedef struct
+{
     fck_drv_nrf_frame_t f[FCK_DRV_NRF_FRAMES_MAX];
-    uint8_t         n;
-    bool            top;   /**< Taken from the #SNIFFTOP24s: with their counts,
-                            *   the most repeated first.                    */
+    uint8_t             n;
+    bool                top;   /**< Taken from the #SNIFFTOP24s: with their counts,
+                                *   the most repeated first.                    */
 } fck_drv_nrf_frames_t;
 
 /**
@@ -652,7 +670,8 @@ typedef struct {
 bool fck_drv_nrf_frames_add(fck_drv_nrf_frames_t *t, const fck_drv_nrf_frame_t *fr);
 
 /** @brief #SNIFFDONE24: the whole of `rf sniff`. */
-typedef struct {
+typedef struct
+{
     uint16_t mhz;
     uint32_t rx;      /**< Frames heard.                                    */
     uint32_t gated;   /**< Of them, weaker than rssi_min, dropped.          */

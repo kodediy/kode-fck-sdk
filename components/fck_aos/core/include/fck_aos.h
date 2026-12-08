@@ -132,23 +132,25 @@ extern "C" {
 #endif
 
 /** @brief The module's two chips that run firmware. */
-typedef enum {
+typedef enum
+{
     FCK_AOS_C5 = 0,
     FCK_AOS_NRF,
     FCK_AOS_CHIPS
 } fck_aos_chip_t;
 
 /** @brief What the owner knows about the module, for fck_status() and logs. */
-typedef struct {
+typedef struct
+{
     bool     present;
     uint32_t generation;    /**< Modules set up since start: a new number is a
                              *   module plugged in, or one that lost power.  */
-    bool     cc1101_ok;     /**< A CC1101 answered and was powered down.     */
-    uint8_t  cc1101_part;
-    uint8_t  cc1101_version;
-    bool     gnss_running;  /**< Out of reset (fck_aos_gnss_power(true)).         */
-    bool     gnss_holds_bus;/**< Running, and its firmware took SDA: the
-                             *   expander cannot be reached until it stops. */
+    bool    cc1101_ok;     /**< A CC1101 answered and was powered down.     */
+    uint8_t cc1101_part;
+    uint8_t cc1101_version;
+    bool    gnss_running;  /**< Out of reset (fck_aos_gnss_power(true)).         */
+    bool    gnss_holds_bus;/**< Running, and its firmware took SDA: the
+                            *   expander cannot be reached until it stops. */
     bool     chip_on[FCK_AOS_CHIPS];
     uint8_t  j3_supply;     /**< FCK_AOS_J3_*: what J3's +3V3_EXT switch came to.  */
     bool     listening;     /**< A sub-GHz listening is in force and the module is there. */
@@ -159,16 +161,16 @@ typedef struct {
 } fck_aos_status_t;
 
 /** @brief fck_aos_status_t.j3_supply: J3's supply, as the owner asked and EXP_POWER_SIG answered. */
-#define FCK_AOS_J3_UNKNOWN  0U  /**< Not asked yet, or the owner is idle.                          */
-#define FCK_AOS_J3_ASKED    1U  /**< kode_sys_exp_power(true) was posted; the rail follows later.  */
-#define FCK_AOS_J3_ON       2U  /**< EXP_POWER_SIG said KODE_OK for on.                            */
-#define FCK_AOS_J3_NO_LINK  3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
-#define FCK_AOS_J3_FAILED   4U  /**< The C5 refused (KODE_IO_ERROR): the wish was dropped.         */
-#define FCK_AOS_J3_ALWAYS   5U  /**< No radio in the image: J3 is always powered and cannot be switched. */
-#define FCK_AOS_J3_OFF      6U  /**< Switched off by fck_aos_stop(), or for 1.5 s to find a module. */
+#define FCK_AOS_J3_UNKNOWN   0U  /**< Not asked yet, or the owner is idle.                          */
+#define FCK_AOS_J3_ASKED     1U  /**< kode_sys_exp_power(true) was posted; the rail follows later.  */
+#define FCK_AOS_J3_ON        2U  /**< EXP_POWER_SIG said KODE_OK for on.                            */
+#define FCK_AOS_J3_NO_LINK   3U  /**< The Dot's C5 link did not come up: the wish stays, and the next link carries it out. */
+#define FCK_AOS_J3_FAILED    4U  /**< The C5 refused (KODE_IO_ERROR): the wish was dropped.         */
+#define FCK_AOS_J3_ALWAYS    5U  /**< No radio in the image: J3 is always powered and cannot be switched. */
+#define FCK_AOS_J3_OFF       6U  /**< Switched off by fck_aos_stop(), or for 1.5 s to find a module. */
 
 /** The longest any wait of a call is, in milliseconds (ten minutes): a longer one is cut to it. */
-#define FCK_AOS_CALL_MS_MAX (10U * 60U * 1000U)
+#define FCK_AOS_CALL_MS_MAX  (10U * 60U * 1000U)
 
 /** The longest banner kept, its terminator included. Both firmwares keep
  *  theirs within it: fck-nrf's build fails if its #NRFINFO could pass it, and
@@ -177,41 +179,44 @@ typedef struct {
 
 /** @brief What a chip said it runs: the banner it prints when it starts,
  *         and answers `info` with. */
-typedef struct {
+typedef struct
+{
     bool     known;   /**< It has said, since it last started.             */
     uint32_t seq;     /**< Changes each time it says, and each time it is
                        *   reset, powered, handed to a job (fck_aos_run_job())
                        *   or set up again: what
                        *   fck_aos_command_if_same_firmware() checks.          */
-    char     body[FCK_AOS_FIRMWARE_MAX]; /**< The #C5INFO or #NRFINFO after its
-                       *   tag, for fck_drv_c5_parse_info() or
-                       *   fck_drv_nrf_parse_info(); "" for one too long to
-                       *   keep whole.                                      */
+    char body[FCK_AOS_FIRMWARE_MAX]; /**< The #C5INFO or #NRFINFO after its
+                                      *   tag, for fck_drv_c5_parse_info() or
+                                      *   fck_drv_nrf_parse_info(); "" for one too long to
+                                      *   keep whole.                                      */
 } fck_aos_firmware_t;
 
 /** @brief What a job sees: the module's lines, bus and UARTs, all its own
  *         for as long as it runs. */
-typedef struct {
+typedef struct
+{
     const fck_drv_pins_t *hw;
-    fck_drv_tca6408a_t      *tca;      /**< NULL while the GNSS holds the bus.        */
-    int             uart[FCK_AOS_CHIPS];  /**< The ports the owner opened for
-                                           *   each chip, -1 for none.      */
-    bool           *chip_on;  /**< [FCK_AOS_CHIPS] Each chip as the job found
-                               *   it: out of reset, or held in it. A job
-                               *   that leaves one otherwise writes it here,
-                               *   and the owner takes it from there: a C5
-                               *   written through its ROM is left running,
-                               *   whether it was on before or not.        */
+    fck_drv_tca6408a_t   *tca;      /**< NULL while the GNSS holds the bus.        */
+    int                   uart[FCK_AOS_CHIPS];  /**< The ports the owner opened for
+                                                 *   each chip, -1 for none.      */
+    bool *chip_on;  /**< [FCK_AOS_CHIPS] Each chip as the job found
+                     *   it: out of reset, or held in it. A job
+                     *   that leaves one otherwise writes it here,
+                     *   and the owner takes it from there: a C5
+                     *   written through its ROM is left running,
+                     *   whether it was on before or not.        */
 } fck_aos_job_context_t;
 
 /** @brief Work done on the owner's worker, with the module to itself. */
 typedef kode_status_t (*fck_aos_job_fn)(void *arg, const fck_aos_job_context_t *job);
 
 /** @brief What happened, for the sinks below (fck.h's events, fck_sys.h's news). */
-typedef enum {
-    FCK_AOS_EVENT_PRESENT      = 1,   /**< The module was found and set up; arg 0.    */
-    FCK_AOS_EVENT_GONE         = 2,   /**< It left J3, or lost power; arg 0.          */
-    FCK_AOS_EVENT_WRONG_MODULE = 3,   /**< Not an F*CK on J3; arg a FCK_AOS_SEEN_*.   */
+typedef enum
+{
+    FCK_AOS_EVENT_PRESENT          = 1,   /**< The module was found and set up; arg 0.    */
+    FCK_AOS_EVENT_GONE             = 2,   /**< It left J3, or lost power; arg 0.          */
+    FCK_AOS_EVENT_WRONG_MODULE     = 3,   /**< Not an F*CK on J3; arg a FCK_AOS_SEEN_*.   */
     FCK_AOS_EVENT_SETTING_LOST     = 4,   /**< What the app had set went with the module; arg FCK_AOS_SETTING_*. */
     FCK_AOS_EVENT_SETTING_RESTORED = 5,   /**< Some of it was set again; arg FCK_AOS_SETTING_*.                 */
     FCK_AOS_EVENT_PACKET_RECEIVED  = 6,   /**< The sub-GHz listening heard a remote; arg its count (fck_aos_listen_seq()); read it with fck_aos_listen_last(). */
@@ -219,8 +224,8 @@ typedef enum {
 } fck_aos_event_t;
 
 /** @brief FCK_AOS_EVENT_SEND_CANCELLED's arg: what cut it. */
-#define FCK_AOS_CANCEL_CALL     1UL  /**< fck_cancel().                                             */
-#define FCK_AOS_CANCEL_LEAVING  2UL  /**< The way home, a rest, a restart or fck_end().              */
+#define FCK_AOS_CANCEL_CALL       1UL  /**< fck_cancel().                                             */
+#define FCK_AOS_CANCEL_LEAVING    2UL  /**< The way home, a rest, a restart or fck_end().              */
 
 /** @brief The settings of an app that the module forgets when it leaves or loses power. */
 #define FCK_AOS_SETTING_GNSS      1UL  /**< The GNSS receiver was running.                         */
@@ -229,13 +234,14 @@ typedef enum {
 #define FCK_AOS_SETTING_NRF_POWER 8UL  /**< The same for the nRF.                            */
 
 /** @brief FCK_AOS_EVENT_WRONG_MODULE's arg: what the owner made of it. */
-#define FCK_AOS_SEEN_HOLDS_PAIR  1UL  /**< Something holds the I2C pair, nothing answers at the expander's address. */
-#define FCK_AOS_SEEN_OTHER_CHIP  2UL  /**< A chip answers at the expander's address but is not the expander.        */
+#define FCK_AOS_SEEN_HOLDS_PAIR   1UL  /**< Something holds the I2C pair, nothing answers at the expander's address. */
+#define FCK_AOS_SEEN_OTHER_CHIP   2UL  /**< A chip answers at the expander's address but is not the expander.        */
 
 /** @brief Who is told what happens: the standard layer's events and the extended layer's news. */
-typedef enum {
-    FCK_AOS_SINK_EVENTS = 0,   /**< fck.h: the listeners' queue.                         */
-    FCK_AOS_SINK_NEWS   = 1,   /**< fck_sys.h: the subscribers' Active Objects.           */
+typedef enum
+{
+    FCK_AOS_SINK_EVENTS  = 0,   /**< fck.h: the listeners' queue.                         */
+    FCK_AOS_SINK_NEWS    = 1,   /**< fck_sys.h: the subscribers' Active Objects.           */
     FCK_AOS_SINK_ANSWERS = 2,  /**< fck_sys.h: the answers, to the asking Active Objects. No sink
                                 *   function: only the count, fck_aos_dropped_add().        */
     FCK_AOS_SINKS
@@ -264,7 +270,8 @@ void fck_aos_news(fck_aos_event_t ev, uint32_t arg);
 void fck_aos_dropped_add(fck_aos_sink_t which, uint32_t n);
 
 /** @brief Why a call failed, in the classes fck.h's table of causes has (fck_sys.h's fck_why_t). */
-typedef enum {
+typedef enum
+{
     FCK_AOS_WHY_NONE = 0,
     FCK_AOS_WHY_NOT_BEGUN,
     FCK_AOS_WHY_LEAVING,
@@ -483,8 +490,8 @@ kode_status_t fck_aos_command(fck_aos_chip_t chip, const char *line, const char 
  * @return As fck_aos_command(); KODE_DENIED too when the chip changed.
  */
 kode_status_t fck_aos_command_if_same_firmware(fck_aos_chip_t chip, uint32_t seq, const char *line,
-                                 const char *verb, fck_drv_link_message_fn on_reply, void *ctx,
-                                 uint32_t ms, int32_t *rc);
+                                               const char *verb, fck_drv_link_message_fn on_reply, void *ctx,
+                                               uint32_t ms, int32_t *rc);
 
 /**
  * @brief What a chip says it runs; asked for, and waited for, if it has not
@@ -654,9 +661,10 @@ kode_status_t fck_aos_run_job(fck_aos_job_fn fn, void *arg, uint32_t ms);
 kode_status_t fck_aos_run_job_without_chips(fck_aos_job_fn fn, void *arg, uint32_t ms);
 
 /**
- * @brief The J3 position of the module's line at upright position @p pos; 0
- *        while it is not there, or when @p pos is not one of the header's.
- *        (The module is held upright only: a position is itself.)
+ * @brief The J3 pin, as kode_sys_exp_*() names it, of the module's line at
+ *        upright position @p pos; 0 while it is not there, or when @p pos is
+ *        not one of the header's. The position itself up to kode-sdk v0.1.5,
+ *        the IO number from v0.1.6 (fck_header_position()).
  */
 uint8_t fck_aos_header_position(uint8_t pos);
 

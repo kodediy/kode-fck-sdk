@@ -109,24 +109,24 @@
 #define TAG "fck"
 
 #if defined(CONFIG_FCK_AO_PRIORITY) && (CONFIG_FCK_AO_PRIORITY > 0)
-#define AO_PRIORITY      ((uint8_t)CONFIG_FCK_AO_PRIORITY)
+#define AO_PRIORITY ((uint8_t)CONFIG_FCK_AO_PRIORITY)
 #elif defined(KODE_PRIO_USER_HIGH)
-#define AO_PRIORITY      ((uint8_t)KODE_PRIO_USER_HIGH)
+#define AO_PRIORITY ((uint8_t)KODE_PRIO_USER_HIGH)
 #else
 /* CONFIG_KODE_SCHEDULER takes the level: 0 is "none", and the start says why. */
-#define AO_PRIORITY      0U
+#define AO_PRIORITY 0U
 #endif
 /* The level the standard layer of kode-sdk starts its own Active Object at. */
 #define AO_PRIORITY_TAKEN_BY_KODE 3U
 
-#define AO_QUEUE_LENGTH     KQP_AO_QUEUE_LEN
-#define AO_QUEUE_MARGIN     4U  /* left after a request: a tick, a sleep, a job's answer, and one */
-#define AO_POOL_MARGIN      8U  /* blocks a request leaves the system */
-#define AO_STACK_BYTES      KQP_AO_STACK_BYTES
-#define WORKER_STACK_BYTES  6144U   /* the owner's task had as much, and ran these jobs */
-#define WORKER_PRIORITY     ((UBaseType_t)KODE_PRIO_USER_LOW)
-#define WORKER_CORE         1       /* fck_drv_tca6408a.h */
-#define WORKER_DEPTH        1U      /* one job waiting besides the one running */
+#define AO_QUEUE_LENGTH           KQP_AO_QUEUE_LEN
+#define AO_QUEUE_MARGIN           4U  /* left after a request: a tick, a sleep, a job's answer, and one */
+#define AO_POOL_MARGIN            8U  /* blocks a request leaves the system */
+#define AO_STACK_BYTES            KQP_AO_STACK_BYTES
+#define WORKER_STACK_BYTES        6144U   /* the owner's task had as much, and ran these jobs */
+#define WORKER_PRIORITY           ((UBaseType_t)KODE_PRIO_USER_LOW)
+#define WORKER_CORE               1       /* fck_drv_tca6408a.h */
+#define WORKER_DEPTH              1U      /* one job waiting besides the one running */
 
 /* The owner's private signals sit in the F*CK's own range (fck_sys.h): MAX_SIG +
  * CONFIG_FCK_SIG_OFFSET, the first 90 for fck_sys.h's, these after them. */
@@ -136,53 +136,58 @@
 #define FCK_OWNER_SIG_FIRST ((enum_t)(MAX_SIG + CONFIG_FCK_SIG_OFFSET + 90))
 
 /** @brief The owner's private signals: posted, never published (kode_sys.h). */
-enum FckSignals {
+enum FckSignals
+{
     FCK_REQUEST_SIG = FCK_OWNER_SIG_FIRST, /**< A request (FckRequestEvt).   */
     FCK_TICK_SIG,              /**< The time event, FCK_AO_TICK_MS after the last was served. */
     FCK_WORK_DONE_SIG,         /**< The worker's answer (FckWorkDoneEvt). */
 };
 
 /** @brief A request: the pointer only, since its caller waits for the answer. */
-typedef struct {
+typedef struct
+{
     QEvt               super;
     fck_aos_request_t *request;
 } FckRequestEvt;
 
 /** @brief A job ended on the worker. */
-typedef struct {
+typedef struct
+{
     QEvt          super;
     uint16_t      seq;
     kode_status_t status;
     uint32_t      value;
 } FckWorkDoneEvt;
 
-typedef struct {
+typedef struct
+{
     QActive  super;
     QTimeEvt tick;
 } Fck;
 
 /** @brief A job waiting for the worker. */
-typedef struct {
+typedef struct
+{
     fck_ao_job_t fn;
     void        *arg;
     uint16_t     seq;
 } FckJob;
 
-static QEvtPtr       l_queue[AO_QUEUE_LENGTH];
-static StackType_t   l_stack[AO_STACK_BYTES / sizeof(StackType_t)];
-static Fck           l_ao;
-static bool          s_ao_started;
+static QEvtPtr     l_queue[AO_QUEUE_LENGTH];
+static StackType_t l_stack[AO_STACK_BYTES / sizeof(StackType_t)];
+static Fck         l_ao;
+static bool        s_ao_started;
 
 static QueueHandle_t l_jobs;
 static TaskHandle_t  l_worker;
 static uint16_t      l_job_seq;
 
-static QActive * const AO_Fck = &l_ao.super;
+static QActive *const AO_Fck = &l_ao.super;
 
 _Static_assert((MAX_SIG + 1300 + 99) <= 0xFFFF, "the F*CK's signals fit in QSignal");
 
-static QState Fck_initial(Fck * const me, void const * const par);
-static QState Fck_running(Fck * const me, QEvt const * const e);
+static QState Fck_initial(Fck *const me, void const *const par);
+static QState Fck_running(Fck *const me, QEvt const *const e);
 
 /**
  * @brief The worker: one job at a time, and one done event for each.
@@ -194,24 +199,29 @@ static QState Fck_running(Fck * const me, QEvt const * const e);
 static void worker_task(void *unused)
 {
     (void)unused;
-    for (;;) {
+    for ( ;; )
+    {
         FckJob job;
-        if (xQueueReceive(l_jobs, &job, portMAX_DELAY) != pdTRUE) {
+        if ( xQueueReceive(l_jobs, &job, portMAX_DELAY) != pdTRUE )
+        {
             continue;
         }
         uint32_t            value  = 0U;
         kode_status_t const status = job.fn(job.arg, &value);
         bool                posted = false;
-        while (!posted) {
+        while ( !posted )
+        {
             FckWorkDoneEvt *const e = Q_NEW_X(FckWorkDoneEvt, 0U, FCK_WORK_DONE_SIG);
-            if (e != NULL) {
+            if ( NULL != e )
+            {
                 e->seq    = job.seq;
                 e->status = status;
                 e->value  = value;
                 /* Not posted, QActive_post_() hands the block back to its pool. */
                 posted = QACTIVE_POST_X(AO_Fck, &e->super, 0U, (void *)0);
             }
-            if (!posted) {
+            if ( !posted )
+            {
                 vTaskDelay(1);
             }
         }
@@ -226,23 +236,26 @@ static kode_status_t Fck_ctor(void)
 {
     /* A pool too narrow would be QF_newX_()'s assertion at the first request. */
     size_t const biggest = (sizeof(FckWorkDoneEvt) > sizeof(FckRequestEvt))
-                           ? sizeof(FckWorkDoneEvt) : sizeof(FckRequestEvt);
-    if (biggest > (size_t)QF_poolGetMaxBlockSize()) {
+                               ? sizeof(FckWorkDoneEvt)
+                               : sizeof(FckRequestEvt);
+    if ( biggest > (size_t)QF_poolGetMaxBlockSize() )
+    {
         KLOG_E(TAG, "an event (%u bytes) fits no event pool (%u at most)",
                (unsigned)biggest, (unsigned)QF_poolGetMaxBlockSize());
         return KODE_NO_RESOURCES;
     }
-    Fck * const me = &l_ao;
+    Fck *const me = &l_ao;
     QActive_ctor(&me->super, Q_STATE_CAST(&Fck_initial));
     QTimeEvt_ctorX(&me->tick, &me->super, (enum_t)FCK_TICK_SIG, 0U);
 
     /* Before the start: the AO's first tick may already want the worker. */
     l_jobs = xQueueCreate(WORKER_DEPTH, sizeof(FckJob));
-    if ((l_jobs == NULL)
-        || (xTaskCreatePinnedToCore(worker_task, "fck_work", WORKER_STACK_BYTES, NULL,
-                                    WORKER_PRIORITY, &l_worker, WORKER_CORE) != pdPASS)) {
+    if ( (NULL == l_jobs) || (xTaskCreatePinnedToCore(worker_task, "fck_work", WORKER_STACK_BYTES, NULL,
+                                                      WORKER_PRIORITY, &l_worker, WORKER_CORE) != pdPASS) )
+    {
         KLOG_E(TAG, "the owner's worker could not start");
-        if (l_jobs != NULL) {
+        if ( NULL != l_jobs )
+        {
             vQueueDelete(l_jobs);
             l_jobs = NULL;
         }
@@ -253,34 +266,40 @@ static kode_status_t Fck_ctor(void)
 
 kode_status_t fck_ao_start(void)
 {
-    if (s_ao_started) {
+    if ( s_ao_started )
+    {
         return KODE_OK;
     }
     /* Before anything is made: two Active Objects at one level stop the board
      * inside QACTIVE_START(). A level that is taken is said, and refused. */
-    if (AO_PRIORITY == 0U) {
+    if ( AO_PRIORITY == 0U )
+    {
         KLOG_E(TAG, "KODE_PRIO_USER_HIGH does not exist with CONFIG_KODE_SCHEDULER: set CONFIG_FCK_AO_PRIORITY "
                     "to a level nothing in this image holds");
         return KODE_DENIED;
     }
-    if (AO_PRIORITY == AO_PRIORITY_TAKEN_BY_KODE) {
+    if ( AO_PRIORITY == AO_PRIORITY_TAKEN_BY_KODE )
+    {
         KLOG_E(TAG, "priority 3 is the one kode-sdk's standard layer starts its own Active Object at: "
                     "CONFIG_FCK_AO_PRIORITY moves this one");
         return KODE_DENIED;
     }
-    if ((AO_PRIORITY < 1U) || (AO_PRIORITY > (uint8_t)QF_MAX_ACTIVE)) {
+    if ( (AO_PRIORITY < 1U) || (AO_PRIORITY > (uint8_t)QF_MAX_ACTIVE) )
+    {
         KLOG_E(TAG, "CONFIG_FCK_AO_PRIORITY %u is not a QP/C level (1 to %u)", (unsigned)AO_PRIORITY,
                (unsigned)QF_MAX_ACTIVE);
         return KODE_DENIED;
     }
     const char *holder = "?";
-    if (kqp_prio_taken(AO_PRIORITY, &holder)) {
+    if ( kqp_prio_taken(AO_PRIORITY, &holder) )
+    {
         KLOG_E(TAG, "priority %u is taken by %s: CONFIG_FCK_AO_PRIORITY moves this one",
                (unsigned)AO_PRIORITY, holder);
         return KODE_EXISTS;
     }
     kode_status_t const rc = Fck_ctor();
-    if (rc != KODE_OK) {
+    if ( KODE_OK != rc )
+    {
         return rc;
     }
 
@@ -300,17 +319,20 @@ kode_status_t fck_ao_start(void)
 
 kode_status_t fck_ao_post(fck_aos_request_t *request)
 {
-    if (!s_ao_started || (request == NULL)) {
+    if ( !s_ao_started || (NULL == request) )
+    {
         return KODE_DENIED;
     }
     FckRequestEvt *const e = Q_NEW_X(FckRequestEvt, AO_POOL_MARGIN, FCK_REQUEST_SIG);
-    if (e == NULL) {
+    if ( NULL == e )
+    {
         return KODE_NO_RESOURCES;
     }
     e->request = request;
     /* Not posted, QActive_post_() hands the block back to its pool. */
     return QACTIVE_POST_X(AO_Fck, &e->super, AO_QUEUE_MARGIN, (void *)0)
-           ? KODE_OK : KODE_NO_RESOURCES;
+               ? KODE_OK
+               : KODE_NO_RESOURCES;
 }
 
 bool fck_ao_is_own_task(void)
@@ -330,31 +352,36 @@ bool fck_ao_kode_is_up(void)
 
 bool fck_ao_is_worker_task(void)
 {
-    return (l_worker != NULL) && (xTaskGetCurrentTaskHandle() == l_worker);
+    return (NULL != l_worker) && (xTaskGetCurrentTaskHandle() == l_worker);
 }
 
 void fck_ao_lift_to_caller(void)
 {
-    if (!s_ao_started) {
+    if ( !s_ao_started )
+    {
         return;
     }
     UBaseType_t const mine = uxTaskPriorityGet(NULL);
-    if (mine > uxTaskPriorityGet(l_ao.super.thread)) {
+    if ( mine > uxTaskPriorityGet(l_ao.super.thread) )
+    {
         vTaskPrioritySet(l_ao.super.thread, mine);
     }
 }
 
 kode_status_t fck_ao_submit_work(fck_ao_job_t fn, void *arg, uint16_t *seq)
 {
-    if ((fn == NULL) || (l_jobs == NULL)) {
+    if ( (NULL == fn) || (NULL == l_jobs) )
+    {
         return KODE_DENIED;
     }
     l_job_seq++;
     FckJob const job = { .fn = fn, .arg = arg, .seq = l_job_seq };
-    if (xQueueSend(l_jobs, &job, 0) != pdTRUE) {
+    if ( xQueueSend(l_jobs, &job, 0) != pdTRUE )
+    {
         return KODE_NO_RESOURCES;
     }
-    if (seq != NULL) {
+    if ( NULL != seq )
+    {
         *seq = job.seq;
     }
     return KODE_OK;
@@ -366,7 +393,7 @@ kode_status_t fck_ao_submit_work(fck_ao_job_t fn, void *arg, uint16_t *seq)
  * @param par Unused.
  * @return The transition to Fck_running.
  */
-static QState Fck_initial(Fck * const me, void const * const par)
+static QState Fck_initial(Fck *const me, void const *const par)
 {
     (void)par;
     /* EXP_POWER_SIG before the first kode_sys_exp_power(): the answer must find a subscriber. */
@@ -385,68 +412,70 @@ static QState Fck_initial(Fck * const me, void const * const par)
  * @param e  The event.
  * @return Q_HANDLED() for what it handles, Q_SUPER() otherwise.
  */
-static QState Fck_running(Fck * const me, QEvt const * const e)
+static QState Fck_running(Fck *const me, QEvt const *const e)
 {
     QState status;
 
-    switch (e->sig) {
-    case Q_ENTRY_SIG:
-        /* One shot, armed again as each is served: never more than one in the
-         * queue (the file's head, "One tick in the queue at most"). */
-        QTimeEvt_armX(&me->tick, KQP_TICKS_PER_MS(FCK_AO_TICK_MS), 0U);
-        status = Q_HANDLED();
-        break;
-    case Q_EXIT_SIG:
-        (void)QTimeEvt_disarm(&me->tick);
-        status = Q_HANDLED();
-        break;
-    case FCK_REQUEST_SIG:
-        fck_aos_on_request(((FckRequestEvt const *)e)->request);
-        status = Q_HANDLED();
-        break;
-    case FCK_TICK_SIG:
-        QTimeEvt_armX(&me->tick, KQP_TICKS_PER_MS(FCK_AO_TICK_MS), 0U);
-        fck_aos_on_tick();
-        status = Q_HANDLED();
-        break;
-    case FCK_WORK_DONE_SIG: {
-        FckWorkDoneEvt const * const d = (FckWorkDoneEvt const *)e;
-        fck_aos_on_work_done(d->seq, d->status, d->value);
-        status = Q_HANDLED();
-        break;
-    }
-    case EXP_POWER_SIG: {
-        kode_sys_exp_power_done_t const * const d = (kode_sys_exp_power_done_t const *)e;
-        fck_aos_on_exp_power(d->on, d->rc);
-        status = Q_HANDLED();
-        break;
-    }
+    switch ( e->sig )
+    {
+        case Q_ENTRY_SIG:
+            /* One shot, armed again as each is served: never more than one in the
+             * queue (the file's head, "One tick in the queue at most"). */
+            QTimeEvt_armX(&me->tick, KQP_TICKS_PER_MS(FCK_AO_TICK_MS), 0U);
+            status = Q_HANDLED();
+            break;
+        case Q_EXIT_SIG:
+            (void)QTimeEvt_disarm(&me->tick);
+            status = Q_HANDLED();
+            break;
+        case FCK_REQUEST_SIG:
+            fck_aos_on_request(((FckRequestEvt const *)e)->request);
+            status = Q_HANDLED();
+            break;
+        case FCK_TICK_SIG:
+            QTimeEvt_armX(&me->tick, KQP_TICKS_PER_MS(FCK_AO_TICK_MS), 0U);
+            fck_aos_on_tick();
+            status = Q_HANDLED();
+            break;
+        case FCK_WORK_DONE_SIG: {
+            FckWorkDoneEvt const *const d = (FckWorkDoneEvt const *)e;
+            fck_aos_on_work_done(d->seq, d->status, d->value);
+            status = Q_HANDLED();
+            break;
+        }
+        case EXP_POWER_SIG: {
+            kode_sys_exp_power_done_t const *const d = (kode_sys_exp_power_done_t const *)e;
+            fck_aos_on_exp_power(d->on, d->rc);
+            status = Q_HANDLED();
+            break;
+        }
 #if CONFIG_KODE_LOWPOWER
-    case LOWPOWER_ROUND_SIG:
-        /* A round for ASLEEP or OFF: the module is put down. The owner is not in the round
-         * (lowpower_join() is kaos.h's), so it answers nothing and cannot refuse. */
-        if ((((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_ASLEEP)
-            || (((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_OFF)) {
-            fck_aos_on_rest(((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_OFF);
-        }
-        status = Q_HANDLED();
-        break;
-    case LOWPOWER_STATE_SIG:
-        /* AWAKE repeats (a round abandoned comes with prev AWAKE): the restore is idempotent.
-         * Nothing is armed on ASLEEP, and RADIO is the radio owners' alone. */
-        if (((LowPowerStateEvt const *)e)->state == (uint8_t)KODE_LP_AWAKE) {
-            fck_aos_on_wake();
-        }
-        status = Q_HANDLED();
-        break;
+        case LOWPOWER_ROUND_SIG:
+            /* A round for ASLEEP or OFF: the module is put down. The owner is not in the round
+             * (lowpower_join() is kaos.h's), so it answers nothing and cannot refuse. */
+            if ( (((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_ASLEEP) || (((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_OFF) )
+            {
+                fck_aos_on_rest(((LowPowerRoundEvt const *)e)->target == (uint8_t)KODE_LP_OFF);
+            }
+            status = Q_HANDLED();
+            break;
+        case LOWPOWER_STATE_SIG:
+            /* AWAKE repeats (a round abandoned comes with prev AWAKE): the restore is idempotent.
+             * Nothing is armed on ASLEEP, and RADIO is the radio owners' alone. */
+            if ( ((LowPowerStateEvt const *)e)->state == (uint8_t)KODE_LP_AWAKE )
+            {
+                fck_aos_on_wake();
+            }
+            status = Q_HANDLED();
+            break;
 #endif
-    case HOME_SIG:
-        fck_aos_on_home();
-        status = Q_HANDLED();
-        break;
-    default:
-        status = Q_SUPER(&QHsm_top);
-        break;
+        case HOME_SIG:
+            fck_aos_on_home();
+            status = Q_HANDLED();
+            break;
+        default:
+            status = Q_SUPER(&QHsm_top);
+            break;
     }
     return status;
 }

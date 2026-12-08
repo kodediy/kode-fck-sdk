@@ -72,7 +72,8 @@ kode_status_t fck_drv_cc1101_sleep(const fck_drv_pins_t *hw, uint8_t *partnum, u
  * but fck_drv_cc1101_spectrum()'s, which it fills as it sweeps. */
 
 /** @brief The receiver's channel filter. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_CC1101_WIDE   = 0,   /**< 650 kHz: a remote whose exact frequency is not known. */
     FCK_DRV_CC1101_NARROW = 1,   /**< 58 kHz: one frequency, closely.                      */
 } fck_drv_cc1101_filter_t;
@@ -87,7 +88,7 @@ bool fck_drv_cc1101_tunes(uint32_t hz);
  *         a leg SW0 does not rest for without the expander.
  */
 kode_status_t fck_drv_cc1101_rssi(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t hz,
-                              fck_drv_cc1101_filter_t f, int16_t *half);
+                                  fck_drv_cc1101_filter_t f, int16_t *half);
 
 /**
  * @brief The power on @p count frequencies, @p first_hz + i * @p step_hz,
@@ -99,16 +100,17 @@ kode_status_t fck_drv_cc1101_rssi(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
  *         KODE_IO_ERROR when none it could take reached RX.
  */
 kode_status_t fck_drv_cc1101_spectrum(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t first_hz,
-                                  uint32_t step_hz, size_t count, fck_drv_cc1101_filter_t f,
-                                  int16_t *half);
+                                      uint32_t step_hz, size_t count, fck_drv_cc1101_filter_t f,
+                                      int16_t *half);
 
 /** @brief What fck_drv_cc1101_find() heard. */
-typedef struct {
+typedef struct
+{
     bool     found;
     uint32_t hz;          /**< Where the narrow sweep peaked, on the list's
                            *   frequency when it is within 40 kHz of one. */
-    int16_t  half;        /**< The peak's reading.                        */
-    int16_t  noise_half;  /**< What that list frequency had read before.  */
+    int16_t half;        /**< The peak's reading.                        */
+    int16_t noise_half;  /**< What that list frequency had read before.  */
 } fck_drv_cc1101_hit_t;
 
 /**
@@ -125,14 +127,14 @@ typedef struct {
  *         frequency at all.
  */
 kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t ms,
-                              fck_drv_cc1101_hit_t *hit);
+                                  fck_drv_cc1101_hit_t *hit);
 
 /** The edges one capture holds: 16 KB of internal RAM, taken for the call. */
-#define FCK_DRV_CC1101_EDGES     4096U
+#define FCK_DRV_CC1101_EDGES    4096U
 /** A capture closes this long after the power last stood over the noise... */
-#define FCK_DRV_CC1101_QUIET_MS  60U
+#define FCK_DRV_CC1101_QUIET_MS 60U
 /** ...or this long after it began. */
-#define FCK_DRV_CC1101_BURST_MS  500U
+#define FCK_DRV_CC1101_BURST_MS 500U
 
 /**
  * @brief Listen on @p hz with OOK for up to @p ms, and record the first
@@ -153,7 +155,7 @@ kode_status_t fck_drv_cc1101_find(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
  *         could not be had.
  */
 kode_status_t fck_drv_cc1101_record(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *tca, uint32_t hz, uint32_t ms,
-                                int32_t *runs, size_t cap, size_t *n);
+                                    int32_t *runs, size_t cap, size_t *n);
 
 /* ---- Sending ------------------------------------------------------------------ */
 
@@ -195,12 +197,13 @@ kode_status_t fck_drv_cc1101_send(const fck_drv_pins_t *hw, fck_drv_tca6408a_t *
  * @brief A listen kept from one fck_drv_cc1101_listen() to the next, by its
  *        caller: where, and the noise each frequency was last left at.
  */
-typedef struct {
+typedef struct
+{
     fck_drv_subghz_scan_hold_t hold; /**< Where, or hopping (esp_timer time). */
-    size_t              next;   /**< Hopping: the hop listened to next.          */
-    bool                known[FCK_DRV_SUBGHZ_SCAN_HOPS + 1U];
-    fck_drv_ook_floor_t noise[FCK_DRV_SUBGHZ_SCAN_HOPS + 1U];   /**< The hops',
-                                 *   and the last for @c hold.hz.                */
+    size_t                     next;   /**< Hopping: the hop listened to next.          */
+    bool                       known[FCK_DRV_SUBGHZ_SCAN_HOPS + 1U];
+    fck_drv_ook_floor_t        noise[FCK_DRV_SUBGHZ_SCAN_HOPS + 1U];   /**< The hops',
+                                                                        *   and the last for @c hold.hz.                */
 } fck_drv_cc1101_listen_t;
 
 /** @brief Start a listen on @p hz, or hopping with 0: nothing learned yet. No
@@ -212,12 +215,13 @@ void fck_drv_cc1101_listen_start(fck_drv_cc1101_listen_t *l, uint32_t hz);
 uint32_t fck_drv_cc1101_listen_now(void);
 
 /** @brief What fck_drv_cc1101_listen() heard. */
-typedef struct {
+typedef struct
+{
     bool     heard;
     uint32_t hz;           /**< Where; hopping, where it stays when a code
                             *   was read there.                            */
-    int16_t  half;         /**< Its loudest reading, in half-dB.              */
-    int16_t  noise_half;   /**< The channel's noise before it.                */
+    int16_t half;         /**< Its loudest reading, in half-dB.              */
+    int16_t noise_half;   /**< The channel's noise before it.                */
 } fck_drv_cc1101_heard_t;
 
 /**
@@ -254,7 +258,8 @@ kode_status_t fck_drv_cc1101_listen(const fck_drv_pins_t *hw, fck_drv_tca6408a_t
                                     size_t *n, fck_drv_cc1101_heard_t *heard);
 
 /** @brief One packet received. */
-typedef struct {
+typedef struct
+{
     uint8_t                       bytes[FCK_DRV_SUBGHZ_MODEM_LENGTH_MAX];
     uint8_t                       length;
     fck_drv_subghz_modem_status_t status;

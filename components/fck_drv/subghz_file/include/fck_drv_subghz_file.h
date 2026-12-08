@@ -48,25 +48,27 @@ extern "C" {
 #endif
 
 /** Runs on one `raw` line. */
-#define FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE  512U
+#define FCK_DRV_SUBGHZ_FILE_RUNS_A_LINE 512U
 /** Bytes that always hold a RAW file of @p n runs, its NUL included. */
-#define FCK_DRV_SUBGHZ_FILE_RAW_MAX(n)   (136U + 13U * (n))
+#define FCK_DRV_SUBGHZ_FILE_RAW_MAX(n)  (136U + 13U * (n))
 /** Bytes that always hold a code file of a protocol name of 31 characters or
  *  fewer, its NUL included. */
-#define FCK_DRV_SUBGHZ_FILE_CODE_MAX     192U
+#define FCK_DRV_SUBGHZ_FILE_CODE_MAX    192U
 /** The bytes of a protocol name, its NUL included. */
-#define FCK_DRV_SUBGHZ_FILE_NAME_MAX     32U
+#define FCK_DRV_SUBGHZ_FILE_NAME_MAX    32U
 /** The bits of the longest code. */
-#define FCK_DRV_SUBGHZ_FILE_CODE_BITS    32U
+#define FCK_DRV_SUBGHZ_FILE_CODE_BITS   32U
 
 /** @brief What a .ksub file holds. */
-typedef enum {
+typedef enum
+{
     FCK_DRV_SUBGHZ_FILE_RAW  = 0,   /**< Runs.                                  */
     FCK_DRV_SUBGHZ_FILE_CODE = 1,   /**< A code: protocol, bits, code and pulse. */
 } fck_drv_subghz_file_kind_t;
 
 /** @brief A .ksub file, read. */
-typedef struct {
+typedef struct
+{
     fck_drv_subghz_file_kind_t kind;
     uint32_t                   hz;
     size_t                     runs;      /**< RAW: the runs the file has.         */

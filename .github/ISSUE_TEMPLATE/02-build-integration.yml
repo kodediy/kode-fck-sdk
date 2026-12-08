@@ -31,7 +31,7 @@ body:
         kodediy/fck:
           git: https://github.com/kodediy/kode-fck-sdk.git
           path: components/fck
-          version: v0.2.1
+          version: v0.2.2
       render: yaml
     validations:
       required: true

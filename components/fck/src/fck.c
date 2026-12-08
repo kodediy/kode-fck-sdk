@@ -14,7 +14,8 @@
 #include "fck_private.h"
 
 /* A command's reader, on the caller's stack for as long as the call blocks. */
-typedef struct {
+typedef struct
+{
     fck_line_fn fn;
     void       *ctx;
 } relay_t;
@@ -28,12 +29,12 @@ static void relay(void *ctx, const fck_drv_link_message_t *msg)
 
 static fck_aos_chip_t own_chip(fck_chip_t chip)
 {
-    return (chip == FCK_NRF) ? FCK_AOS_NRF : FCK_AOS_C5;
+    return (FCK_NRF == chip) ? FCK_AOS_NRF : FCK_AOS_C5;
 }
 
 static bool chip_ok(fck_chip_t chip)
 {
-    return chip == FCK_C5 || chip == FCK_NRF;
+    return (FCK_C5 == chip) || (FCK_NRF == chip);
 }
 
 kode_status_t fck_firmware_wait(fck_aos_chip_t chip, fck_aos_firmware_t *out)
@@ -45,8 +46,10 @@ kode_status_t fck_firmware_wait(fck_aos_chip_t chip, fck_aos_firmware_t *out)
 
 static bool given(const uint8_t *bytes, size_t n)
 {
-    for (size_t i = 0U; i < n; i++) {
-        if (bytes[i] != 0U) {
+    for ( size_t i = 0U; i < n; i++ )
+    {
+        if ( 0U != bytes[i] )
+        {
             return true;
         }
     }
@@ -56,18 +59,21 @@ static bool given(const uint8_t *bytes, size_t n)
 void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_firmware_t *out)
 {
     *out = (fck_firmware_t){ 0 };
-    if (!in->known) {
+    if ( !in->known )
+    {
         return;
     }
     out->known = true;
-    if (chip == FCK_AOS_C5) {
+    if ( FCK_AOS_C5 == chip )
+    {
         fck_drv_link_message_t const m = { .tag = "C5INFO", .body = in->body };
-        fck_drv_c5_info_t   i;
-        if (!fck_drv_c5_parse_info(&m, &i)) {
+        fck_drv_c5_info_t            i;
+        if ( !fck_drv_c5_parse_info(&m, &i) )
+        {
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #C5INFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_c5_is_compatible(&i);
         out->official    = fck_drv_c5_is_official(i.fw);
         out->has_version = i.has_version;
@@ -75,18 +81,22 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         out->ver_minor   = i.ver_minor;
         out->ver_patch   = i.ver_patch;
         (void)fck_drv_link_message_text(&m, "caps", out->caps, sizeof(out->caps), NULL);
-        if (given(i.mac, sizeof(i.mac))) {
-            memcpy(out->id, i.mac, sizeof(i.mac));
+        if ( given(i.mac, sizeof(i.mac)) )
+        {
+            (void)memcpy(out->id, i.mac, sizeof(i.mac));
             out->id_len = (uint8_t)sizeof(i.mac);
         }
-    } else {
+    }
+    else
+    {
         fck_drv_link_message_t const m = { .tag = "NRFINFO", .body = in->body };
-        fck_drv_nrf_info_t  i;
-        if (!fck_drv_nrf_parse_info(&m, &i)) {
+        fck_drv_nrf_info_t           i;
+        if ( !fck_drv_nrf_parse_info(&m, &i) )
+        {
             return;
         }
         _Static_assert(sizeof(out->fw) == sizeof(i.fw), "fck_firmware_t.fw holds a #NRFINFO's fw");
-        memcpy(out->fw, i.fw, sizeof(out->fw));
+        (void)memcpy(out->fw, i.fw, sizeof(out->fw));
         out->compatible  = fck_drv_nrf_is_compatible(&i);
         out->official    = fck_drv_nrf_is_official(i.fw);
         out->has_version = i.has_version;
@@ -94,8 +104,10 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
         out->ver_minor   = i.ver_minor;
         out->ver_patch   = i.ver_patch;
         (void)fck_drv_link_message_text(&m, "caps", out->caps, sizeof(out->caps), NULL);
-        if (i.devid != 0U) {
-            for (size_t k = 0U; k < sizeof(out->id); k++) {
+        if ( 0U != i.devid )
+        {
+            for ( size_t k = 0U; k < sizeof(out->id); k++ )
+            {
                 out->id[k] = (uint8_t)(i.devid >> (8U * (sizeof(out->id) - 1U - k)));
             }
             out->id_len = (uint8_t)sizeof(out->id);
@@ -105,12 +117,14 @@ void fck_firmware_fill(fck_aos_chip_t chip, const fck_aos_firmware_t *in, fck_fi
 
 kode_status_t fck_core_firmware(fck_chip_t chip, fck_firmware_t *out)
 {
-    if (!chip_ok(chip) || out == NULL) {
+    if ( !chip_ok(chip) || (NULL == out) )
+    {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or out is NULL");
     }
-    fck_aos_firmware_t     a;
+    fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(own_chip(chip), &a);
-    if (st != KODE_OK) {
+    if ( KODE_OK != st )
+    {
         return st;
     }
     fck_firmware_fill(own_chip(chip), &a, out);
@@ -119,13 +133,15 @@ kode_status_t fck_core_firmware(fck_chip_t chip, fck_firmware_t *out)
 
 kode_status_t fck_firmware_c5(fck_drv_c5_info_t *info, uint32_t *seq)
 {
-    fck_aos_firmware_t     a;
+    fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(FCK_AOS_C5, &a);
-    if (st != KODE_OK) {
+    if ( KODE_OK != st )
+    {
         return st;
     }
     fck_drv_link_message_t const m = { .tag = "C5INFO", .body = a.body };
-    if (!fck_drv_c5_parse_info(&m, info) || !fck_drv_c5_is_compatible(info)) {
+    if ( !fck_drv_c5_parse_info(&m, info) || !fck_drv_c5_is_compatible(info) )
+    {
         return fck_fail(KODE_DENIED, "the C5's firmware does not speak the SDK's words (no caps= in its #C5INFO): the typed calls are not sent to it");
     }
     *seq = a.seq;
@@ -166,24 +182,25 @@ kode_status_t fck_core_wait_present(uint32_t ms)
 
 kode_status_t fck_core_status(fck_status_t *out)
 {
-    if (out == NULL) {
+    if ( NULL == out )
+    {
         return fck_fail(KODE_DENIED, "out is NULL");
     }
     fck_aos_status_t st;
     fck_aos_status(&st);
     *out = (fck_status_t){
-        .present        = st.present,
-        .generation     = st.generation,
-        .c5_on          = st.chip_on[FCK_AOS_C5],
-        .nrf_on         = st.chip_on[FCK_AOS_NRF],
-        .cc1101_ok      = st.cc1101_ok,
-        .cc1101_part    = st.cc1101_part,
-        .cc1101_version = st.cc1101_version,
-        .gnss_running   = st.gnss_running,
-        .listening      = st.listening,
-        .j3_supply      = st.j3_supply,
-        .events_dropped = st.events_dropped,
-        .news_dropped   = st.news_dropped,
+        .present         = st.present,
+        .generation      = st.generation,
+        .c5_on           = st.chip_on[FCK_AOS_C5],
+        .nrf_on          = st.chip_on[FCK_AOS_NRF],
+        .cc1101_ok       = st.cc1101_ok,
+        .cc1101_part     = st.cc1101_part,
+        .cc1101_version  = st.cc1101_version,
+        .gnss_running    = st.gnss_running,
+        .listening       = st.listening,
+        .j3_supply       = st.j3_supply,
+        .events_dropped  = st.events_dropped,
+        .news_dropped    = st.news_dropped,
         .answers_dropped = st.answers_dropped,
     };
     return KODE_OK;
@@ -203,55 +220,62 @@ uint8_t fck_header_position(uint8_t pos)
  * it only while the chip still runs what was judged
  * (fck_aos_command_if_same_firmware()). */
 kode_status_t fck_core_command(fck_chip_t chip, const char *line, const char *verb,
-                          fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc)
+                               fck_line_fn on_line, void *ctx, uint32_t ms, int32_t *rc)
 {
-    if (!chip_ok(chip) || line == NULL) {
+    if ( !chip_ok(chip) || (NULL == line) )
+    {
         return fck_fail(KODE_DENIED, "chip is not FCK_C5 or FCK_NRF, or line is NULL");
     }
-    fck_aos_firmware_t     a;
+    fck_aos_firmware_t  a;
     kode_status_t const st = fck_firmware_wait(own_chip(chip), &a);
-    if (st != KODE_OK) {
+    if ( KODE_OK != st )
+    {
         return st;
     }
     /* What a gate builds is what goes out, so it outlives the branch. */
     fck_drv_nrf_command_t nc;
     fck_drv_c5_command_t  cc;
-    if (chip == FCK_NRF) {
+    if ( FCK_NRF == chip )
+    {
         fck_drv_link_message_t const m = { .tag = "NRFINFO", .body = a.body };
-        fck_drv_nrf_info_t  info;
-        switch (fck_drv_nrf_gate(fck_drv_nrf_parse_info(&m, &info) ? &info : NULL, line, verb, &nc)) {
-        case FCK_DRV_NRF_GATE_OFFICIAL:
-            /* The vocabulary fck_drv_nrf_command() takes: 2400 to 2500 MHz, at most
-             * 8 dBm, no `rf cw`, whatever the firmware says of itself. */
-            line = nc.line;
-            verb = nc.verb;
-            ms   = (ms != 0U) ? ms : nc.ms;
-            break;
-        case FCK_DRV_NRF_GATE_AS_IS:
-            break;
-        default:
-            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the nRF firmware does not take it (a word it lacks, `rf cw`, outside 2400 to 2500 MHz or above 8 dBm)");
+        fck_drv_nrf_info_t           info;
+        switch ( fck_drv_nrf_gate(fck_drv_nrf_parse_info(&m, &info) ? &info : NULL, line, verb, &nc) )
+        {
+            case FCK_DRV_NRF_GATE_OFFICIAL:
+                /* The vocabulary fck_drv_nrf_command() takes: 2400 to 2500 MHz, at most
+                 * 8 dBm, no `rf cw`, whatever the firmware says of itself. */
+                line = nc.line;
+                verb = nc.verb;
+                ms   = (0U != ms) ? ms : nc.ms;
+                break;
+            case FCK_DRV_NRF_GATE_AS_IS:
+                break;
+            default:
+                return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the nRF firmware does not take it (a word it lacks, `rf cw`, outside 2400 to 2500 MHz or above 8 dBm)");
         }
-    } else {
+    }
+    else
+    {
         fck_drv_link_message_t const m = { .tag = "C5INFO", .body = a.body };
-        fck_drv_c5_info_t   info;
-        switch (fck_drv_c5_gate(fck_drv_c5_parse_info(&m, &info) ? &info : NULL, line, verb, &cc)) {
-        case FCK_DRV_C5_GATE_OFFICIAL:
-            /* The firmware's words; `scan` the firmware refuses itself
-             * while its table is not in force (lim= not "ok"). */
-            line = cc.line;
-            verb = cc.verb;
-            ms   = (ms != 0U) ? ms : cc.ms;
-            break;
-        case FCK_DRV_C5_GATE_AS_IS:
-            break;
-        default:
-            return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the C5 firmware does not take it (a word it lacks)");
+        fck_drv_c5_info_t            info;
+        switch ( fck_drv_c5_gate(fck_drv_c5_parse_info(&m, &info) ? &info : NULL, line, verb, &cc) )
+        {
+            case FCK_DRV_C5_GATE_OFFICIAL:
+                /* The firmware's words; `scan` the firmware refuses itself
+                 * while its table is not in force (lim= not "ok"). */
+                line = cc.line;
+                verb = cc.verb;
+                ms   = (0U != ms) ? ms : cc.ms;
+                break;
+            case FCK_DRV_C5_GATE_AS_IS:
+                break;
+            default:
+                return fck_fail(KODE_DENIED, "the line is refused: the chip has not said what it runs, or the C5 firmware does not take it (a word it lacks)");
         }
     }
     relay_t r = { .fn = on_line, .ctx = ctx };
     return fck_aos_command_if_same_firmware(own_chip(chip), a.seq, line, verb,
-                              (on_line != NULL) ? relay : NULL, &r, ms, rc);
+                                            (NULL != on_line) ? relay : NULL, &r, ms, rc);
 }
 
 kode_status_t fck_core_reset(fck_chip_t chip)
