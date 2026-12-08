@@ -9,10 +9,10 @@
  * the module alone - no UART read, no look, no expander - and the requests
  * that would touch it wait in s.deferred until the job's done event.
  *
- * Finding the module, telling it from another, the power-loss mark and the
- * antenna switch at rest follow the module's own firmware. The GNSS reset by
- * hand and the patience after it give the receiver the time it takes. The bus
- * lives on core 1 (fck_drv_tca6408a.h).
+ * Finding the module, telling it from another and the power-loss mark follow
+ * the module's own firmware. The GNSS reset by hand and the patience after it
+ * give the receiver the time it takes. The bus lives on core 1
+ * (fck_drv_tca6408a.h).
  */
 #include "fck_aos.h"
 

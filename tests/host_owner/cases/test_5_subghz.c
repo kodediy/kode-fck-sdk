@@ -93,7 +93,7 @@ TEST_CASE("a packet is refused before the radio: bad argument, a frequency the c
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_packet_send(370000000U, &s, k_eight, 8U, 1U));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_packet_send(600000000U, &s, k_eight, 8U, 1U));
     TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_packet_send(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ + 1U, &s, k_eight, 8U, 1U));
-    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_packet_send(FCK_BSP_SUBGHZ_TOP_MIN_HZ - 1U, &s, k_eight, 8U, 1U));
+    TEST_ASSERT_EQUAL(KODE_DENIED, fck_core_subghz_packet_send(FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ - 1U, &s, k_eight, 8U, 1U));
     /* A modem the chip cannot be set to. */
     s = k_fast;
     s.baud = 100U;

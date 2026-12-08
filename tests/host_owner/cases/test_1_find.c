@@ -154,8 +154,8 @@ TEST_CASE("the F*CK is read, then marked, and only then set up", "[find]")
     TEST_ASSERT_FALSE_MESSAGE(sim_gnss_running(), "the receiver is in reset");
     TEST_ASSERT_EQUAL_HEX8(0x00, (uint8_t)(sim_exp_cfg() & P2));
     TEST_ASSERT_EQUAL_HEX8(0x00, (uint8_t)(sim_exp_out() & P2));
-    TEST_ASSERT_EQUAL_HEX8_MESSAGE(FCK_BSP_EXPANDER_SW0_MASK, (uint8_t)(sim_exp_out() & FCK_BSP_EXPANDER_SW0_MASK),
-                                   "SW0 rests high: 433's leg, and 868 and 915's");
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x00, (uint8_t)(sim_exp_out() & FCK_BSP_EXPANDER_SW0_MASK),
+                                   "SW0 rests low: the level of 433's leg");
     TEST_ASSERT_EQUAL_HEX8(0x00, (uint8_t)(sim_exp_cfg() & FCK_BSP_EXPANDER_SW0_MASK));
     TEST_ASSERT_EQUAL_HEX8_MESSAGE(1U << FCK_BSP_EXPANDER_HOST_WP_NRF,
                                    (uint8_t)(sim_exp_cfg() & (1U << FCK_BSP_EXPANDER_HOST_WP_NRF)),

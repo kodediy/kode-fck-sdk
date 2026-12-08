@@ -123,10 +123,10 @@ extern "C" {
  * listens and transmits on any frequency inside them, and nowhere else:
  * which of them may be used where, at what power and for how long, is up to
  * whoever uses the module, not to the SDK. */
-#define FCK_BSP_SUBGHZ_TOP_MIN_HZ          300000000U   /**< The top leg's band: 300-348 MHz.    */
-#define FCK_BSP_SUBGHZ_TOP_MAX_HZ          348000000U
-#define FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ       387000000U   /**< The middle leg's band: 387-464 MHz. */
-#define FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ       464000000U
+#define FCK_BSP_SUBGHZ_TOP_MIN_HZ          387000000U   /**< The top leg's band: 387-464 MHz.    */
+#define FCK_BSP_SUBGHZ_TOP_MAX_HZ          464000000U
+#define FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ       300000000U   /**< The middle leg's band: 300-348 MHz. */
+#define FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ       348000000U
 #define FCK_BSP_SUBGHZ_BOTTOM_MIN_HZ       779000000U   /**< The bottom leg's band: 779-928 MHz. */
 #define FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ       928000000U
 
@@ -139,36 +139,36 @@ extern "C" {
  * U604.RF2 (the top leg), (0, 1) U603.RF2 to U604.RF1 (the middle one) and
  * (1, 1) the two RF3 (the bottom one); (0, 0) isolates.
  *
- * Each band has its leg, to receive and to send: 315 MHz the top one,
- * 433 MHz the middle one, with its ladder filter, and 868 and 915 MHz the
+ * Each band has its leg, to receive and to send, as the schematic labels
+ * them: 433 MHz the top one, 315 MHz the middle one, and 868 and 915 MHz the
  * bottom one. */
 typedef enum
 {
-    FCK_BSP_LEG_TOP = 0,   /**< 300-348 MHz: 315.             (SW1, SW0) = (1, 0) */
-    FCK_BSP_LEG_MIDDLE,    /**< 387-464 MHz: 433, the ladder. (SW1, SW0) = (0, 1) */
-    FCK_BSP_LEG_BOTTOM,    /**< 779-928 MHz: 868 and 915.     (SW1, SW0) = (1, 1) */
+    FCK_BSP_LEG_TOP = 0,   /**< 387-464 MHz: 433.         (SW1, SW0) = (1, 0) */
+    FCK_BSP_LEG_MIDDLE,    /**< 300-348 MHz: 315.         (SW1, SW0) = (0, 1) */
+    FCK_BSP_LEG_BOTTOM,    /**< 779-928 MHz: 868 and 915. (SW1, SW0) = (1, 1) */
 } fck_bsp_leg_t;
 
 /** Each leg's two switch levels, as the table above gives them. */
 #define FCK_BSP_LEG_SW1(leg)            ((leg) != FCK_BSP_LEG_MIDDLE)
 #define FCK_BSP_LEG_SW0(leg)            ((leg) != FCK_BSP_LEG_TOP)
 
-/** Up to here the top leg, 315's; above it the middle or the bottom one. */
-#define FCK_BSP_LEG_TOP_MAX_HZ          FCK_BSP_SUBGHZ_TOP_MAX_HZ
-/** Up to here the middle leg, 433's; above it the bottom one. No band the
+/** Up to here the middle leg, 315's; above it the top or the bottom one. */
+#define FCK_BSP_LEG_MIDDLE_MAX_HZ       FCK_BSP_SUBGHZ_MIDDLE_MAX_HZ
+/** Up to here the top leg, 433's; above it the bottom one. No band the
  *  module is used on lies between 464 and 779 MHz, so the exact boundary is
  *  this SDK's choice, not the board's. */
-#define FCK_BSP_LEG_MIDDLE_MAX_HZ       600000000U
+#define FCK_BSP_LEG_TOP_MAX_HZ          600000000U
 
 /**
  * Where SW0 rests when no leg is in use, from the moment the module is found:
- * high. It is the level of 433's leg
- * and of 868 and 915's, so those two need only SW1, a pin of the CC1101's
- * own. 315's leg needs SW0 low, and so the expander: a GNSS receiver whose
- * firmware holds the module's bus takes the expander with it, and meanwhile
- * 433, 868 and 915 can still be had, 315 not.
+ * low. It is the level of 433's leg, which therefore needs only SW1, a pin
+ * of the CC1101's own. 315's leg and 868 and 915's need SW0 high, and so the
+ * expander: a GNSS receiver whose firmware holds the module's bus takes the
+ * expander with it, and meanwhile 433 can still be had, 315, 868 and 915
+ * not.
  */
-#define FCK_BSP_LEG_SW0_REST            1U   /**< SW0's level at rest: high. */
+#define FCK_BSP_LEG_SW0_REST            0U   /**< SW0's level at rest: low. */
 
 #define FCK_BSP_CC1101_IOCFG2_HIGH      0x6FU   /**< GDO2 static high: SW1 = 1.          */
 #define FCK_BSP_CC1101_IOCFG2_LOW       0x2FU   /**< GDO2 static low:  SW1 = 0.          */

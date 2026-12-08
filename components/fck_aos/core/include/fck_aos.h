@@ -54,9 +54,8 @@
  *     about 420 ms after it powers up. When it already has, it goes to reset
  *     by hand (fck_drv_tca6408a_blind_gnss_reset()), and the bus is asked for up to a
  *     second, since it takes up to 500 ms to come back.
- *  6. SW0 is driven to its rest (fck_bsp.h: high, the level of 433's leg and
- *     of 868 and 915's) on P3 and read back, so the antenna switches never
- *     float.
+ *  6. SW0 is driven to its rest (fck_bsp.h: low, the level of 433's leg) on
+ *     P3 and read back, so the antenna switches never float.
  *  7. The CC1101 is reset - it has no reset line, and a firmware that died
  *     may have left a carrier on - and powered down (SPWD).
  *  8. The two UARTs open. The C5 and the nRF keep running.

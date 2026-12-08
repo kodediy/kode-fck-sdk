@@ -54,11 +54,11 @@ static const uint32_t REMOTES[] = {
 
 fck_bsp_leg_t fck_drv_subghz_scan_leg(uint32_t hz)
 {
-    if ( FCK_BSP_LEG_TOP_MAX_HZ >= hz )
+    if ( FCK_BSP_LEG_MIDDLE_MAX_HZ >= hz )
     {
-        return FCK_BSP_LEG_TOP;
+        return FCK_BSP_LEG_MIDDLE;
     }
-    return (FCK_BSP_LEG_MIDDLE_MAX_HZ >= hz) ? FCK_BSP_LEG_MIDDLE : FCK_BSP_LEG_BOTTOM;
+    return (FCK_BSP_LEG_TOP_MAX_HZ >= hz) ? FCK_BSP_LEG_TOP : FCK_BSP_LEG_BOTTOM;
 }
 
 bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander)
