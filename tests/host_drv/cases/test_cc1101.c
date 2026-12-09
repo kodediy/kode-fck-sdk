@@ -262,26 +262,28 @@ TEST_CASE("a leg that needs the expander is refused without one, and the chip is
     TEST_ASSERT_EQUAL_UINT(0U, g_cc.transfers);
 }
 
-TEST_CASE("868 MHz without the expander is had: SW0 rests at its level, and GDO2 goes high", "[cc1101]")
+TEST_CASE("868 MHz without the expander is refused: SW0 rests low, and its leg takes it high", "[cc1101]")
 {
     begin();
     int16_t half = 0;
-    TEST_ASSERT_EQUAL(KODE_OK, fck_drv_cc1101_rssi(idf_fake_hw(), NULL, 868350000U, FCK_DRV_CC1101_WIDE, &half));
-    uint8_t v = 0U;
-    TEST_ASSERT_EQUAL_UINT(1U, fake_cc1101_writes(REG_IOCFG2, &v));
-    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_HIGH, v);
-    TEST_ASSERT_EQUAL_UINT_MESSAGE(0U, g_idf.i2c_transfers, "nothing is asked of the expander");
-    assert_closed("after 868 without the expander");
+    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
+                              fck_drv_cc1101_rssi(idf_fake_hw(), NULL, 868350000U, FCK_DRV_CC1101_WIDE, &half),
+                              "868 MHz needs SW0 moved through the expander");
+    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
+                              fck_drv_cc1101_rssi(idf_fake_hw(), NULL, 915000000U, FCK_DRV_CC1101_WIDE, &half),
+                              "and so does 915");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(0U, g_cc.transfers, "nothing is asked of the chip");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(0U, g_idf.i2c_transfers, "nor of the expander");
 }
 
-TEST_CASE("433 MHz without the expander is had: SW0 rests at its level, and GDO2 goes low", "[cc1101]")
+TEST_CASE("433 MHz without the expander is had: SW0 rests at its level, and GDO2 goes high", "[cc1101]")
 {
     begin();
     int16_t half = 0;
     TEST_ASSERT_EQUAL(KODE_OK, fck_drv_cc1101_rssi(idf_fake_hw(), NULL, 433920000U, FCK_DRV_CC1101_WIDE, &half));
     uint8_t v = 0U;
     TEST_ASSERT_EQUAL_UINT(1U, fake_cc1101_writes(REG_IOCFG2, &v));
-    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_LOW, v);
+    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_HIGH, v);
     TEST_ASSERT_EQUAL_UINT_MESSAGE(0U, g_idf.i2c_transfers, "nothing is asked of the expander");
     assert_closed("after 433 without the expander");
 }
@@ -302,7 +304,7 @@ static void sw0_writes(bool *high, bool *low)
     }
 }
 
-TEST_CASE("868 MHz sets both switches: GDO2 high and SW0 high through the expander, where it rests", "[cc1101]")
+TEST_CASE("868 MHz sets both switches: GDO2 high and SW0 high through the expander, then SW0 back at rest", "[cc1101]")
 {
     begin_with_expander();
     int16_t half = 0;
@@ -315,49 +317,48 @@ TEST_CASE("868 MHz sets both switches: GDO2 high and SW0 high through the expand
     bool low  = false;
     sw0_writes(&high, &low);
     TEST_ASSERT_TRUE_MESSAGE(high, "SW0 was written high");
-    TEST_ASSERT_FALSE_MESSAGE(low, "and never low");
-    TEST_ASSERT_TRUE_MESSAGE(idf_fake_exp_high(SW0), "and stays there: it is its rest");
+    TEST_ASSERT_FALSE_MESSAGE(idf_fake_exp_high(SW0), "and is back at its rest, low");
     TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x00U, (uint8_t)(idf_fake_exp(FCK_BSP_EXPANDER_REGISTER_CONFIG) & SW0),
                                    "still driven there, as the owner leaves it");
     assert_closed("after 868");
 }
 
-TEST_CASE("315 MHz sets GDO2 high and SW0 low through the expander, its low VCO core, then SW0 back at rest", "[cc1101]")
+TEST_CASE("315 MHz sets GDO2 low and SW0 high through the expander, its low VCO core, then SW0 back at rest", "[cc1101]")
 {
     begin_with_expander();
     int16_t half = 0;
     TEST_ASSERT_EQUAL(KODE_OK, fck_drv_cc1101_rssi(idf_fake_hw(), &s_t, 315000000U, FCK_DRV_CC1101_WIDE, &half));
     uint8_t v = 0U;
-    (void)fake_cc1101_writes(REG_IOCFG2, &v);
-    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_HIGH, v);
+    TEST_ASSERT_EQUAL_UINT(1U, fake_cc1101_writes(REG_IOCFG2, &v));
+    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_LOW, v);
     (void)fake_cc1101_writes(REG_TEST0, &v);
     TEST_ASSERT_EQUAL_HEX8(0x0BU, v);
 
     bool high = false;
     bool low  = false;
     sw0_writes(&high, &low);
-    TEST_ASSERT_TRUE_MESSAGE(low, "SW0 was written low");
-    TEST_ASSERT_TRUE_MESSAGE(idf_fake_exp_high(SW0), "and is back at its rest, high");
+    TEST_ASSERT_TRUE_MESSAGE(high, "SW0 was written high");
+    TEST_ASSERT_FALSE_MESSAGE(idf_fake_exp_high(SW0), "and is back at its rest, low");
     TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x00U, (uint8_t)(idf_fake_exp(FCK_BSP_EXPANDER_REGISTER_CONFIG) & SW0),
                                    "still driven there, as the owner leaves it");
     assert_closed("after 315");
 }
 
-TEST_CASE("433 MHz sets GDO2 low and SW0 high, and with the expander at hand never lowers SW0", "[cc1101]")
+TEST_CASE("433 MHz sets GDO2 high and SW0 low, and with the expander at hand never lifts SW0", "[cc1101]")
 {
     begin_with_expander();
     int16_t half = 0;
     TEST_ASSERT_EQUAL(KODE_OK, fck_drv_cc1101_rssi(idf_fake_hw(), &s_t, 433920000U, FCK_DRV_CC1101_WIDE, &half));
     uint8_t v = 0U;
     TEST_ASSERT_EQUAL_UINT(1U, fake_cc1101_writes(REG_IOCFG2, &v));
-    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_LOW, v);
+    TEST_ASSERT_EQUAL_HEX8(FCK_BSP_CC1101_IOCFG2_HIGH, v);
 
     bool high = false;
     bool low  = false;
     sw0_writes(&high, &low);
-    TEST_ASSERT_TRUE_MESSAGE(high, "SW0 was written high");
-    TEST_ASSERT_FALSE_MESSAGE(low, "and never low");
-    TEST_ASSERT_TRUE(idf_fake_exp_high(SW0));
+    TEST_ASSERT_TRUE_MESSAGE(low, "SW0 was written low");
+    TEST_ASSERT_FALSE_MESSAGE(high, "and never high");
+    TEST_ASSERT_FALSE(idf_fake_exp_high(SW0));
 }
 
 TEST_CASE("a chip that never reaches receive is an I/O error, and is shut as it was", "[cc1101]")
@@ -419,6 +420,9 @@ TEST_CASE("a sweep with nothing to ask is refused, with the chip opened and shut
     TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
                               fck_drv_cc1101_spectrum(idf_fake_hw(), NULL, 315000000U, 1000000U, 2U, FCK_DRV_CC1101_WIDE, half),
                               "315 MHz without the expander is nothing to ask");
+    TEST_ASSERT_EQUAL_MESSAGE(KODE_DENIED,
+                              fck_drv_cc1101_spectrum(idf_fake_hw(), NULL, 868000000U, 1000000U, 2U, FCK_DRV_CC1101_WIDE, half),
+                              "and neither is 868");
 }
 
 TEST_CASE("a sweep with bad arguments is refused before anything is touched", "[cc1101]")

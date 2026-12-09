@@ -46,8 +46,8 @@ TEST_CASE("what the chip does not tune is never transmitted", "[tx]")
 {
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(0U));
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(150000000U));
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(370000000U));   /* between top and middle */
-    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(600000000U));   /* between middle and bottom */
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(370000000U));   /* between middle and top */
+    TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(600000000U));   /* between top and bottom */
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(2440000000U));
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_may_transmit(UINT32_MAX));
 }
@@ -68,7 +68,7 @@ TEST_CASE("a transmission's width does not hold it to a band, it only must not w
 {
     /* A carrier on the band's edge sends its skirts past it, as the chip does. */
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_BOTTOM_MAX_HZ, 1000000U));
-    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_TOP_MIN_HZ, 1000000U));
+    TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(FCK_BSP_SUBGHZ_MIDDLE_MIN_HZ, 1000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(868300000U, 2000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_may_transmit_width(433920000U, 0U));
     /* The centre still has to be tuned. */

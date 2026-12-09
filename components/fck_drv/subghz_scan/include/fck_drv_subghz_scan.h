@@ -51,17 +51,16 @@ extern "C" {
 
 /**
  * @brief The antenna leg @p hz is listened on, by fck_bsp.h's table: the
- *        top one up to FCK_BSP_LEG_TOP_MAX_HZ, the middle one up to
- *        FCK_BSP_LEG_MIDDLE_MAX_HZ, the bottom one above. Whether the CC1101
+ *        middle one up to FCK_BSP_LEG_MIDDLE_MAX_HZ, the top one up to
+ *        FCK_BSP_LEG_TOP_MAX_HZ, the bottom one above. Whether the CC1101
  *        tunes @p hz at all is fck_drv_cc1101_tunes()'s to say.
  */
 fck_bsp_leg_t fck_drv_subghz_scan_leg(uint32_t hz);
 
 /**
  * @brief Whether @p hz's leg can be had: with the module's expander, any;
- *        without it - a GNSS receiver holding the bus - only the legs whose
- *        SW0 is the level it rests at, FCK_BSP_LEG_SW0_REST (433's, and 868
- *        and 915's).
+ *        without it - a GNSS receiver holding the bus - only the leg whose
+ *        SW0 is the level it rests at, FCK_BSP_LEG_SW0_REST (433's).
  */
 bool fck_drv_subghz_scan_leg_open(uint32_t hz, bool expander);
 

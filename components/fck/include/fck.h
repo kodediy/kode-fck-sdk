@@ -1187,8 +1187,9 @@ bool fck_ble_appearance(const fck_ble_device_t *device, uint16_t *appearance);
  * Running, the receiver costs energy and, with its standard firmware, takes
  * the module's I2C bus away about 420 ms after it starts: the expander is out
  * of reach until fck_gnss_end(), and what needs it - fck_reset() and
- * fck_power() of the nRF, fck_flash() through MCUboot's recovery - answers
- * false meanwhile. fck_status().gnss_running says whether it is on.
+ * fck_power() of the nRF, fck_flash() through MCUboot's recovery, and the
+ * sub-GHz calls on 315, 868 and 915 MHz, whose antenna legs it switches -
+ * answers false meanwhile. fck_status().gnss_running says whether it is on.
  *
  * The firmware does not stop the receiver, or its relay, while the C5 scans: the
  * sentences come between the lines of a Wi-Fi or a Bluetooth scan's list, and
@@ -1504,12 +1505,12 @@ bool fck_radio_echo_stop(fck_radio_echo_statistics_t *stats);
  * the slowest te are about 1.5 s, so a remote's own signal always fits.
  *
  * The antenna leg follows the frequency, each band through its own leg
- * (fck_bsp.h): 433 MHz's leg (349-600 MHz) and
- * 868/915's (above 600 MHz) need SW0 at the level it rests at, and 315's
- * (up to 348 MHz) needs SW0 moved through the module's expander. A GNSS
- * receiver whose firmware holds the module's bus (fck_status()'s
- * gnss_running) takes the expander with it: meanwhile a frequency on 315's
- * leg answers false, and a listen that hops skips it.
+ * (fck_bsp.h): 433 MHz's leg (349-600 MHz) needs SW0 at the level it rests
+ * at, and 315's (up to 348 MHz) and 868/915's (above 600 MHz) need SW0
+ * moved through the module's expander. A GNSS receiver whose firmware holds
+ * the module's bus (fck_status()'s gnss_running) takes the expander with
+ * it: meanwhile a frequency on those two legs answers false, and a listen
+ * that hops skips them.
  *
  * Every dBm here is the chip's own: its RSSI register with the datasheet's
  * offset of 74 dB, uncalibrated. The module's front end before it - the
@@ -1928,10 +1929,9 @@ bool fck_subghz_air_time_left(uint32_t hz, uint32_t *ms);
  *        microseconds) on @p hz, @p repeats times: cloning a remote just as
  *        it was heard. The carrier is keyed in asynchronous serial mode,
  *        each band at its power and through its antenna leg (fck_bsp.h):
- *        315 and 433 at the CC1101's +10 dBm setting, through the top leg
- *        and the middle one, with its ladder filter, and 868 and 915 at a
- *        lower one through the bottom leg. One transmission at a time, a job of
- *        the owner's.
+ *        433 and 315 at the CC1101's +10 dBm setting, through the top leg
+ *        and the middle one, and 868 and 915 at a lower one through the
+ *        bottom leg. One transmission at a time, a job of the owner's.
  *
  * Refused when the capture reads as a rolling code: a KeeLoq-like preamble
  * and header with 40 or more bits' runs after it, a Somfy-like sync with 30

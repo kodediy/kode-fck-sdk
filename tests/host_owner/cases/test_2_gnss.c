@@ -103,10 +103,8 @@ TEST_CASE("start takes the receiver out of reset and turns the relay on, once", 
     TEST_ASSERT_EQUAL(KODE_OK, fck_core_gnss_begin());
     TEST_ASSERT_TRUE_MESSAGE(sim_gnss_running(), "P2 let go");
     /* With the receiver on the bus the expander is out of reach: SW0 was
-     * left driven at rest, high, so a listen goes through 433's leg or
-     * through 868 and 915's. */
-    TEST_ASSERT_EQUAL_HEX8_MESSAGE(FCK_BSP_EXPANDER_SW0_MASK, (uint8_t)(sim_exp_out() & FCK_BSP_EXPANDER_SW0_MASK),
-                                   "SW0 at rest");
+     * left driven at rest, low, so a listen goes through 433's leg. */
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x00, (uint8_t)(sim_exp_out() & FCK_BSP_EXPANDER_SW0_MASK), "SW0 at rest");
     TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x00, (uint8_t)(sim_exp_cfg() & FCK_BSP_EXPANDER_SW0_MASK), "SW0 driven");
     fck_status_t info;
     fck_core_status(&info);
