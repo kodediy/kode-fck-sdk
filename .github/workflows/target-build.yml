@@ -50,7 +50,7 @@ jobs:
         run: echo "version=$(awk 'NR == 1 { print $2 }' tools/misra_baseline.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Restore cppcheck
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ci-cppcheck
           key: cppcheck-${{ steps.cppcheck.outputs.version }}-idf-v6.1

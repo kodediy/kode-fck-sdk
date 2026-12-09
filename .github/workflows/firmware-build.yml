@@ -62,7 +62,7 @@ jobs:
       # hash that moved is told by comparing these with the release's images.
       - name: Keep the images
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: c5-images
           retention-days: 7
