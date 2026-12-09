@@ -1,4 +1,4 @@
-version: "0.2.2"
+version: "0.2.3"
 description: "The F*CK module for the Active Objects of a Kode Dot app: the extended layer, fck_sys.h"
 url: "https://docs.kode.diy/modules/fck"
 repository: "https://github.com/kodediy/kode-fck-sdk.git"
@@ -21,6 +21,6 @@ tags:
 ## pin (kodediy/kode, v0.1.5 or later).
 dependencies:
   idf: ">=6.1"
-  kodediy/fck:     {version: "==0.2.2", override_path: "../fck"}
-  kodediy/fck_aos: {version: "==0.2.2", override_path: "../fck_aos"}
-  kodediy/fck_bsp: {version: "==0.2.2", override_path: "../fck_bsp"}
+  kodediy/fck:     {version: "==0.2.3", override_path: "../fck"}
+  kodediy/fck_aos: {version: "==0.2.3", override_path: "../fck_aos"}
+  kodediy/fck_bsp: {version: "==0.2.3", override_path: "../fck_bsp"}
