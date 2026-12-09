@@ -17,11 +17,11 @@
  * Listening strobes no STX and writes no PATABLE; sending, below, does.
  *
  * The leg is picked from the frequency with fck_bsp.h's table: SW1 through
- * IOCFG2, SW0 through the expander, and SW0 back at rest (high) when the call
+ * IOCFG2, SW0 through the expander, and SW0 back at rest (low) when the call
  * ends. Without the expander (@p tca NULL: the GNSS receiver holds the bus)
- * only the legs SW0 rests for can be used - the middle one, 433's, and the
- * bottom one, 868 and 915's - and a frequency on the top leg, 315's, is
- * refused.
+ * only the leg SW0 rests for can be used - the top one, 433's - and a
+ * frequency on the middle leg, 315's, or on the bottom one, 868 and 915's,
+ * is refused.
  *
  * Every call blocks for as long as it listens, and belongs to the owner's
  * task: a job's (fck_aos_run_job()), with the module to itself.

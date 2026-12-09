@@ -26,22 +26,22 @@ TEST_CASE("the hops: 433.92, 315 and 868.35 MHz first, then 310, 318 and 390", "
     }
 }
 
-TEST_CASE("neighbours: the hops of the top leg within 10 MHz, never another leg's", "[hops]")
+TEST_CASE("neighbours: the hops of the middle leg within 10 MHz, never another leg's", "[hops]")
 {
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_neighbours(315000000U, 310000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_neighbours(315000000U, 318000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_neighbours(318000000U, 310000000U));   /* 8 MHz */
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_neighbours(315000000U, 315000000U));
-    /* 390 and 433.92 share the middle leg, 43.92 MHz apart. */
+    /* 390 and 433.92 share the top leg, 43.92 MHz apart. */
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_neighbours(433920000U, 390000000U));
-    /* 348 is the top leg's last, 349 the middle's first: 1 MHz, two antennas. */
+    /* 348 is the middle leg's last, 349 the top's first: 1 MHz, two antennas. */
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_neighbours(348000000U, 349000000U));
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_TOP, fck_drv_subghz_scan_leg(348000000U));
-    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(349000000U));
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_MIDDLE, fck_drv_subghz_scan_leg(348000000U));
+    TEST_ASSERT_EQUAL(FCK_BSP_LEG_TOP, fck_drv_subghz_scan_leg(349000000U));
     TEST_ASSERT_TRUE(fck_drv_subghz_scan_neighbours(305000000U, 315000000U));   /* 10 MHz, inclusive */
     TEST_ASSERT_FALSE(fck_drv_subghz_scan_neighbours(304999999U, 315000000U));
 
-    /* Of the hops, only the top leg's three have neighbours. */
+    /* Of the hops, only the middle leg's three have neighbours. */
     size_t                n;
     const uint32_t *const hz = fck_drv_subghz_scan_hops(&n);
     unsigned              pairs = 0U;
@@ -136,17 +136,18 @@ TEST_CASE("hold: a read held on a hop ends when the hold does, if that is first"
 TEST_CASE("hold: a hop whose leg cannot be had, without the expander, is let go at once", "[hops]")
 {
     fck_drv_subghz_scan_hold_t h = fck_drv_subghz_scan_hold_start(0U);
-    fck_drv_subghz_scan_hold_heard(&h, 315000000U, true, T0_US);
+    fck_drv_subghz_scan_hold_heard(&h, 868350000U, true, T0_US);
     fck_drv_subghz_scan_hold_check(&h, T0_US + 1, false);   /* the GNSS took the bus */
     TEST_ASSERT_EQUAL_UINT32(0U, h.hz);
-    /* 433.92 and 868.35 MHz are on the legs SW0 rests for: kept without the expander. */
+    /* 433.92 MHz is on the leg SW0 rests for, the top one: kept without the expander. */
     fck_drv_subghz_scan_hold_heard(&h, 433920000U, true, T0_US);
     fck_drv_subghz_scan_hold_check(&h, T0_US + 1, false);
     TEST_ASSERT_EQUAL_UINT32(433920000U, h.hz);
+    /* 315 MHz, on the middle leg, is let go as 868.35 was. */
     fck_drv_subghz_scan_hold_t g = fck_drv_subghz_scan_hold_start(0U);
-    fck_drv_subghz_scan_hold_heard(&g, 868350000U, true, T0_US);
+    fck_drv_subghz_scan_hold_heard(&g, 315000000U, true, T0_US);
     fck_drv_subghz_scan_hold_check(&g, T0_US + 1, false);
-    TEST_ASSERT_EQUAL_UINT32(868350000U, g.hz);
+    TEST_ASSERT_EQUAL_UINT32(0U, g.hz);
 }
 
 TEST_CASE("hold: a listen started on a frequency stays there, codes or none, for ever", "[hops]")
